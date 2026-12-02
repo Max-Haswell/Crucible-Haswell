@@ -123,30 +123,13 @@ dependencies {
     "libraries"("org.ow2.asm:asm-util:9.9.1")
     "libraries"("org.ow2.asm:asm-deprecated:7.1")
     "libraries"("jakarta.xml.bind:jakarta.xml.bind-api:3.0.1")
-    "libraries"("javax.servlet:javax.servlet-api:4.0.1")
     "libraries"("com.sun.xml.bind:jaxb-impl:3.0.2")
     "libraries"("org.openjdk.nashorn:nashorn-core:15.4")
     "libraries"("it.unimi.dsi:fastutil:8.5.18")
 
     // Other libs
-    "libraries"("commons-cli:commons-cli:1.3@jar")
-    "libraries"("org.slf4j:slf4j-simple:1.6.2@jar")
-    "libraries"("org.eclipse.jetty:jetty-servlet:9.0.3.v20130506@jar")
     "libraries"("commons-io:commons-io:2.18.0")
-    "libraries"("net.sf.opencsv:opencsv:2.0@jar")
-    "libraries"("com.beust:jcommander:1.30@jar")
     "libraries"("io.github.cruciblemc:launchwrapper:1.13@jar")
-    "libraries"("com.typesafe.akka:akka-actor_2.11:2.3.3")
-    "libraries"("com.typesafe:config:1.2.1")
-    "libraries"("org.scala-lang:scala-actors-migration_2.11:1.1.0")
-    "libraries"("org.scala-lang:scala-compiler:2.11.7")
-    "libraries"("org.scala-lang.plugins:scala-continuations-library_2.11:1.0.2")
-    "libraries"("org.scala-lang.plugins:scala-continuations-plugin_2.11.2:1.0.2")
-    "libraries"("org.scala-lang:scala-library:2.11.7")
-    "libraries"("org.scala-lang:scala-parser-combinators:2.11.0-M4")
-    "libraries"("org.scala-lang:scala-reflect:2.11.7")
-    "libraries"("org.scala-lang:scala-swing:2.11.0-M7")
-    "libraries"("org.scala-lang:scala-xml:2.11.0-M4")
     "libraries"("net.sf.jopt-simple:jopt-simple:5.0.1")
     "libraries"("lzma:lzma:0.0.1")
     "libraries"("org.yaml:snakeyaml:1.9")
@@ -321,8 +304,9 @@ fun generateMavenLibs(): String =
         "${id.group}:${id.name}:${id.version}"
     }
 
-// Every deferred library is still downloaded and verified like the rest - only the Class-Path skips
-// it - so the same install serves both an old and a new JVM without fetching anything on the swap.
+// Deferred libraries are downloaded and verified like the rest, only the Class-Path skips them -
+// unless the running JVM is too old to load them at all, in which case HaswellMetadata leaves them
+// out of the download list too and a JVM swap fetches them on the first start.
 fun generateDeferredLibs(): String =
     configurations["libraries"].resolvedConfiguration.resolvedArtifacts
         .filter { isDeferred(it.moduleVersion.id) }

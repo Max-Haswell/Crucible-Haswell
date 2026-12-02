@@ -63,12 +63,12 @@ public class CauldronConfig extends ConfigBase {
     public final BoolSetting remapPluginFile = new BoolSetting(this, "plugin-settings.default.remap-plugin-file", false, "Remap the plugin file (dev)");
     private final String HEADER = "This is the main configuration file for Cauldron.\n"
             + "\n"
-            + "If you need help with the configuration or have any questions related to Cauldron,\n"
-            + "join us at the IRC or drop by our forums and leave a post.\n"
+            + "Most settings live in Haswell.yml now; this file only keeps the legacy keys\n"
+            + "that have not moved over yet.\n"
             + "\n"
-            + "IRC: #cauldron @ irc.esper.net ( http://webchat.esper.net/?channel=cauldron )\n"
-            + "Forums: http://cauldron.minecraftforge.net/\n"
-            + "Haswell note: aw, those links are dead, join our discord instead https://discord.gg/jwstj4d \n";
+            + "If you need help with the configuration or have any questions related to Haswell,\n"
+            + "\n"
+            + "GitHub: https://github.com/Max-Haswell/Crucible-Haswell\n";
 
     /* ======================================================================== */
 

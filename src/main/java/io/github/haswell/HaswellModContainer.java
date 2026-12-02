@@ -37,7 +37,6 @@ import java.util.regex.Pattern;
 public class HaswellModContainer extends DummyModContainer implements Plugin {
     public static final Logger logger = LogManager.getLogger("Haswell");
     public static HaswellModContainer instance;
-    public static Metrics metrics;
     private PluginLoader dummyPluginLoader;
     private PluginDescriptionFile dummyPluginDescription;
     private boolean isPluginEnabled = false;
@@ -88,7 +87,6 @@ public class HaswellModContainer extends DummyModContainer implements Plugin {
     public void serverStarting(FMLServerStartingEvent evt) {
         evt.registerServerCommand("haswell", new HaswellCommand(evt.getServer()));
         HaswellAPI.registerModPlugin(this);
-        metrics = new Metrics(this, 6555);
     }
 
     @Override

@@ -24,14 +24,10 @@ public class SpigotConfig {
     private static final String HEADER = "This is the main configuration file for Spigot.\n"
             + "As you can see, there's tons to configure. Some options may impact gameplay, so use\n"
             + "with caution, and make sure you know what each option does before configuring.\n"
-            + "For a reference for any variable inside this file, check out the Spigot wiki at\n"
-            + "http://www.spigotmc.org/wiki/spigot-configuration/\n"
             + "\n"
-            + "If you need help with the configuration or have any questions related to Spigot,\n"
-            + "join us at the IRC or drop by our forums and leave a post.\n"
+            + "If you need help with the configuration or have any questions related to Haswell,\n"
             + "\n"
-            + "IRC: #spigot @ irc.esper.net ( http://webchat.esper.net/?channel=spigot )\n"
-            + "Forums: http://www.spigotmc.org/forum/\n";
+            + "GitHub: https://github.com/Max-Haswell/Crucible-Haswell\n";
     public static boolean logCommands;
     public static boolean tabComplete;
     public static String whitelistMessage;
@@ -56,7 +52,6 @@ public class SpigotConfig {
     static int version;
     static Map<String, Command> commands;
     /*========================================================================*/
-    private static Metrics metrics;
 
     public static void init() {
         config = YamlConfiguration.loadConfiguration(CONFIG_FILE);
@@ -75,14 +70,6 @@ public class SpigotConfig {
             net.minecraft.server.MinecraftServer.getServer().server.getCommandMap().register(entry.getKey(), "Spigot", entry.getValue());
         }
 
-        if (metrics == null) {
-            try {
-                metrics = new Metrics();
-                metrics.start();
-            } catch (IOException ex) {
-                Bukkit.getServer().getLogger().log(Level.SEVERE, "Could not start metrics service", ex);
-            }
-        }
     }
 
     static void readConfig(Class<?> clazz, Object instance) {
