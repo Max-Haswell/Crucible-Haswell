@@ -123,18 +123,22 @@ Read it first when authentication or classloading misbehaves under a wrapper: it
 the classpath wins for AuthLib, gson and RetroFuturaBootstrap (first provider on `java.class.path`
 wins), which is exactly the information needed to spot a wrapper jar shadowing the core's libraries.
 
-The FML bootstrap entry point defaults to the legacy `net.minecraft.launchwrapper.Launch` — the
-vanilla 1.7.10 Forge path, and the right choice for the Java 8 servers where RetroFuturaBootstrap
-adds nothing. RFB is opt-in:
+The FML bootstrap entry point defaults to RetroFuturaBootstrap
+(`com.gtnewhorizons.retrofuturabootstrap.MainStartOnFirstThread`). Note that
+the launchwrapper shipped as `io.github.cruciblemc:launchwrapper:1.13` is an
+RFB-patched build whose `Launch.main` refuses to run without RFB, so a purely
+legacy boot is only possible with a vanilla launchwrapper jar. The opt-out flag:
 
 ```
-haswell.rfb.enabled=true
+haswell.rfb.enabled=false
 ```
 
-(in `inject.properties` or as a `-D` flag). It is required on Java 9+, where the core prints a
-loud boot warning if it was not set; if RFB is ever missing or unreadable, the core falls back to
-the legacy entry point either way. The toggle changes nothing about how the wrapper authenticates
-players; it only adds or removes RFB from the boot chain.
+(in `inject.properties` or as a `-D` flag). With the default library set it
+fails fast with an actionable error; RFB is required on Java 9+ regardless —
+the core prints a loud boot warning if the legacy path is used there. If RFB
+is missing while the flag is on, the core falls back to the legacy entry point.
+The toggle changes nothing about how the wrapper authenticates players; it
+only adds or removes RFB from the boot chain.
 
 ## Troubleshooting
 
@@ -146,10 +150,10 @@ players; it only adds or removes RFB from the boot chain.
   is set and the patch survived (option B). Start with the `Boot diagnostics` line in the server log
   (see above): if `authlib from ...` names a wrapper jar instead of the server/AuthLib jar, reorder
   the classpath so the intended AuthLib wins.
-* A session/auth error appears only with RetroFuturaBootstrap in the boot chain
-  (`haswell.rfb.enabled=true`) — turn it off: the default legacy launchwrapper entry point behaves
-  exactly like vanilla 1.7.10 Forge on Java 8, which isolates RFB from the equation before any
-  deeper debugging.
+* A session/auth error appears only with RetroFuturaBootstrap in the boot chain — the shipped
+  launchwrapper cannot boot without RFB, so the isolation test is to swap in a vanilla
+  `launchwrapper` jar and start with `haswell.rfb.enabled=false`; if the error disappears, RFB
+  (or the classpath it implies) is the variable to debug.
 * The server exits right after printing `Haswell installed! A restart is required...` — expected on
   the first start after libraries were downloaded; start it again.
 * A mod reports `NoSuchMethodError`/`NoClassDefFoundError` in `com.google.gson` — `ServerWrapper.jar`
