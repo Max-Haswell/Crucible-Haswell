@@ -28,6 +28,9 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Check patch files
+      run: python3 scripts/check-patches.py patches
+
     - name: Compute build version
       id: version
       run: |
@@ -186,6 +189,11 @@ jobs:
         sha256=$(sha256sum "$jar" | awk '{print $1}')
         echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
         n="${{ steps.version.outputs.v }}"
+        # Ship the second boot log with the release so bug reports can quote it without
+        # digging through workflow artifacts.
+        if [ -f "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" ]; then
+          cp "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" "$GITHUB_WORKSPACE/build/distributions/Haswell-v${n}-boot.log"
+        fi
         # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
         # and fetch just that one tag so the log range resolves; fall back to recent commits.
         prev=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
@@ -222,6 +230,7 @@ jobs:
           Коммит: ${{ github.sha }}
           Jar сервера: Haswell-1.7.10-server-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
+          Лог смоук-теста: Haswell-v${{ steps.version.outputs.v }}-boot.log
 
           Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
           Смоук-тест (headless-запуск сервера до баннера «Done») прошёл для этого артефакта.

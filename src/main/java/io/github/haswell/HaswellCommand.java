@@ -46,7 +46,7 @@ public class HaswellCommand extends Command {
     }
 
     public static String generateInfo() {
-        String info = "This server is running &3Haswell&r [" + HaswellModContainer.instance.getVersion() + "] (Thermos fork by CrucibleMC Team).\n" +
+        String info = "This server is running &3Haswell&r [" + HaswellModContainer.instance.getVersion() + "] (Thermos fork by CrucibleMC Team, fork by Haswell).\n" +
           "&9https://github.com/CrucibleMC/Crucible\n&r" +
           "Bukkit API implemented: 1.7.9-R0.3-SNAPSHOT\n" +
           "Plugins: " + Bukkit.getPluginManager().getPlugins().length + "\n&r" +

@@ -60,6 +60,38 @@ public class FMLContainer extends DummyModContainer implements WorldAccessContai
     static
     {
         RENAMED_MOD_IDS.put("Crucible", "Haswell");
+        // Haswell: further renames can be added without rebuilding - drop a
+        // renamed-mods.properties file next to the server jar, one "oldId=newId" per line.
+        // Entries in the file win over the built-in ones.
+        try
+        {
+            java.io.File override = new java.io.File("renamed-mods.properties");
+            if (override.isFile())
+            {
+                java.io.InputStream in = new java.io.FileInputStream(override);
+                try
+                {
+                    java.util.Properties props = new java.util.Properties();
+                    props.load(new java.io.InputStreamReader(in, "UTF-8"));
+                    for (String key : props.stringPropertyNames())
+                    {
+                        String value = props.getProperty(key);
+                        if (key.trim().length() > 0 && value != null && value.trim().length() > 0)
+                        {
+                            RENAMED_MOD_IDS.put(key.trim(), value.trim());
+                        }
+                    }
+                }
+                finally
+                {
+                    in.close();
+                }
+            }
+        }
+        catch (java.io.IOException e)
+        {
+            FMLLog.log("fml.ModTracker", Level.WARN, "Could not read renamed-mods.properties, using the built-in renames only", e);
+        }
     }
 
     public FMLContainer()

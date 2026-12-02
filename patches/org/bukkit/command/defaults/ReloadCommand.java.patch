@@ -14,7 +14,7 @@
      @Override
      public boolean execute(CommandSender sender, String currentAlias, String[] args) {
 +        // Cauldron start - disable reload as it causes many issues with mods
-+      if(MinecraftServer.getServer().cauldronConfig.reloadPlugins.getValue()) // Thermos - let's let people reload their plugins...
++      if(io.github.haswell.HaswellConfigs.configs.plugin_settings_allowReload || MinecraftServer.getServer().cauldronConfig.reloadPlugins.getValue()) // Haswell.yml first, legacy cauldron.yml value still honoured
 +      {
          if (!testPermission(sender)) return true;
  
