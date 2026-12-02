@@ -28,6 +28,23 @@ jobs:
       with:
         fetch-depth: 0
 
+    - name: Compute build version
+      id: version
+      run: |
+        # Sequential build number taken from the git tags alone (no API auth involved on the
+        # runner, where a GitHub API call proved unreliable): the next free haswell-vN tag
+        # wins, so versions stay unique and sequential even if two branches race or an old
+        # release/tag is deleted from the repo. The number is also passed to Gradle
+        # (-PhaswellReleaseTag) so the jar's Implementation-Version matches the release.
+        last=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
+          | sed -n 's|.*refs/tags/haswell-v\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
+        n=$(( ${last:-0} + 1 ))
+        while git ls-remote --tags origin "refs/tags/haswell-v$n" | grep -q .; do
+          n=$((n + 1))
+        done
+        echo "v=$n" >> "$GITHUB_OUTPUT"
+        echo "Next free build number: v$n (highest existing haswell tag: ${last:-none})"
+
     - name: Set up JDK 8
       uses: actions/setup-java@v5
       with:
@@ -55,26 +72,10 @@ jobs:
 
     - name: Build Haswell distribution packages
       run: |
-        ./gradlew buildPackages > packages.log 2>&1 || {
+        ./gradlew buildPackages -PhaswellReleaseTag=haswell-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
           echo "::error::buildPackages failed; last lines of the Gradle output: $(tail -60 packages.log | tr '\n' '|' | cut -c1-6000)"
           exit 1
         }
-
-    - name: Compute build version
-      id: version
-      run: |
-        # Sequential build number taken from the git tags alone (no API auth involved on the
-        # runner, where a GitHub API call proved unreliable): the next free haswell-vN tag
-        # wins, so versions stay unique and sequential even if two branches race or an old
-        # release/tag is deleted from the repo.
-        last=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
-          | sed -n 's|.*refs/tags/haswell-v\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
-        n=$(( ${last:-0} + 1 ))
-        while git ls-remote --tags origin "refs/tags/haswell-v$n" | grep -q .; do
-          n=$((n + 1))
-        done
-        echo "v=$n" >> "$GITHUB_OUTPUT"
-        echo "Next free build number: v$n (highest existing haswell tag: ${last:-none})"
 
     - name: Inspect build output
       run: |
@@ -143,6 +144,13 @@ jobs:
         mkdir -p "$GITHUB_WORKSPACE/smoke-logs"
         cp boot-1.log boot-2.log "$GITHUB_WORKSPACE/smoke-logs/" 2>/dev/null || true
         if grep -qE 'Done \(' boot-2.log; then
+          # The boot banner must carry the Haswell name and the CI-assigned version;
+          # this gates both the branding and the releaseTag wiring in one grep.
+          if ! grep -q "This server is running Haswell version 1.7.10-haswell-v${{ steps.version.outputs.v }}" boot-2.log; then
+            banner=$(grep -m1 'This server is running' boot-2.log || true)
+            echo "::error::smoke test: boot banner missing or wrong: ${banner:-(line not found)}"
+            exit 1
+          fi
           echo "SMOKE OK: server reached the Done banner"
         else
           # Runner logs are not always reachable from the outside, so carry the interesting

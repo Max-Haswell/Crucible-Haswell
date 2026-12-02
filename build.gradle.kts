@@ -79,13 +79,15 @@ group = "io.github.haswell"
 
 // Last-resort version for builds with no git metadata at all (no branch, no tag).
 val haswellVersion = "5.4"
-// Release tag (haswell-vN) pointing at this commit, if any: building a tagged commit
-// locally then yields exactly the version its CI release was published under.
-val releaseTag: String? = try {
-    runGit("tag", "--points-at", "HEAD", "--list", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
-} catch (e: Exception) {
-    null
-}
+// Release tag (haswell-vN) for the build. CI passes the tag it is about to publish
+// (-PhaswellReleaseTag=haswell-vN) so the jar's Implementation-Version - and therefore
+// the boot banner - matches the release name; locally a real git tag on HEAD is used.
+val releaseTag: String? = (findProperty("haswellReleaseTag") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: try {
+        runGit("tag", "--points-at", "HEAD", "--list", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
+    } catch (e: Exception) {
+        null
+    }
 
 version = releaseTag?.let { "${extra["mcVersion"]}-$it" }
     ?: if (gitInfo("branch") != "master") {
