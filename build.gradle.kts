@@ -77,12 +77,23 @@ extensions.configure<ExtraPropertiesExtension>("ext") {
 
 group = "io.github.cruciblemc"
 
-val crucibleVersion = "5.4" // TODO: Not hardcode
-version = if (gitInfo("branch") != "master") {
-    "${extra["mcVersion"]}-${gitInfo("branch")}-${gitInfo("hash")}"
-} else {
-    "${extra["mcVersion"]}-$crucibleVersion"
+// Last-resort version for builds with no git metadata at all (no branch, no tag).
+val crucibleVersion = "5.4"
+// Release tag (haswell-vN) pointing at this commit, if any: building a tagged commit
+// locally then yields exactly the version its CI release was published under.
+val releaseTag: String? = try {
+    runGit("tag", "--points-at", "HEAD", "--list", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
+} catch (e: Exception) {
+    null
 }
+
+version = releaseTag?.let { "${extra["mcVersion"]}-$it" }
+    ?: if (gitInfo("branch") != "master") {
+        // Sanitize the branch: a '/' in it would leak into the jar path as a nested directory.
+        "${extra["mcVersion"]}-${gitInfo("branch").replace('/', '-')}-${gitInfo("hash")}"
+    } else {
+        "${extra["mcVersion"]}-$crucibleVersion"
+    }
 
 val libraries by configurations.creating {
     isCanBeConsumed = false; isCanBeResolved = true;
