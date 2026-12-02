@@ -125,6 +125,10 @@ jobs:
         timeout 300 java -Xmx1G -jar server.jar nogui > boot-2.log 2>&1 || true
         echo "--- tail of second boot log ---"
         tail -40 boot-2.log
+        # Keep the full boot logs as a workflow artifact: runner logs are not reliably
+        # reachable from outside the run, artifacts are.
+        mkdir -p "$GITHUB_WORKSPACE/smoke-logs"
+        cp boot-1.log boot-2.log "$GITHUB_WORKSPACE/smoke-logs/" 2>/dev/null || true
         if grep -qE 'Done \(' boot-2.log; then
           echo "SMOKE OK: server reached the Done banner"
         else
@@ -140,6 +144,14 @@ jobs:
           echo "::error::libraries size: $(du -sh /tmp/smoke/libraries 2>/dev/null | pack)"
           exit 1
         fi
+
+    - name: Upload boot logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: boot-logs
+        path: smoke-logs
+        if-no-files-found: warn
 
     - name: Collect release metadata
       id: meta
