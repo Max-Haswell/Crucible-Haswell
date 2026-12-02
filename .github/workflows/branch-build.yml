@@ -47,10 +47,20 @@ jobs:
       run: ./gradlew --version
 
     - name: Setup Haswell
-      run: ./gradlew cleanCache clean setupHaswell --refresh-dependencies
+      run: |
+        ./gradlew cleanCache clean setupHaswell --refresh-dependencies > setup.log 2>&1 || {
+          echo "::error::setupHaswell failed; last lines of the Gradle output:"
+          tail -60 setup.log | tr '\n' '|' | cut -c1-6000
+          exit 1
+        }
 
     - name: Build Haswell distribution packages
-      run: ./gradlew buildPackages
+      run: |
+        ./gradlew buildPackages > packages.log 2>&1 || {
+          echo "::error::buildPackages failed; last lines of the Gradle output:"
+          tail -60 packages.log | tr '\n' '|' | cut -c1-6000
+          exit 1
+        }
 
     - name: Compute build version
       id: version
