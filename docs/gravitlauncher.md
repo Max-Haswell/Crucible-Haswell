@@ -110,6 +110,32 @@ old behavior: any checksum mismatch is treated as corruption and the file is re-
 * **Library integrity policy** — `crucible.libraryIntegrity` (`strict`/`warn`) as described above, so
   externally patched libraries are not reverted on every restart.
 
+## Boot diagnostics and the RFB toggle
+
+Every boot prints one diagnostics line naming the jars that actually provide the security-sensitive
+bootstrap classes:
+
+```
+[Crucible] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from Crucible-1.7.10-<version>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
+```
+
+Read it first when authentication or classloading misbehaves under a wrapper: it shows which jar on
+the classpath wins for AuthLib, gson and RetroFuturaBootstrap (first provider on `java.class.path`
+wins), which is exactly the information needed to spot a wrapper jar shadowing the core's libraries.
+
+The FML bootstrap entry point is RetroFuturaBootstrap's `MainStartOnFirstThread` by default. On a
+plain Java 8 server RFB adds nothing, and setting
+
+```
+crucible.rfb.enabled=false
+```
+
+(in `inject.properties` or as a `-D` flag) switches the bootstrap to the legacy
+`net.minecraft.launchwrapper.Launch` entry point — the path vanilla 1.7.10 Forge uses. If RFB is
+ever missing or unreadable, the core falls back to that legacy entry point automatically instead of
+aborting. The toggle changes nothing about how the wrapper authenticates players; it only removes
+RFB from the boot chain.
+
 ## Troubleshooting
 
 * `We appear to be missing one or more essential library files.` — the `libraries/` folder is
@@ -117,7 +143,12 @@ old behavior: any checksum mismatch is treated as corruption and the file is re-
   `-Dcrucible.skipFixClasspath` overrides and start again.
 * Players kicked with `Failed to verify username!` while `online-mode=true` — the AuthLib replacement
   is not in effect: check the classpath order (option A) or that `crucible.libraryIntegrity=warn`
-  is set and the patch survived (option B).
+  is set and the patch survived (option B). Start with the `Boot diagnostics` line in the server log
+  (see above): if `authlib from ...` names a wrapper jar instead of the server/AuthLib jar, reorder
+  the classpath so the intended AuthLib wins.
+* A session/auth error appears only with RetroFuturaBootstrap in the boot chain — retry with
+  `crucible.rfb.enabled=false`: on Java 8 the legacy launchwrapper entry point behaves exactly like
+  vanilla 1.7.10 Forge, which isolates RFB from the equation before any deeper debugging.
 * The server exits right after printing `Crucible installed! A restart is required...` — expected on
   the first start after libraries were downloaded; start it again.
 * A mod reports `NoSuchMethodError`/`NoClassDefFoundError` in `com.google.gson` — `ServerWrapper.jar`

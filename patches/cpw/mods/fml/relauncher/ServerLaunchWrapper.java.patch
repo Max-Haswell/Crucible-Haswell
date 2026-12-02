@@ -25,7 +25,7 @@
          {
 -            launchwrapper = Class.forName("net.minecraft.launchwrapper.Launch",true,getClass().getClassLoader());
 -            Class.forName("org.objectweb.asm.Type",true,getClass().getClassLoader());
-+            launchwrapper = CrucibleServerMainHook.resolveBootstrapClass(getClass().getClassLoader(), "com.gtnewhorizons.retrofuturabootstrap.MainStartOnFirstThread");
++            launchwrapper = CrucibleServerMainHook.resolveBootstrapEntry(getClass().getClassLoader());
 +            CrucibleServerMainHook.resolveBootstrapClass(getClass().getClassLoader(), "org.objectweb.asm.Type");
          }
          catch (Exception e)

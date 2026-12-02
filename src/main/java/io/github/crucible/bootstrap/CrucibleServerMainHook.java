@@ -4,10 +4,12 @@ import cpw.mods.fml.common.launcher.FMLTweaker;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
@@ -16,6 +18,7 @@ import java.nio.file.Paths;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
 import java.util.jar.JarInputStream;
 import java.util.jar.Manifest;
 import java.util.stream.Collectors;
@@ -74,7 +77,60 @@ public class CrucibleServerMainHook {
             System.exit(0);
         } else {
             System.out.println("[Crucible] Everything in check, booting the server");
+            logBootstrapDiagnostics();
         }
+    }
+
+    /**
+     * Prints where the security-sensitive bootstrap classes come from. Wrappers such as
+     * GravitLauncher's ServerWrapper put their own jars - and an unrelocated gson/authlib - ahead of
+     * the server's on the classpath, so knowing which jar actually provides authlib, gson and RFB
+     * turns session/auth bugs from guesswork into a one-line answer in the server log.
+     */
+    private static void logBootstrapDiagnostics() {
+        String authlib = "not found";
+        String gson = "not found";
+        String rfb = "not found";
+        for (String entry : bootstrapClasspath()) {
+            File file = new File(entry);
+            if (!file.isFile() || !entry.toLowerCase(Locale.ROOT).endsWith(".jar")) {
+                continue;
+            }
+            try (JarInputStream jar = new JarInputStream(new FileInputStream(file))) {
+                JarEntry jarEntry;
+                while ((jarEntry = jar.getNextJarEntry()) != null) {
+                    String name = jarEntry.getName();
+                    if (name.equals("com/mojang/authlib/Yggdrasil.class") && authlib.equals("not found")) {
+                        authlib = file.getName();
+                    } else if (name.equals("com/google/gson/Gson.class") && gson.equals("not found")) {
+                        gson = file.getName();
+                    } else if (name.equals("com/gtnewhorizons/retrofuturabootstrap/MainStartOnFirstThread.class") && rfb.equals("not found")) {
+                        rfb = file.getName();
+                    }
+                }
+            } catch (IOException unreadableJar) {
+                //not a readable jar, skip it
+            }
+            if (!authlib.equals("not found") && !gson.equals("not found") && !rfb.equals("not found")) {
+                break;
+            }
+        }
+        System.out.println("[Crucible] Boot diagnostics: Java " + System.getProperty("java.version", "?")
+            + " (" + System.getProperty("os.arch", "?") + "), authlib from " + authlib
+            + ", gson from " + gson + ", RFB from " + rfb);
+    }
+
+    private static List<String> bootstrapClasspath() {
+        List<String> entries = new ArrayList<>(Arrays.asList(System.getProperty("java.class.path", "").split(File.pathSeparator)));
+        try {
+            URL location = CrucibleServerMainHook.class.getProtectionDomain().getCodeSource().getLocation();
+            if (location != null && location.toString().toLowerCase(Locale.ROOT).endsWith(".jar")) {
+                entries.add(0, Paths.get(location.toURI()).toString());
+            }
+        } catch (RuntimeException | URISyntaxException noSource) {
+            //running from a directory, as in the dev workspace; java.class.path still has the entries
+        }
+        return entries;
     }
 
 
@@ -166,6 +222,29 @@ public class CrucibleServerMainHook {
      * this jar hid the libraries from it - through a loader built from this jar's location and the
      * corrected {@code java.class.path}.
      */
+    /**
+     * Resolves the FML bootstrap entry point the launch wrapper hands over to.
+     *
+     * <p>By default this is RetroFuturaBootstrap's {@code MainStartOnFirstThread}. Setting
+     * {@code crucible.rfb.enabled=false} - or simply not shipping RFB - falls back to the legacy
+     * {@code net.minecraft.launchwrapper.Launch} entry point, which is what vanilla 1.7.10 Forge
+     * uses and the safest choice on a plain Java 8 server where RFB adds nothing.</p>
+     */
+    public static Class<?> resolveBootstrapEntry(ClassLoader currentLoader) throws ClassNotFoundException {
+        if (Boolean.parseBoolean(System.getProperty("crucible.rfb.enabled", "true"))) {
+            try {
+                Class<?> rfb = resolveBootstrapClass(currentLoader, "com.gtnewhorizons.retrofuturabootstrap.MainStartOnFirstThread");
+                System.out.println("[Crucible] FML bootstrap entry: RetroFuturaBootstrap");
+                return rfb;
+            } catch (ClassNotFoundException noRfb) {
+                System.out.println("[Crucible] RetroFuturaBootstrap is not visible; falling back to the legacy launchwrapper entry point");
+            }
+        } else {
+            System.out.println("[Crucible] crucible.rfb.enabled=false; using the legacy launchwrapper entry point");
+        }
+        return resolveBootstrapClass(currentLoader, "net.minecraft.launchwrapper.Launch");
+    }
+
     public static Class<?> resolveBootstrapClass(ClassLoader currentLoader, String name) throws ClassNotFoundException {
         try {
             return Class.forName(name, true, currentLoader);
