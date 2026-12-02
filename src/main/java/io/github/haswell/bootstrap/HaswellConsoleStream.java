@@ -23,9 +23,12 @@ public class HaswellConsoleStream extends PrintStream {
     private final Charset charset;
 
     public HaswellConsoleStream(PrintStream base, String encodingProperty) {
-        // The String-encoding constructor is the one Java 8 has; the Charset overload
-        // only arrived in Java 10, and this class runs on the bootstrap JVM itself.
-        super(base, true, resolveCharset(encodingProperty));
+        // No-encoding PrintStream: bytes pass through untouched, which is exactly what a
+        // translating wrapper wants - the charset field below drives our own decode/encode
+        // of whole lines. (PrintStream(OutputStream, boolean, String) throws the checked
+        // UnsupportedEncodingException, and the Charset overload only exists on Java 10+,
+        // while this class is loaded by the Java 8 bootstrap.)
+        super(base, true);
         this.charset = Charset.forName(resolveCharset(encodingProperty));
     }
 
