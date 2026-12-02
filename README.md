@@ -42,6 +42,7 @@ Advantages over Thermos:
 
 ## Useful links
 + [Crucible Documentation](https://cruciblemc.github.io/docs/) - Place for everything about crucible.
++ [Running behind GravitLauncher](docs/gravitlauncher.md) - How to run the server under GravitLauncher's LaunchServer/ServerWrapper, including AuthLib setup.
 + [Discord](https://discord.gg/jWSTJ4d) - Join our support discord if you need help with server setup, or if you just want to hang out.
 
 ## Credits

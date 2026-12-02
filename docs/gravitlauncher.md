@@ -1,0 +1,128 @@
+# Running Crucible behind GravitLauncher (ServerWrapper)
+
+GravitLauncher's [LaunchServer](https://github.com/GravitLauncher/Launcher) can manage a Crucible
+server like any other Minecraft server, and its `ServerWrapper.jar` binds the server to GravitLauncher
+authentication so that non-premium players logged in through the launcher can join.
+
+This page documents how to set that up with Crucible, and what the core does to stay compatible with
+ServerWrapper (validated against GravitLauncher **v5.4.5**).
+
+## Requirements
+
+* GravitLauncher v5.4.5 or newer (LaunchServer + `ServerWrapper.jar` from the release artifacts).
+  Note: launcher 5.6.0+ requires Java 17+ to run; ServerWrapper itself works on Java 8+.
+* A Crucible distribution jar (`Crucible-1.7.10-<version>.jar`) with its `libraries/` folder.
+* `online-mode=true` in `server.properties` — GravitLauncher's AuthLib validates player sessions
+  against the launcher's auth server, so the server must keep session verification enabled.
+
+## Setup
+
+1. In the LaunchServer console, create a token for the server:
+
+   ```
+   token server <server-name> std true
+   ```
+
+2. In the server directory (next to the Crucible jar), copy `ServerWrapper.jar` and run:
+
+   ```
+   java -jar ServerWrapper.jar setup
+   ```
+
+   Answer the prompts:
+   * *server jar filename* — `Crucible-1.7.10-<version>.jar`. ServerWrapper reads `Main-Class` from
+     the jar manifest (`cpw.mods.fml.relauncher.ServerLaunchWrapper`) and checks that the class is
+     loadable, which it is — Crucible's manifest is picked correctly even though `ServerWrapper.jar`
+     sits in front of it on the classpath.
+   * *server name* — the name the server profile has in LaunchServer.
+   * *websocket address* — `ws://<launchserver-host>:<port>/api`.
+   * *server token* — the token from step 1.
+
+   This writes `ServerWrapperConfig.json` and a `start.sh`/`start.bat` that runs:
+
+   ```
+   java -cp ServerWrapper.jar:Crucible-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+   ```
+
+3. Start the server. On the very first start Crucible downloads its `libraries/` and exits with
+   `Crucible installed! A restart is required to be able to boot.` — start it once more (LaunchServer
+   restarts managed processes on its own).
+
+## Player authentication (AuthLib)
+
+For non-premium (GravitLauncher account) players to join, the server must use GravitLauncher's
+replacement for `com.mojang.authlib`. There are two supported ways:
+
+### Option A — classpath-first AuthLib (recommended)
+
+Copy the launcher's authlib jar next to `ServerWrapper.jar` and put it **first** on the classpath in
+the start script:
+
+```
+java -cp authlib-<version>.jar:ServerWrapper.jar:Crucible-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+```
+
+Nothing on disk is modified, so Crucible's default strict library verification keeps working.
+
+### Option B — `ServerWrapper installAuthlib`
+
+```
+java -jar ServerWrapper.jar installAuthlib authlib.jar
+```
+
+This rewrites every jar in the server directory that embeds `com/mojang/authlib` with the launcher's
+AuthLib. In a Crucible installation that is `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
+(the vanilla server jar ships the authlib inside it).
+
+Crucible verifies its libraries against recorded MD5 checksums and would re-download the file on the
+next start, silently undoing the launcher's patch. To keep the patched file, tell Crucible to keep
+modified libraries instead of replacing them, either in the start script:
+
+```
+java -Dcrucible.libraryIntegrity=warn -cp ServerWrapper.jar:Crucible-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+```
+
+or in `inject.properties` (created next to the jar on first start):
+
+```
+crucible.libraryIntegrity=warn
+```
+
+As an alternative to the property, write `skip` into the checksum file of the patched jar
+(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — Crucible skips verification of any
+library whose checksum file says `skip`.
+
+With `crucible.libraryIntegrity=warn`, Crucible still downloads libraries that are *missing*, but keeps
+*modified* ones with a warning, so launcher patches survive restarts. The default (`strict`) keeps the
+old behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
+
+## What the core does for ServerWrapper compatibility
+
+* **Manifest selection** — Crucible reads its version/metadata from whichever `META-INF/MANIFEST.MF`
+  on the classpath carries `Forge-Version`, not from the first jar (ServerWrapper.jar is first).
+* **Classpath property fix** — the manifest `Class-Path` entries are resolved against the server jar's
+  own folder and appended to `java.class.path`, so the bootstrap and FML find every library no matter
+  what the working directory or wrapper is.
+* **Foreign classloaders** — when a wrapper loads the Crucible jar into its own `URLClassLoader`
+  (ServerWrapper's `LAUNCHER` classloader mode), the manifest `Class-Path` is not resolved by that
+  loader. The bootstrap classes (RetroFuturaBootstrap, ASM) are then resolved through a fallback
+  loader built from the server jar location plus the corrected `java.class.path`.
+* **Library integrity policy** — `crucible.libraryIntegrity` (`strict`/`warn`) as described above, so
+  externally patched libraries are not reverted on every restart.
+
+## Troubleshooting
+
+* `We appear to be missing one or more essential library files.` — the `libraries/` folder is
+  incomplete or something disabled library setup. Remove `-Dcrucible.skipLibraryVerification` /
+  `-Dcrucible.skipFixClasspath` overrides and start again.
+* Players kicked with `Failed to verify username!` while `online-mode=true` — the AuthLib replacement
+  is not in effect: check the classpath order (option A) or that `crucible.libraryIntegrity=warn`
+  is set and the patch survived (option B).
+* The server exits right after printing `Crucible installed! A restart is required...` — expected on
+  the first start after libraries were downloaded; start it again.
+* A mod reports `NoSuchMethodError`/`NoClassDefFoundError` in `com.google.gson` — `ServerWrapper.jar`
+  is a shaded jar that carries its own (unrelocated) gson 2.10.1, and it sits in front of the Crucible
+  jar on the classpath, so game-side code can resolve gson from the wrapper instead of from Crucible's
+  libraries. Putting the server jar first fixes the order without breaking the wrapper:
+  `-cp Crucible-1.7.10-<version>.jar:ServerWrapper.jar` (with option A, keep `authlib-<version>.jar`
+  in front of both).
