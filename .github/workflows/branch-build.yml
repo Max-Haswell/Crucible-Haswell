@@ -111,6 +111,19 @@ jobs:
             missing=1
           fi
         done
+        # The offline archive must pair every jar with its .md5 sidecar, otherwise an
+        # extracted libraries/ folder fails checkIntegrity and the "offline" server
+        # tries to re-download everything - on the very machine that has no download
+        # source, which is the whole point of the archive.
+        if [ -f build/distributions/libraries.zip ]; then
+          jars_in_zip=$(unzip -l build/distributions/libraries.zip | grep -c '\.jar$' || true)
+          md5s_in_zip=$(unzip -l build/distributions/libraries.zip | grep -c '\.jar\.md5$' || true)
+          echo "offline archive: $jars_in_zip jars, $md5s_in_zip md5 sidecars"
+          if [ "$jars_in_zip" -eq 0 ] || [ "$md5s_in_zip" -lt "$jars_in_zip" ]; then
+            echo "::error::libraries.zip is incomplete: $jars_in_zip jars vs $md5s_in_zip .md5 files"
+            missing=1
+          fi
+        fi
         exit "$missing"
 
     - name: Rename JAR with version
