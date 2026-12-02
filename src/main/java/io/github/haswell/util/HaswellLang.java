@@ -63,8 +63,13 @@ public final class HaswellLang {
         }
     }
 
-    /** The "[fully.qualified.Class:method:42]: " prefix the JUL bridge decorates messages with. */
-    private static final Pattern SOURCE_DECORATION = Pattern.compile("^\\[[^\\]]*:[^\\]]*:\\d+:\\]\\s*");
+    /**
+     * The "[fully.qualified.Class:method:42]: " prefix FML's TracingPrintStream (and any
+     * stdout capture built like it) decorates captured lines with. Note the closing
+     * bracket comes before the colon - {@code [Class:method:42]: } - matching it in the
+     * other order would silently never strip anything.
+     */
+    private static final Pattern SOURCE_DECORATION = Pattern.compile("^\\[[^\\]]*:[^\\]]*:\\d+\\]:\\s*");
 
     private static final Map<String, List<Rule>> RULES_BY_LANGUAGE = new LinkedHashMap<String, List<Rule>>();
     private static final Map<String, String> COMMENTS_RU = new LinkedHashMap<String, String>();
@@ -88,8 +93,9 @@ public final class HaswellLang {
 
     /**
      * Translates one rendered console line. Only the message part (after the first
-     * {@code "]: "} separator, i.e. after {@code [thread/LEVEL] [logger]}) is matched
-     * against the rules; unrecognized lines are returned unchanged.
+     * {@code "] : "} separator of the short console format, or after the legacy
+     * {@code "]: "} one) is matched against the rules; unrecognized lines are
+     * returned unchanged, minus the JUL {@code [Class:method:line]} decoration.
      */
     public static String translateConsoleLine(String line) {
         ensureLoaded();
@@ -97,12 +103,15 @@ public final class HaswellLang {
         if (rules == null || rules.isEmpty()) {
             return line;
         }
-        int separator = line.indexOf("]: ");
-        int separatorLength = 3;
+        // Short console format first: "[HH:mm:ss] [LEVEL] : message". It has to win over
+        // the legacy "]: " lookup because a JUL-decorated message ("[Class:method:42]: ...")
+        // contains "]:" of its own - splitting there would keep the decoration on the
+        // console instead of stripping it below.
+        int separator = line.indexOf("] : ");
+        int separatorLength = 4;
         if (separator < 0) {
-            // Short console format: "[HH:mm:ss] [LEVEL] : message".
-            separator = line.indexOf("] : ");
-            separatorLength = 4;
+            separator = line.indexOf("]: ");
+            separatorLength = 3;
         }
         String head = separator >= 0 ? line.substring(0, separator + separatorLength) : "";
         String message = stripSourceDecoration(separator >= 0 ? line.substring(separator + separatorLength) : line);

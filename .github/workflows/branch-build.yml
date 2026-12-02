@@ -75,7 +75,11 @@ jobs:
 
     - name: Build Haswell distribution packages
       run: |
-        ./gradlew buildPackages -PhaswellReleaseTag=haswell-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
+        # packageLibraries produces the offline libraries archive (libraries.zip): every
+        # runtime library plus its .md5 checksum, so a server with no working download
+        # source can be set up by extracting it next to the jar - like the original
+        # Tiger/GravitLauncher distributions shipped core + libraries separately.
+        ./gradlew buildPackages packageLibraries -PhaswellReleaseTag=haswell-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
           echo "::error::buildPackages failed; last lines of the Gradle output: $(tail -60 packages.log | tr '\n' '|' | cut -c1-6000)"
           exit 1
         }
@@ -95,9 +99,13 @@ jobs:
           exit 1
         fi
         unzip -l "$jar" 2>/dev/null | grep -E 'assets/(fml|forge)/lang/' || true
-        # The Russian localizations shipped in the source tree must end up inside the jar.
+        # The Russian localizations and the built-in default server icon shipped in the
+        # source tree must end up inside the jar.
         missing=0
-        for entry in assets/fml/lang/ru_RU.lang assets/forge/lang/ru_RU.lang; do
+        for entry in assets/fml/lang/ru_RU.lang assets/forge/lang/ru_RU.lang \
+                     assets/haswell-core/server-icon.png \
+                     assets/haswell-core/lang/ru_RU.properties assets/haswell-core/lang/en_US.properties \
+                     assets/haswell-core/lang/comments.properties; do
           if ! unzip -l "$jar" 2>/dev/null | grep -qF "$entry"; then
             echo "::error::server jar is missing $entry"
             missing=1
@@ -123,6 +131,16 @@ jobs:
           mkdir -p "$(dirname "$target")"
           mv -f "$file" "$target"
         done
+        # The offline libraries archive gets the same versioned name as the server jar.
+        libzip="build/distributions/Haswell-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip"
+        if [ -f build/distributions/libraries.zip ]; then
+          echo "Renaming build/distributions/libraries.zip -> $libzip"
+          mv -f build/distributions/libraries.zip "$libzip"
+        else
+          echo "::error::packageLibraries did not produce build/distributions/libraries.zip"
+          ls -la build/distributions || true
+          exit 1
+        fi
 
     - name: Boot smoke test
       run: |
@@ -188,6 +206,10 @@ jobs:
         name=$(basename "$jar")
         sha256=$(sha256sum "$jar" | awk '{print $1}')
         echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
+        libzip=$(find "$GITHUB_WORKSPACE/build/distributions" -maxdepth 1 -name 'Haswell-1.7.10-libraries-v*.zip' | head -n 1)
+        if [ -n "$libzip" ]; then
+          sha256sum "$libzip" >> "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
+        fi
         n="${{ steps.version.outputs.v }}"
         # Ship the second boot log with the release so bug reports can quote it without
         # digging through workflow artifacts.
@@ -231,9 +253,16 @@ jobs:
           Jar сервера: Haswell-1.7.10-server-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
           Лог смоук-теста: Haswell-v${{ steps.version.outputs.v }}-boot.log
+          Архив библиотек (офлайн): Haswell-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip
 
           Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
           Смоук-тест (headless-запуск сервера до баннера «Done») прошёл для этого артефакта.
+
+          ## Офлайн-запуск без скачивания библиотек
+          Скачайте `Haswell-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip` и распакуйте его
+          рядом с jar сервера: внутри папка `libraries` со всеми библиотеками и их контрольными
+          суммами (.md5). Сервер найдёт их на месте и не будет обращаться к репозиториям.
+          Свой `server-icon.png` рядом с jar всегда имеет приоритет над встроенной иконкой по умолчанию.
 
           ## Изменения
           ${{ steps.meta.outputs.changelog }}

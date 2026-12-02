@@ -223,6 +223,10 @@ tasks.register<Zip>("packageLibraries") {
 
     outputs.upToDateWhen { false }
 
+    // cleanPackages wipes build/distributions; without this dependency Gradle is free to run
+    // the two in either order, and the zip can end up deleted right after it was written.
+    dependsOn("cleanPackages")
+
     // Laid out exactly like generateClasspath(), because that is what reads it back: the server
     // jar's own Class-Path resolves every library at
     // libraries/<group as path>/<name>/<version>/<name>-<version>.jar, relative to the server
@@ -236,6 +240,27 @@ tasks.register<Zip>("packageLibraries") {
             rename { "${id.name}-${id.version}.jar" }
         }
     }
+
+    // MD5 sidecars: LibraryManager only trusts a library whose <jar>.md5 matches, and an
+    // unverified file gets re-downloaded on the next start - which is exactly what an offline
+    // install cannot do. The runtime writes the same lowercase-hex checksum next to every jar
+    // it downloads, so mirroring that here makes an extracted archive indistinguishable from
+    // a downloaded one: verifyLibraries() passes and the server boots without touching the net.
+    val checksumRoot = layout.buildDirectory.dir("tmp/packageLibrariesChecksums")
+    doFirst {
+        val digest = java.security.MessageDigest.getInstance("MD5")
+        configurations["libraries"].resolvedConfiguration.resolvedArtifacts.forEach { art ->
+            val id = art.moduleVersion.id
+            val hash = digest.digest(art.file.readBytes()).joinToString("") { "%02x".format(it) }
+            val target = checksumRoot.get()
+                .dir("libraries/${id.group.replace('.', '/')}/${id.name}/${id.version}")
+                .file("${id.name}-${id.version}.jar.md5")
+                .asFile
+            target.parentFile.mkdirs()
+            target.writeText(hash)
+        }
+    }
+    from(checksumRoot)
 
     group = "haswell"
     description = "Package all necessary libraries to run Haswell, in case the server cannot download them at runtime"

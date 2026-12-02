@@ -51,6 +51,26 @@ public final class HaswellFiles {
     }
 
     /**
+     * Writes the jar's built-in 64x64 default server icon to {@code target} when the
+     * admin has not provided their own. An existing {@code target} file is never
+     * touched - a user-provided server-icon.png always wins over the built-in default.
+     * Announces the install on the console (translated like every other line) and
+     * stays silent when the resource is missing, so a stripped jar degrades to the
+     * old "no icon" behaviour instead of failing the boot.
+     */
+    public static boolean saveDefaultServerIcon(File target) {
+        if (target == null || target.isFile()) {
+            return false;
+        }
+        if (copyResource("assets/haswell-core/server-icon.png", target)) {
+            System.out.println("[Haswell] Installed the built-in default server icon as "
+                + target.getName() + "; drop your own 64x64 PNG there to replace it.");
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Copies {@code configurations/<fileName>} (or its {@code configurations/ru/}
      * variant when Russian is explicitly selected) to {@code target}, verbatim.
      */

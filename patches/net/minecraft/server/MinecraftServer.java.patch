@@ -617,7 +617,7 @@
  
 +        if (!file1.isFile())
 +        {
-+        	System.out.println("Hey, you don't have a server icon! Drop a 64x64 server-icon.png into the server directory and restart.");
++            io.github.haswell.util.HaswellFiles.saveDefaultServerIcon(file1); // Haswell: built-in default icon
 +        }
 +
          if (file1.isFile())

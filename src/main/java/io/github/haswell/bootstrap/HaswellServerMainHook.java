@@ -39,8 +39,6 @@ public class HaswellServerMainHook {
     public static final PrintStream originalErr = System.err;
 
     public static void relaunchMain(String[] args) throws Exception {
-        System.out.println("[Haswell] Running pre-launch tweaks");
-
         File injectFile = new File("inject.properties");
         if (!injectFile.exists()) {
             // Copy the bundled template verbatim: Properties.store() drops every comment,
@@ -84,8 +82,12 @@ public class HaswellServerMainHook {
         }
         System.setProperty("java.util.logging.manager", "io.github.haswell.JulLogManager");
         // Console localization (haswell.language / assets/haswell-core/lang) must be in
-        // place before log4j2 captures System.out for its console appenders.
+        // place before log4j2 captures System.out for its console appenders - and before
+        // the first bootstrap line is printed, so even "Running pre-launch tweaks" is
+        // translated when the language comes from -D or from inject.properties above.
         HaswellConsoleStream.install();
+        System.out.println("[Haswell] Running pre-launch tweaks");
+        installDefaultServerIcon();
         if(!Boolean.getBoolean("haswell.skipFixClasspath")) {
             fixClasspathProperty();
         }
@@ -158,6 +160,21 @@ public class HaswellServerMainHook {
             throw new RuntimeException("haswell.i.know.what.i.am.doing.please.crash.the.server=true! If you say so, crashing the server as you asked!");
     }
 
+    /**
+     * Drops the jar's built-in 64x64 server icon into the server directory when the
+     * admin has none, so a fresh install already has a favicon in the server list -
+     * and CraftServer's loadIcon (which runs much later, from the server directory)
+     * picks it up on the very first boot instead of the second. A user-provided
+     * server-icon.png is never overwritten; it always wins over the built-in default.
+     */
+    private static void installDefaultServerIcon() {
+        try {
+            io.github.haswell.util.HaswellFiles.saveDefaultServerIcon(new File("server-icon.png"));
+        } catch (RuntimeException iconFailure) {
+            // a missing favicon is never worth failing the boot over
+        }
+    }
+
     private static boolean verifyLibraries() throws IOException, NoSuchAlgorithmException {
         if (Boolean.parseBoolean(System.getProperty("haswell.skipLibraryVerification"))) {
             System.out.println("[Haswell] Skipping library integrity verification");
@@ -185,7 +202,15 @@ public class HaswellServerMainHook {
                 }
             }
         }
-        LibraryManager.downloadMavenLibraries(LIBRARY_ROOT, list.toArray(new String[0]), HaswellMetadata.NEEDED_LIBRARIES);
+        try {
+            LibraryManager.downloadMavenLibraries(LIBRARY_ROOT, list.toArray(new String[0]), HaswellMetadata.NEEDED_LIBRARIES);
+        } catch (RuntimeException downloadFailure) {
+            // Point the admin at the offline escape hatch instead of leaving a bare
+            // download stack trace: every release also ships a libraries archive that
+            // can be extracted next to the jar for exactly this situation.
+            System.out.println("[Haswell] Could not download the server libraries. Check the internet connection, or download the Haswell libraries archive for this version and extract it next to the server jar - it contains the whole 'libraries' folder.");
+            throw downloadFailure;
+        }
     }
 
     private static void fixClasspathProperty() {

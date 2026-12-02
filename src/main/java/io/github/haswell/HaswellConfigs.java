@@ -199,7 +199,7 @@ public class HaswellConfigs extends YamlConfig {
     @Comments({"Attempts to reduce console spam by removing \"useless\" logs.",
             "What is removed?",
             " - \"The mcmod.info file in modfile cannot be parsed as valid JSON. It will be ignored\" spam",
-            " - FileNotFoundException spam when some core user list (like whitelist.json) does not exist."})
+            " - FileNotFoundException when a core user list (like whitelist.json) does not exist: by default Haswell logs it as one short line; enable this to hide it completely."})
     public boolean haswell_logging_reduceSpam = false;
 
     @Comment("Sets the server max tps, it will break plugins and other things that requires a normal tickrate!")
