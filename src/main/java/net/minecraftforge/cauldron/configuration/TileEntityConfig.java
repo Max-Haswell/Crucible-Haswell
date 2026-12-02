@@ -15,11 +15,9 @@ public class TileEntityConfig extends ConfigBase {
     public final BoolSetting preventInvalidTileEntityUpdates = new BoolSetting(this, "settings.prevent-invalid-tileentity-updates", true, "Used to determine if a tileentity should tick and if not the TE is added to a ban list. Note: This should help improve performance.");
     private final String HEADER = "This is the main configuration file for TileEntities.\n"
             + "\n"
-            + "If you need help with the configuration or have any questions related to Cauldron,\n"
-            + "join us at the IRC or drop by our forums and leave a post.\n"
+            + "If you need help with the configuration or have any questions related to Haswell,\n"
             + "\n"
-            + "IRC: #cauldron @ irc.esper.net ( http://webchat.esper.net/?channel=cauldron )\n"
-            + "Forums: http://cauldron.minecraftforge.net/\n";
+            + "GitHub: https://github.com/Max-Haswell/Crucible-Haswell\n";
     /* ======================================================================== */
 
     public TileEntityConfig(String fileName, String commandName) {
@@ -43,10 +41,10 @@ public class TileEntityConfig extends ConfigBase {
     public void load() {
         try {
             config = YamlConfiguration.loadConfiguration(configFile);
-            String header = HEADER + "\n";
+            String header = io.github.haswell.util.HaswellLang.translateComment(HEADER) + "\n";
             for (Setting toggle : settings.values()) {
                 if (!toggle.description.equals(""))
-                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + toggle.description + "\n";
+                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + io.github.haswell.util.HaswellLang.translateComment(toggle.description) + "\n";
 
                 config.addDefault(toggle.path, toggle.def);
                 settings.get(toggle.path).setValue(config.getString(toggle.path));

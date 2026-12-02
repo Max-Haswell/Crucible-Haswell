@@ -1062,7 +1062,7 @@
      }
  
      @SideOnly(Side.SERVER)
-@@ -1455,9 +1894,213 @@
+@@ -1455,9 +1894,219 @@
          return this.serverStopped;
      }
  
@@ -1205,6 +1205,9 @@
 +                // Cauldron start - initialize config
 +                configFile = (File) options.valueOf("bukkit-settings");
 +                commandFile = (File)options.valueOf("commands-settings");
++                if (!configFile.isFile()) {
++                    io.github.haswell.util.HaswellFiles.copyConfigResource("bukkit.yml", configFile);
++                }
 +                configuration = YamlConfiguration.loadConfiguration(configFile);
 +                configuration.options().copyDefaults(true);
 +                configuration.setDefaults(YamlConfiguration.loadConfiguration(MinecraftServer.class.getClassLoader().getResourceAsStream("configurations/bukkit.yml")));
@@ -1220,6 +1223,9 @@
 +                }
 +                if (commandFile.isFile()) {
 +                    legacyAlias = null;
++                }
++                if (!commandFile.isFile()) {
++                    io.github.haswell.util.HaswellFiles.copyConfigResource("commands.yml", commandFile);
 +                }
 +                commandsConfiguration = YamlConfiguration.loadConfiguration(commandFile);
 +                commandsConfiguration.options().copyDefaults(true);

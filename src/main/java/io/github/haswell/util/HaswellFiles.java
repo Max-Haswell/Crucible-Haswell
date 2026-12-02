@@ -1,0 +1,81 @@
+package io.github.haswell.util;
+
+import java.io.Closeable;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/**
+ * Small file helpers shared by the bootstrap and the server config writers.
+ *
+ * <p>The bundled configuration YAMLs carry their documentation as comments, and
+ * {@code YamlConfiguration.save} / {@code Properties.store} would throw every comment
+ * away. These helpers write the bundled file verbatim instead, so the explanations the
+ * admin reads on disk are the ones the project ships - in Russian when
+ * {@code haswell.language=ru} was explicitly requested, in English otherwise.</p>
+ */
+public final class HaswellFiles {
+
+    /**
+     * Copies a classpath resource byte for byte to {@code target}. Returns true when
+     * something was written; never throws - a missing resource or an unwritable target
+     * leaves the caller's own default handling in charge.
+     */
+    public static boolean copyResource(String resourcePath, File target) {
+        if (target == null || target.isFile()) {
+            return false;
+        }
+        InputStream in = HaswellFiles.class.getClassLoader().getResourceAsStream(resourcePath);
+        if (in == null) {
+            return false;
+        }
+        OutputStream out = null;
+        try {
+            out = new FileOutputStream(target);
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+            return true;
+        } catch (IOException e) {
+            System.err.println("[Haswell] Could not write " + target + ": " + e.getMessage());
+            return false;
+        } finally {
+            closeQuietly(in);
+            closeQuietly(out);
+        }
+    }
+
+    /**
+     * Copies {@code configurations/<fileName>} (or its {@code configurations/ru/}
+     * variant when Russian is explicitly selected) to {@code target}, verbatim.
+     */
+    public static boolean copyConfigResource(String fileName, File target) {
+        if (target != null && target.isFile()) {
+            return false;
+        }
+        String base = "configurations/";
+        if ("ru".equals(HaswellLang.language())) {
+            if (copyResource(base + "ru/" + fileName, target)) {
+                return true;
+            }
+        }
+        return copyResource(base + fileName, target);
+    }
+
+    private static void closeQuietly(Closeable closeable) {
+        if (closeable != null) {
+            try {
+                closeable.close();
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private HaswellFiles() {
+    }
+}

@@ -55,7 +55,7 @@ public class SpigotConfig {
 
     public static void init() {
         config = YamlConfiguration.loadConfiguration(CONFIG_FILE);
-        config.options().header(HEADER);
+        config.options().header(io.github.haswell.util.HaswellLang.translateComment(HEADER));
         config.options().copyDefaults(true);
 
         commands = new HashMap<String, Command>();

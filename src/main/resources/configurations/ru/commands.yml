@@ -1,0 +1,8 @@
+# Это конфигурационный файл команд Bukkit.
+# Если нужна помощь с этим файлом - спрашивайте на GitHub проекта:
+# https://github.com/Max-Haswell/Crucible-Haswell
+
+command-block-overrides: [ ]
+aliases:
+  icanhasbukkit:
+    - "version $1-"

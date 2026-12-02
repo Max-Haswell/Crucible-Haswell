@@ -43,6 +43,9 @@ public class HaswellServerMainHook {
 
         File injectFile = new File("inject.properties");
         if (!injectFile.exists()) {
+            // Copy the bundled template verbatim: Properties.store() drops every comment,
+            // and the template's comments are the whole point of the file.
+            if (!io.github.haswell.util.HaswellFiles.copyResource("inject.properties", injectFile)) {
             Properties internalProperties = new Properties();
             try {
                 internalProperties.load(HaswellServerMainHook.class.getClassLoader().getResourceAsStream("inject.properties"));
@@ -50,6 +53,7 @@ public class HaswellServerMainHook {
                   "All properties in this file will be injected into System Properties before the server starts. Useful for shared hostings");
             } catch (IOException e) {
                 throw new RuntimeException(e);
+            }
             }
         }
         Properties propertiesToInject = new Properties();

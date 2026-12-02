@@ -27,6 +27,9 @@ public class HelpYamlReader {
         this.server = server;
 
         File helpYamlFile = new File("help.yml");
+        // First run: write the bundled file verbatim so its documented comments survive
+        // (YamlConfiguration.save would drop them); Russian variant when explicitly requested.
+        io.github.haswell.util.HaswellFiles.copyConfigResource("help.yml", helpYamlFile);
         YamlConfiguration defaultConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getClassLoader().getResourceAsStream("configurations/help.yml"), Charsets.UTF_8));
 
         try {

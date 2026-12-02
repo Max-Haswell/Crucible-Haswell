@@ -36,6 +36,9 @@ hs_err_pid*
 
 *.bat
 *.sh
+# The project's own operational scripts must be tracked despite the blanket ignores above.
+!scripts/*.sh
+!scripts/*.bat
 *.iml
 *.ipr
 *.iws

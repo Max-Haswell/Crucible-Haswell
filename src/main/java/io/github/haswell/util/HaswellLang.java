@@ -27,9 +27,10 @@ import java.util.regex.Pattern;
  * so an admin can fix a translation without rebuilding the jar.</p>
  *
  * <p>The active language is {@code -Dhaswell.language=ru|en} (or the same key in
- * {@code inject.properties}); when unset it follows the JVM default locale and falls
- * back to English. Console rules only rewrite messages they recognise, everything
- * else passes through byte-for-byte.</p>
+ * {@code inject.properties}); when unset the console and the config comments stay
+ * English - Russian is an explicit opt-in, never inherited from the JVM locale.
+ * Console rules only rewrite messages they recognise, everything else passes
+ * through byte-for-byte.</p>
  */
 public final class HaswellLang {
 
@@ -76,7 +77,10 @@ public final class HaswellLang {
             String normalized = configured.trim().toLowerCase(Locale.ROOT);
             return normalized.startsWith("ru") ? "ru" : "en";
         }
-        return "ru".equals(Locale.getDefault().getLanguage()) ? "ru" : "en";
+        // Deliberately no JVM-locale fallback: on a Russian Windows desktop the JVM default
+        // locale is ru, which would translate the console and the config comments without the
+        // admin ever asking for it. Russian is an explicit opt-in only.
+        return "en";
     }
 
     /**

@@ -7,7 +7,7 @@
 | файл | владелец | назначение |
 |---|---|---|
 | `Haswell.yml` | `io.github.haswell.util.config` | главный конфиг: настройки Haswell и перенесённые legacy-ключи |
-| `inject.properties` | бутстрап | свойства `-D` до старта JVM-ядра: `haswell.*` (язык, целостность библиотек, репозитории) |
+| `inject.properties` | бутстрап | свойства `-D` до старта JVM-ядра: `haswell.*` (язык, целостность библиотек, репозитории). Создаётся при первом запуске **с закомментированным шаблоном** всех ключей и никогда не перезаписывается |
 | `server.properties` | vanilla | ванильные настройки сервера |
 | `eula.txt` | vanilla | acceptance EULA |
 
@@ -19,6 +19,8 @@
 | `cauldron.yml` | `net.minecraftforge.cauldron.configuration.CauldronConfig` | почти весь мёртв: из живых ключей остался только `plugin-settings.allow-reload` (fallback для `/reload`) |
 | `entities.yml` | `SushchestvoConfig` | **данные** маппинга id сущностей — не редактировать руками |
 | `tileentities.yml` | `TileEntityConfig` | **данные** маппинга id тайл-сущностей — не редактировать руками |
+| `bukkit.yml`, `commands.yml`, `help.yml` | Bukkit-слой | при первом запуске записываются дословно из jar (комментарии-описания сохраняются); русский вариант — флаг `haswell.language=ru` |
+| `permissions.yml` | — | ядро Haswell его **не создаёт и не читает**; на него ссылается ключ `permissions-file` в `bukkit.yml` (файл для плагина прав). Если плагина прав нет — файл можно удалить, ядро его не трогает |
 
 `entities.yml`/`tileentities.yml` — это не настройки, а таблицы переименования числовых id для
 старых миров: мир хранит id, актуальные на момент сохранения, и эти файлы связывают их с текущими
@@ -37,7 +39,12 @@
 появилась в логе, настройка не применяется; проверьте написание ключа.
 
 Описания параметров пишутся на русском или английском по `haswell.language`
-(см. [localization.md](localization.md)).
+(см. [localization.md](localization.md)) — русский включается **только явным флагом**.
+Заголовки и построчные описания настроек `cauldron.yml`, `entities.yml`,
+`tileentities.yml` и `spigot.yml` при `haswell.language=ru` пишутся тоже по-русски
+(пары EN→RU лежат в `haswell-core-lang/comments.properties`). Уже существующие на
+диске файлы ядро никогда не перезаписывает — язык применяется только при создании
+нового файла.
 
 ## renamed-mods.properties — переименования modId без пересборки
 

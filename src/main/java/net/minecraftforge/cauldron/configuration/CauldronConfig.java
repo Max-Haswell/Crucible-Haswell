@@ -104,10 +104,10 @@ public class CauldronConfig extends ConfigBase {
     public void load() {
         try {
             config = YamlConfiguration.loadConfiguration(configFile);
-            String header = HEADER + "\n";
+            String header = io.github.haswell.util.HaswellLang.translateComment(HEADER) + "\n";
             for (Setting toggle : settings.values()) {
                 if (!toggle.description.equals(""))
-                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + toggle.description + "\n";
+                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + io.github.haswell.util.HaswellLang.translateComment(toggle.description) + "\n";
 
                 config.addDefault(toggle.path, toggle.def);
                 settings.get(toggle.path).setValue(config.getString(toggle.path));
