@@ -34,6 +34,15 @@ jobs:
         java-version: '8'
         distribution: 'temurin'
 
+    - name: Cache Gradle dependencies
+      uses: actions/cache@v4
+      with:
+        path: ~/.gradle/caches
+        key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle.kts', 'settings.gradle', 'gradle/wrapper/gradle-wrapper.properties', 'buildSrc/**/*.java', 'buildSrc/**/*.kts', 'jsons/*.json') }}
+        restore-keys: |
+          gradle-${{ runner.os }}-
+      continue-on-error: true
+
     - name: Show Gradle version
       run: ./gradlew --version
 
@@ -103,6 +112,49 @@ jobs:
           mv -f "$file" "$target"
         done
 
+    - name: Boot smoke test
+      run: |
+        # Start the shipped jar headless in a scratch dir: the first run materializes the
+        # runtime libraries next to the jar, the second one must reach the Done banner.
+        # A green gate here means the bootstrap (manifest, classpath, FML) actually boots.
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -name '*-server.jar' | head -n 1)
+        rm -rf /tmp/smoke && mkdir -p /tmp/smoke && cd /tmp/smoke
+        cp "$jar" ./server.jar
+        echo "eula=true" > eula.txt
+        timeout 300 java -Xmx1G -jar server.jar nogui > boot-1.log 2>&1 || true
+        timeout 300 java -Xmx1G -jar server.jar nogui > boot-2.log 2>&1 || true
+        echo "--- tail of second boot log ---"
+        tail -40 boot-2.log
+        if grep -qE 'Done \(' boot-2.log; then
+          echo "SMOKE OK: server reached the Done banner"
+        else
+          echo "::error::server did not reach the Done banner within the smoke timeout"
+          echo "--- tail of first boot log ---"
+          tail -20 boot-1.log
+          exit 1
+        fi
+
+    - name: Collect release metadata
+      id: meta
+      run: |
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -name '*-server.jar' | head -n 1)
+        name=$(basename "$jar")
+        sha256=$(sha256sum "$jar" | awk '{print $1}')
+        echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
+        n="${{ steps.version.outputs.v }}"
+        prev=$(git tag --list 'haswell-v*' | sed 's/^haswell-v//' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
+        if [ -n "$prev" ]; then
+          changelog=$(git log --oneline --no-decorate "haswell-v${prev}..HEAD" | head -n 30)
+        else
+          changelog=$(git log --oneline --no-decorate -15)
+        fi
+        echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+        {
+          echo "changelog<<CHANGELOG_EOF"
+          echo "$changelog"
+          echo "CHANGELOG_EOF"
+        } >> "$GITHUB_OUTPUT"
+
     - name: Create GitHub release
       uses: softprops/action-gh-release@v1
       with:
@@ -116,8 +168,14 @@ jobs:
           Branch: ${{ github.ref_name }}
           Commit: ${{ github.sha }}
           Server jar: Crucible-1.7.10-haswell-server-v${{ steps.version.outputs.v }}.jar
+          SHA-256: ${{ steps.meta.outputs.sha256 }}
 
           Built automatically on every push; the version number is assigned per build.
+          The boot smoke test (headless server start reaching the Done banner) passed
+          for this artifact.
+
+          ## Changes
+          ${{ steps.meta.outputs.changelog }}
         files: |
           build/distributions/*
           java9args.txt
