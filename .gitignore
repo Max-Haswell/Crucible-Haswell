@@ -27,6 +27,7 @@
 *.nar
 *.ear
 *.zip
+!buildSrc/src/main/resources/**/*.zip
 *.tar.gz
 *.rar
 
