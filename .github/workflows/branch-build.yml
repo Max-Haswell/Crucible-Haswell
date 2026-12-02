@@ -69,9 +69,10 @@ jobs:
     - name: Rename JAR with dev version
       run: |
         target="build/distributions/Crucible-1.7.10-${{ steps.branch_name.outputs.name }}-${{ steps.short_sha.outputs.sha }}-dev-${{ steps.commit_count.outputs.count }}-server.jar"
-        # The version embeds the git branch, which a wrapper/CI checkout can leave as a path
-        # (detached HEAD or a real branch name), so the jar may land nested below
-        # build/distributions - find it wherever it is and flatten it to the target name.
+        # build.gradle.kts embeds the raw git branch in the project version, so a branch
+        # named "feature/x" makes Gradle write the jar into a nested
+        # build/distributions/feature/x/ directory and a flat glob misses it.
+        # Find the server jar wherever it landed and flatten it to the target name.
         mapfile -t jars < <(find build/distributions -name '*-server.jar' 2>/dev/null)
         if [ "${#jars[@]}" -eq 0 ]; then
           echo "::error::No *-server.jar found under build/distributions - buildPackages did not produce the server jar"
