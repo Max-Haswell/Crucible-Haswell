@@ -215,19 +215,18 @@ jobs:
         name: Haswell v${{ steps.version.outputs.v }}
         prerelease: false
         body: |
-          Automatic build of the Haswell core.
+          Автоматическая сборка ядра Haswell.
 
-          Version: v${{ steps.version.outputs.v }}
-          Branch: ${{ github.ref_name }}
-          Commit: ${{ github.sha }}
-          Server jar: Haswell-1.7.10-server-v${{ steps.version.outputs.v }}.jar
+          Версия: v${{ steps.version.outputs.v }}
+          Ветка: ${{ github.ref_name }}
+          Коммит: ${{ github.sha }}
+          Jar сервера: Haswell-1.7.10-server-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
 
-          Built automatically on every push; the version number is assigned per build.
-          The boot smoke test (headless server start reaching the Done banner) passed
-          for this artifact.
+          Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
+          Смоук-тест (headless-запуск сервера до баннера «Done») прошёл для этого артефакта.
 
-          ## Changes
+          ## Изменения
           ${{ steps.meta.outputs.changelog }}
         files: |
           build/distributions/*
