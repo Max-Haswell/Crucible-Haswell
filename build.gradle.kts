@@ -162,7 +162,11 @@ dependencies {
     "libraries"("pw.prok:KImagine:0.2.0@jar")
     "libraries"("org.apache.httpcomponents:httpclient:4.4.1")
     "libraries"("net.openhft:affinity:3.0.1")
-    "libraries"("org.fusesource.jansi:jansi:1.11")
+    // Coloured console output: log4j2's ConsoleAppender picks this up on Windows and
+    // switches the console into virtual-terminal mode so the ANSI codes in log4j2.xml
+    // actually render instead of showing up as escape garbage. 1.18 (not the old 1.11)
+    // because Windows 10/11 console VT support landed after 1.11.
+    "libraries"("org.fusesource.jansi:jansi:1.18")
     "libraries"("com.koloboke:koloboke-impl-jdk8:1.0.0")
     "libraries"("java3d:vecmath:1.3.1")
     "libraries"("net.minecraft:server:1.7.10")

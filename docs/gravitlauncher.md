@@ -140,6 +140,17 @@ is missing while the flag is on, the core falls back to the legacy entry point.
 The toggle changes nothing about how the wrapper authenticates players; it
 only adds or removes RFB from the boot chain.
 
+## Coloured console output
+
+When the server runs in a real console window, log lines are coloured by level:
+INFO green, WARN yellow, ERROR/FATAL red. This is log4j2 `%highlight` in the
+`log4j2.xml` packed inside the jar, plus JANSI on Windows, which switches the
+console into its virtual-terminal mode so the escape codes render instead of
+showing up as garbage. When stdout is piped somewhere else - for example a
+launcher's embedded console - log4j2 strips the escape codes automatically, so
+those consoles keep showing plain text. `-Dlog4j.skipJansi=true` disables the
+Windows JANSI wrapper if it ever misbehaves.
+
 ## Troubleshooting
 
 * `We appear to be missing one or more essential library files.` — the `libraries/` folder is
