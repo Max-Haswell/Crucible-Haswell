@@ -2,7 +2,6 @@ package io.github.haswell.bootstrap;
 
 import io.github.haswell.util.HaswellLang;
 
-import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
 
@@ -24,6 +23,8 @@ public class HaswellConsoleStream extends PrintStream {
     private final Charset charset;
 
     public HaswellConsoleStream(PrintStream base, String encodingProperty) {
+        // The String-encoding constructor is the one Java 8 has; the Charset overload
+        // only arrived in Java 10, and this class runs on the bootstrap JVM itself.
         super(base, true, resolveCharset(encodingProperty));
         this.charset = Charset.forName(resolveCharset(encodingProperty));
     }
@@ -52,7 +53,7 @@ public class HaswellConsoleStream extends PrintStream {
     }
 
     @Override
-    public synchronized void write(int b) throws IOException {
+    public synchronized void write(int b) {
         if (pendingLength == pending.length) {
             flushPending();
         }
@@ -63,7 +64,7 @@ public class HaswellConsoleStream extends PrintStream {
     }
 
     @Override
-    public synchronized void write(byte[] buf, int off, int len) throws IOException {
+    public synchronized void write(byte[] buf, int off, int len) {
         for (int i = off; i < off + len; i++) {
             write(buf[i]);
         }
@@ -71,14 +72,8 @@ public class HaswellConsoleStream extends PrintStream {
 
     @Override
     public synchronized void flush() {
-        try {
-            flushPending();
-        } catch (IOException ignored) {
-        }
-        try {
-            super.flush();
-        } catch (IOException ignored) {
-        }
+        flushPending();
+        super.flush();
     }
 
     @Override
@@ -86,7 +81,7 @@ public class HaswellConsoleStream extends PrintStream {
         flush();
     }
 
-    private void flushPending() throws IOException {
+    private void flushPending() {
         if (pendingLength == 0) {
             return;
         }

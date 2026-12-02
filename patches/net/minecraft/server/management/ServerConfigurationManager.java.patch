@@ -230,7 +230,7 @@
 +            }
 +        }
 +
-+        this.cserver.onPlayerJoin(playerJoinEvent.getPlayer());
++        // Haswell: the dead onPlayerJoin hook (dl.bukkit.org updater warnings) was removed
          ChunkIOExecutor.adjustPoolSize(this.getCurrentPlayerCount());
 -        worldserver.spawnEntityInWorld(p_72377_1_);
 -        this.func_72375_a(p_72377_1_, (WorldServer)null);
