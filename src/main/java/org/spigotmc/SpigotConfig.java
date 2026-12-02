@@ -181,7 +181,9 @@ public class SpigotConfig {
         int count = getInt("settings.netty-threads", -1);
         count = count == -1 ? Runtime.getRuntime().availableProcessors() : count;
         System.setProperty("io.netty.eventLoopThreads", Integer.toString(count));
-        Bukkit.getLogger().log(Level.INFO, "Using {0} threads for Netty based IO", count);
+        // Pre-format: the JUL->log4j bridge hands the template over unexpanded,
+        // so a {0} placeholder would reach the console literally.
+        Bukkit.getLogger().log(Level.INFO, "Using " + count + " threads for Netty based IO");
     }
 
     //Haswell note: removed unused config

@@ -63,6 +63,9 @@ public final class HaswellLang {
         }
     }
 
+    /** The "[fully.qualified.Class:method:42]: " prefix the JUL bridge decorates messages with. */
+    private static final Pattern SOURCE_DECORATION = Pattern.compile("^\\[[^\\]]*:[^\\]]*:\\d+:\\]\\s*");
+
     private static final Map<String, List<Rule>> RULES_BY_LANGUAGE = new LinkedHashMap<String, List<Rule>>();
     private static final Map<String, String> COMMENTS_RU = new LinkedHashMap<String, String>();
     private static boolean loaded = false;
@@ -95,15 +98,27 @@ public final class HaswellLang {
             return line;
         }
         int separator = line.indexOf("]: ");
-        String head = separator >= 0 ? line.substring(0, separator + 3) : "";
-        String message = separator >= 0 ? line.substring(separator + 3) : line;
+        int separatorLength = 3;
+        if (separator < 0) {
+            // Short console format: "[HH:mm:ss] [LEVEL] : message".
+            separator = line.indexOf("] : ");
+            separatorLength = 4;
+        }
+        String head = separator >= 0 ? line.substring(0, separator + separatorLength) : "";
+        String message = stripSourceDecoration(separator >= 0 ? line.substring(separator + separatorLength) : line);
         for (Rule rule : rules) {
             String translated = rule.apply(message);
             if (translated != null) {
                 return head + translated;
             }
         }
-        return line;
+        // Unrecognised lines keep their text but still lose the JUL decoration: the
+        // console is meant to read as a clean message feed, the file keeps the detail.
+        return head + message;
+    }
+
+    private static String stripSourceDecoration(String message) {
+        return SOURCE_DECORATION.matcher(message).replaceFirst("");
     }
 
     /** Russian description for a configuration comment, or the English text itself. */
