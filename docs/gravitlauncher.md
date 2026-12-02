@@ -1,17 +1,17 @@
-# Running Crucible behind GravitLauncher (ServerWrapper)
+# Running Haswell behind GravitLauncher (ServerWrapper)
 
-GravitLauncher's [LaunchServer](https://github.com/GravitLauncher/Launcher) can manage a Crucible
+GravitLauncher's [LaunchServer](https://github.com/GravitLauncher/Launcher) can manage a Haswell
 server like any other Minecraft server, and its `ServerWrapper.jar` binds the server to GravitLauncher
 authentication so that non-premium players logged in through the launcher can join.
 
-This page documents how to set that up with Crucible, and what the core does to stay compatible with
+This page documents how to set that up with Haswell, and what the core does to stay compatible with
 ServerWrapper (validated against GravitLauncher **v5.4.5**).
 
 ## Requirements
 
 * GravitLauncher v5.4.5 or newer (LaunchServer + `ServerWrapper.jar` from the release artifacts).
   Note: launcher 5.6.0+ requires Java 17+ to run; ServerWrapper itself works on Java 8+.
-* A Crucible distribution jar (`Crucible-1.7.10-<version>.jar`) with its `libraries/` folder.
+* A Haswell distribution jar (`Haswell-1.7.10-<version>.jar`) with its `libraries/` folder.
 * `online-mode=true` in `server.properties` — GravitLauncher's AuthLib validates player sessions
   against the launcher's auth server, so the server must keep session verification enabled.
 
@@ -23,16 +23,16 @@ ServerWrapper (validated against GravitLauncher **v5.4.5**).
    token server <server-name> std true
    ```
 
-2. In the server directory (next to the Crucible jar), copy `ServerWrapper.jar` and run:
+2. In the server directory (next to the Haswell jar), copy `ServerWrapper.jar` and run:
 
    ```
    java -jar ServerWrapper.jar setup
    ```
 
    Answer the prompts:
-   * *server jar filename* — `Crucible-1.7.10-<version>.jar`. ServerWrapper reads `Main-Class` from
+   * *server jar filename* — `Haswell-1.7.10-<version>.jar`. ServerWrapper reads `Main-Class` from
      the jar manifest (`cpw.mods.fml.relauncher.ServerLaunchWrapper`) and checks that the class is
-     loadable, which it is — Crucible's manifest is picked correctly even though `ServerWrapper.jar`
+     loadable, which it is — Haswell's manifest is picked correctly even though `ServerWrapper.jar`
      sits in front of it on the classpath.
    * *server name* — the name the server profile has in LaunchServer.
    * *websocket address* — `ws://<launchserver-host>:<port>/api`.
@@ -41,11 +41,11 @@ ServerWrapper (validated against GravitLauncher **v5.4.5**).
    This writes `ServerWrapperConfig.json` and a `start.sh`/`start.bat` that runs:
 
    ```
-   java -cp ServerWrapper.jar:Crucible-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+   java -cp ServerWrapper.jar:Haswell-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
    ```
 
-3. Start the server. On the very first start Crucible downloads its `libraries/` and exits with
-   `Crucible installed! A restart is required to be able to boot.` — start it once more (LaunchServer
+3. Start the server. On the very first start Haswell downloads its `libraries/` and exits with
+   `Haswell installed! A restart is required to be able to boot.` — start it once more (LaunchServer
    restarts managed processes on its own).
 
 ## Player authentication (AuthLib)
@@ -59,10 +59,10 @@ Copy the launcher's authlib jar next to `ServerWrapper.jar` and put it **first**
 the start script:
 
 ```
-java -cp authlib-<version>.jar:ServerWrapper.jar:Crucible-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+java -cp authlib-<version>.jar:ServerWrapper.jar:Haswell-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
-Nothing on disk is modified, so Crucible's default strict library verification keeps working.
+Nothing on disk is modified, so Haswell's default strict library verification keeps working.
 
 ### Option B — `ServerWrapper installAuthlib`
 
@@ -71,43 +71,43 @@ java -jar ServerWrapper.jar installAuthlib authlib.jar
 ```
 
 This rewrites every jar in the server directory that embeds `com/mojang/authlib` with the launcher's
-AuthLib. In a Crucible installation that is `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
+AuthLib. In a Haswell installation that is `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
 (the vanilla server jar ships the authlib inside it).
 
-Crucible verifies its libraries against recorded MD5 checksums and would re-download the file on the
-next start, silently undoing the launcher's patch. To keep the patched file, tell Crucible to keep
+Haswell verifies its libraries against recorded MD5 checksums and would re-download the file on the
+next start, silently undoing the launcher's patch. To keep the patched file, tell Haswell to keep
 modified libraries instead of replacing them, either in the start script:
 
 ```
-java -Dcrucible.libraryIntegrity=warn -cp ServerWrapper.jar:Crucible-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+java -Dhaswell.libraryIntegrity=warn -cp ServerWrapper.jar:Haswell-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
 or in `inject.properties` (created next to the jar on first start):
 
 ```
-crucible.libraryIntegrity=warn
+haswell.libraryIntegrity=warn
 ```
 
 As an alternative to the property, write `skip` into the checksum file of the patched jar
-(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — Crucible skips verification of any
+(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — Haswell skips verification of any
 library whose checksum file says `skip`.
 
-With `crucible.libraryIntegrity=warn`, Crucible still downloads libraries that are *missing*, but keeps
+With `haswell.libraryIntegrity=warn`, Haswell still downloads libraries that are *missing*, but keeps
 *modified* ones with a warning, so launcher patches survive restarts. The default (`strict`) keeps the
 old behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
 
 ## What the core does for ServerWrapper compatibility
 
-* **Manifest selection** — Crucible reads its version/metadata from whichever `META-INF/MANIFEST.MF`
+* **Manifest selection** — Haswell reads its version/metadata from whichever `META-INF/MANIFEST.MF`
   on the classpath carries `Forge-Version`, not from the first jar (ServerWrapper.jar is first).
 * **Classpath property fix** — the manifest `Class-Path` entries are resolved against the server jar's
   own folder and appended to `java.class.path`, so the bootstrap and FML find every library no matter
   what the working directory or wrapper is.
-* **Foreign classloaders** — when a wrapper loads the Crucible jar into its own `URLClassLoader`
+* **Foreign classloaders** — when a wrapper loads the Haswell jar into its own `URLClassLoader`
   (ServerWrapper's `LAUNCHER` classloader mode), the manifest `Class-Path` is not resolved by that
   loader. The bootstrap classes (RetroFuturaBootstrap, ASM) are then resolved through a fallback
   loader built from the server jar location plus the corrected `java.class.path`.
-* **Library integrity policy** — `crucible.libraryIntegrity` (`strict`/`warn`) as described above, so
+* **Library integrity policy** — `haswell.libraryIntegrity` (`strict`/`warn`) as described above, so
   externally patched libraries are not reverted on every restart.
 
 ## Boot diagnostics and the RFB toggle
@@ -116,44 +116,45 @@ Every boot prints one diagnostics line naming the jars that actually provide the
 bootstrap classes:
 
 ```
-[Crucible] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from Crucible-1.7.10-<version>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
+[Haswell] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from Haswell-1.7.10-<version>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
 ```
 
 Read it first when authentication or classloading misbehaves under a wrapper: it shows which jar on
 the classpath wins for AuthLib, gson and RetroFuturaBootstrap (first provider on `java.class.path`
 wins), which is exactly the information needed to spot a wrapper jar shadowing the core's libraries.
 
-The FML bootstrap entry point is RetroFuturaBootstrap's `MainStartOnFirstThread` by default. On a
-plain Java 8 server RFB adds nothing, and setting
+The FML bootstrap entry point defaults to the legacy `net.minecraft.launchwrapper.Launch` — the
+vanilla 1.7.10 Forge path, and the right choice for the Java 8 servers where RetroFuturaBootstrap
+adds nothing. RFB is opt-in:
 
 ```
-crucible.rfb.enabled=false
+haswell.rfb.enabled=true
 ```
 
-(in `inject.properties` or as a `-D` flag) switches the bootstrap to the legacy
-`net.minecraft.launchwrapper.Launch` entry point — the path vanilla 1.7.10 Forge uses. If RFB is
-ever missing or unreadable, the core falls back to that legacy entry point automatically instead of
-aborting. The toggle changes nothing about how the wrapper authenticates players; it only removes
-RFB from the boot chain.
+(in `inject.properties` or as a `-D` flag). It is required on Java 9+, where the core prints a
+loud boot warning if it was not set; if RFB is ever missing or unreadable, the core falls back to
+the legacy entry point either way. The toggle changes nothing about how the wrapper authenticates
+players; it only adds or removes RFB from the boot chain.
 
 ## Troubleshooting
 
 * `We appear to be missing one or more essential library files.` — the `libraries/` folder is
-  incomplete or something disabled library setup. Remove `-Dcrucible.skipLibraryVerification` /
-  `-Dcrucible.skipFixClasspath` overrides and start again.
+  incomplete or something disabled library setup. Remove `-Dhaswell.skipLibraryVerification` /
+  `-Dhaswell.skipFixClasspath` overrides and start again.
 * Players kicked with `Failed to verify username!` while `online-mode=true` — the AuthLib replacement
-  is not in effect: check the classpath order (option A) or that `crucible.libraryIntegrity=warn`
+  is not in effect: check the classpath order (option A) or that `haswell.libraryIntegrity=warn`
   is set and the patch survived (option B). Start with the `Boot diagnostics` line in the server log
   (see above): if `authlib from ...` names a wrapper jar instead of the server/AuthLib jar, reorder
   the classpath so the intended AuthLib wins.
-* A session/auth error appears only with RetroFuturaBootstrap in the boot chain — retry with
-  `crucible.rfb.enabled=false`: on Java 8 the legacy launchwrapper entry point behaves exactly like
-  vanilla 1.7.10 Forge, which isolates RFB from the equation before any deeper debugging.
-* The server exits right after printing `Crucible installed! A restart is required...` — expected on
+* A session/auth error appears only with RetroFuturaBootstrap in the boot chain
+  (`haswell.rfb.enabled=true`) — turn it off: the default legacy launchwrapper entry point behaves
+  exactly like vanilla 1.7.10 Forge on Java 8, which isolates RFB from the equation before any
+  deeper debugging.
+* The server exits right after printing `Haswell installed! A restart is required...` — expected on
   the first start after libraries were downloaded; start it again.
 * A mod reports `NoSuchMethodError`/`NoClassDefFoundError` in `com.google.gson` — `ServerWrapper.jar`
-  is a shaded jar that carries its own (unrelocated) gson 2.10.1, and it sits in front of the Crucible
-  jar on the classpath, so game-side code can resolve gson from the wrapper instead of from Crucible's
+  is a shaded jar that carries its own (unrelocated) gson 2.10.1, and it sits in front of the Haswell
+  jar on the classpath, so game-side code can resolve gson from the wrapper instead of from Haswell's
   libraries. Putting the server jar first fixes the order without breaking the wrapper:
-  `-cp Crucible-1.7.10-<version>.jar:ServerWrapper.jar` (with option A, keep `authlib-<version>.jar`
+  `-cp Haswell-1.7.10-<version>.jar:ServerWrapper.jar` (with option A, keep `authlib-<version>.jar`
   in front of both).
