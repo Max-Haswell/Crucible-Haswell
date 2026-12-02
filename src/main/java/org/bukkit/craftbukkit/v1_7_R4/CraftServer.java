@@ -9,8 +9,8 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.MapMaker;
 import com.mojang.authlib.GameProfile;
 import cpw.mods.fml.common.FMLLog;
-import io.github.crucible.CrucibleConfigs;
-import io.github.crucible.bootstrap.CrucibleMetadata;
+import io.github.haswell.HaswellConfigs;
+import io.github.haswell.bootstrap.HaswellMetadata;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufOutputStream;
 import io.netty.buffer.Unpooled;
@@ -107,7 +107,7 @@ public final class CraftServer implements Server {
 
     protected final net.minecraft.server.MinecraftServer console;
     protected final net.minecraft.server.dedicated.DedicatedPlayerList playerList;
-    private final String serverName = "Cauldron"; // Cauldron - temporarily keep MCPC-Plus name until plugins adapt
+    private final String serverName = "Haswell"; // Haswell - renamed from "Cauldron" so the boot banner and /version say Haswell
     private final String serverVersion;
     private final String bukkitVersion = Versioning.getBukkitVersion();
     private final Logger logger = Logger.getLogger("Minecraft");
@@ -266,7 +266,7 @@ public final class CraftServer implements Server {
     static CraftIconCache loadServerIcon0(BufferedImage image) throws Exception {
         ByteBuf bytebuf = Unpooled.buffer();
 
-        if (!CrucibleConfigs.configs.crucible_unsafe) {
+        if (!HaswellConfigs.configs.haswell_unsafe) {
             Validate.isTrue(image.getWidth() == 64, "Must be 64 pixels wide");
             Validate.isTrue(image.getHeight() == 64, "Must be 64 pixels high");
         }
@@ -1741,7 +1741,7 @@ public final class CraftServer implements Server {
 
     @Override
     public BossBar createBossBar(String title, BarColor color, BarStyle style, BarFlag... flags) {
-        throw new UnsupportedOperationException(CrucibleMetadata.NECRO_TEMPUS_REQUIRED);
+        throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
     }
 
     private final class BooleanWrapper {

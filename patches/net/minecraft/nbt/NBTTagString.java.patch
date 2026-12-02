@@ -6,7 +6,7 @@
      }
 +
 +    @Override
-+    public String crucible_toString(){
++    public String haswell_toString(){
 +        return NBTTagCompound.scapeString(this.data);
 +    }
  }

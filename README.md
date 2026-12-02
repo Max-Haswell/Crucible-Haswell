@@ -1,10 +1,10 @@
 ![](https://img.shields.io/github/v/release/CrucibleMC/Crucible?color=sucess&style=flat-square)
 ![](https://img.shields.io/github/actions/workflow/status/CrucibleMC/Crucible/staging-build.yml?style=flat-square)
 ![](https://img.shields.io/discord/682358465175355393?color=blue&label=Discord&logo=Discord&style=flat-square)
-![Crucible](logo.png)
-### What's Crucible?
+![Haswell](logo.png)
+### What's Haswell?
 
-Crucible, a fork of [Thermos](https://github.com/CyberdyneCC/Thermos),
+Haswell, a fork of [Thermos](https://github.com/CyberdyneCC/Thermos),
 is a CraftBukkit and Forge server implementation for 1.7.10,
 providing the ability to load both Forge mods and Bukkit plugins alongside each other.
 
@@ -30,7 +30,7 @@ Advantages over Thermos:
   * You can use IDE or clone from console:
   `git clone https://github.com/CrucibleMC/Crucible.git`
 * Creating the workspace
-  * To create the workspace just run the command: `./gradlew setupCrucible`
+  * To create the workspace just run the command: `./gradlew setupHaswell`
   * To create the patches with the changes made just run: `./gradlew genPatches`
 * Building
   * Before you can build you must first setup the workspace!
@@ -38,10 +38,10 @@ Advantages over Thermos:
   * The distribution package will be in `build/distributions`
 * Updating sources
   * Update sources: `git pull origin master`
-  * Recreate the workspace: `./gradlew clean setupCrucible`
+  * Recreate the workspace: `./gradlew clean setupHaswell`
 
 ## Useful links
-+ [Crucible Documentation](https://cruciblemc.github.io/docs/) - Place for everything about crucible.
++ [Haswell Documentation](https://haswellmc.github.io/docs/) - Place for everything about haswell.
 + [Running behind GravitLauncher](docs/gravitlauncher.md) - How to run the server under GravitLauncher's LaunchServer/ServerWrapper, including AuthLib setup.
 + [Discord](https://discord.gg/jWSTJ4d) - Join our support discord if you need help with server setup, or if you just want to hang out.
 
@@ -56,4 +56,4 @@ Advantages over Thermos:
 ### JetBrains
 [<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" alt="JetBrains Logo (Main) logo." width="100">](https://www.jetbrains.com)
 
-For supporting Crucible development with access to their [Open Source License](https://jb.gg/OpenSourceSupport).
+For supporting Haswell development with access to their [Open Source License](https://jb.gg/OpenSourceSupport).

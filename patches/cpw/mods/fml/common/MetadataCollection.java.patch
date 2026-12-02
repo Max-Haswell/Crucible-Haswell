@@ -5,7 +5,7 @@
  import java.io.InputStreamReader;
  import java.util.Map;
 +
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
  import org.apache.logging.log4j.Level;
  
  import com.google.common.base.Throwables;
@@ -14,7 +14,7 @@
          catch (JsonParseException e)
          {
 -            FMLLog.log(Level.ERROR, e, "The mcmod.info file in %s cannot be parsed as valid JSON. It will be ignored", sourceName);
-+            if (CrucibleConfigs.configs.crucible_logging_reduceSpam) FMLLog.log(Level.TRACE, "The mcmod.info file in %s cannot be parsed as valid JSON. It will be ignored", sourceName);
++            if (HaswellConfigs.configs.haswell_logging_reduceSpam) FMLLog.log(Level.TRACE, "The mcmod.info file in %s cannot be parsed as valid JSON. It will be ignored", sourceName);
 +            else FMLLog.log(Level.ERROR, e, "The mcmod.info file in %s cannot be parsed as valid JSON. It will be ignored", sourceName);
              return new MetadataCollection();
          }

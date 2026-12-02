@@ -4,7 +4,7 @@
  import net.minecraft.world.gen.layer.GenLayerZoom;
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
-+import io.github.crucible.util.BukkitEnumHelper;
++import io.github.haswell.util.BukkitEnumHelper;
  
  public class WorldType
  {

@@ -53,7 +53,7 @@
 -                embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGET).set(OutboundTarget.PLAYER);
 -                embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).set(entityPlayerMP);
 -                embeddedChannel.writeOutbound(openGui);
-+                synchronized (embeddedChannel) // Crucible - see forwardHandshake
++                synchronized (embeddedChannel) // Haswell - see forwardHandshake
 +                {
 +                    embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGET).set(OutboundTarget.PLAYER);
 +                    embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).set(entityPlayerMP);
@@ -69,7 +69,7 @@
 -        embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGET).set(OutboundTarget.PLAYER);
 -        embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).set(player);
 -        embeddedChannel.writeOutbound(new FMLMessage.EntityAdjustMessage(entity, serverX, serverY, serverZ));
-+        synchronized (embeddedChannel) // Crucible - see forwardHandshake
++        synchronized (embeddedChannel) // Haswell - see forwardHandshake
 +        {
 +            embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGET).set(OutboundTarget.PLAYER);
 +            embeddedChannel.attr(FMLOutboundHandler.FML_MESSAGETARGETARGS).set(player);
@@ -84,7 +84,7 @@
  
 -        return channelPair.get(Side.SERVER).generatePacketFrom(new FMLMessage.EntitySpawnMessage(er, entity, er.getContainer()));
 +        FMLEmbeddedChannel embeddedChannel = channelPair.get(Side.SERVER);
-+        synchronized (embeddedChannel) // Crucible - see forwardHandshake
++        synchronized (embeddedChannel) // Haswell - see forwardHandshake
 +        {
 +            return embeddedChannel.generatePacketFrom(new FMLMessage.EntitySpawnMessage(er, entity, er.getContainer()));
 +        }
@@ -109,7 +109,7 @@
          if (rejects.isEmpty())
          {
 +            if(!hackpacks.isEmpty()) {
-+                FMLLog.info("[Thermos] Rejecting hacker %s: %s", side, hackpacks);
++                FMLLog.info("[Haswell] Rejecting hacker %s: %s", side, hackpacks);
 +                return String.format("Hack rejections %s",hackpacks);
 +            }
              return null;
@@ -124,7 +124,7 @@
 -
 -        ArrayList<FMLProxyPacket> list = new ArrayList<FMLProxyPacket>();
 -        for (Object o: channelPair.get(side).outboundMessages())
-+        // Crucible start - every connection shares this one channel, and each finishes its handshake on its
++        // Haswell start - every connection shares this one channel, and each finishes its handshake on its
 +        // own Netty thread: unlocked, two logins swap dispatchers and drain each other's packets.
 +        FMLEmbeddedChannel embeddedChannel = channelPair.get(side);
 +        synchronized (embeddedChannel)
@@ -151,7 +151,7 @@
          }
 -        channelPair.get(side).outboundMessages().clear();
 -        return list;
-+        // Crucible end
++        // Haswell end
      }
  
  

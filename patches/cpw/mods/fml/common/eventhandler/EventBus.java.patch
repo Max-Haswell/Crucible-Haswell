@@ -6,7 +6,7 @@
  
 +import co.aikar.timings.Timing;
 +import co.aikar.timings.Timings;
-+import io.github.crucible.CrucibleTimings;
++import io.github.haswell.HaswellTimings;
 +import net.minecraft.server.MinecraftServer;
  import org.apache.logging.log4j.Level;
  
@@ -15,7 +15,7 @@
          }
      }
  
-+    public void crucible_register(ASMEventHandler listener, Class<?> eventType, Object target, Method method, ModContainer owner) throws Exception {
++    public void haswell_register(ASMEventHandler listener, Class<?> eventType, Object target, Method method, ModContainer owner) throws Exception {
 +        Constructor<?> ctr = eventType.getConstructor();
 +        ctr.setAccessible(true);
 +        Event event = (Event)ctr.newInstance();
@@ -43,7 +43,7 @@
 -        {
 -            for (; index < listeners.length; index++)
 +        if (MinecraftServer.serverStarted && Timings.isTimingsEnabled()) { //Only use timings after the startup and if Timings is Enabled.
-+            Timing eventTiming = CrucibleTimings.getEventTiming(event);
++            Timing eventTiming = HaswellTimings.getEventTiming(event);
 +            eventTiming.startTiming();
 +            IEventListener[] listeners = event.getListenerList().getListeners(busID);
 +            int index = 0;
@@ -52,7 +52,7 @@
 -                listeners[index].invoke(event);
 +                for (; index < listeners.length; index++)
 +                {
-+                    Timing listenerTimings = CrucibleTimings.getListenerTiming(listeners[index],eventTiming); //Crucible
++                    Timing listenerTimings = HaswellTimings.getListenerTiming(listeners[index],eventTiming); //Haswell
 +                    listenerTimings.startTiming();
 +                    listeners[index].invoke(event);
 +                    listenerTimings.stopTiming();

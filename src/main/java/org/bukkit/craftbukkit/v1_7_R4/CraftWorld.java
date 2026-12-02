@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.v1_7_R4;
 
 import cpw.mods.fml.common.registry.EntityRegistry;
-import io.github.crucible.util.WorldChangeHolder;
+import io.github.haswell.util.WorldChangeHolder;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.WorldServer;

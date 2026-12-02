@@ -1,7 +1,7 @@
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.bundling.Zip
 import org.gradle.api.publish.maven.MavenPublication
-import io.github.cruciblemc.forgegradle.tasks.DelayedJar
+import io.github.haswell.forgegradle.tasks.DelayedJar
 import org.gradle.api.artifacts.ModuleVersionIdentifier
 import java.io.ByteArrayOutputStream
 
@@ -9,7 +9,7 @@ plugins {
     base
     id("maven-publish")
     id("java-library")
-    id("crucible") // Assuming this is a custom plugin still available
+    id("haswell") // Assuming this is a custom plugin still available
 }
 
 buildscript {
@@ -53,7 +53,7 @@ repositories {
     }
 }
 
-configure<io.github.cruciblemc.forgegradle.DevExtension> {
+configure<io.github.haswell.forgegradle.DevExtension> {
     version = "1.7.10"
     mcpVersion = "9.08"
     mainClass = "cpw.mods.fml.relauncher.ServerLaunchWrapper"
@@ -75,14 +75,27 @@ extensions.configure<ExtraPropertiesExtension>("ext") {
     set("revision", "1.0.7")
 }
 
-group = "io.github.cruciblemc"
+group = "io.github.haswell"
 
-val crucibleVersion = "5.4" // TODO: Not hardcode
-version = if (gitInfo("branch") != "master") {
-    "${extra["mcVersion"]}-${gitInfo("branch")}-${gitInfo("hash")}"
-} else {
-    "${extra["mcVersion"]}-$crucibleVersion"
-}
+// Last-resort version for builds with no git metadata at all (no branch, no tag).
+val haswellVersion = "5.4"
+// Release tag (haswell-vN) for the build. CI passes the tag it is about to publish
+// (-PhaswellReleaseTag=haswell-vN) so the jar's Implementation-Version - and therefore
+// the boot banner - matches the release name; locally a real git tag on HEAD is used.
+val releaseTag: String? = (findProperty("haswellReleaseTag") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: try {
+        runGit("tag", "--points-at", "HEAD", "--list", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
+    } catch (e: Exception) {
+        null
+    }
+
+version = releaseTag?.let { "${extra["mcVersion"]}-$it" }
+    ?: if (gitInfo("branch") != "master") {
+        // Sanitize the branch: a '/' in it would leak into the jar path as a nested directory.
+        "${extra["mcVersion"]}-${gitInfo("branch").replace('/', '-')}-${gitInfo("hash")}"
+    } else {
+        "${extra["mcVersion"]}-$haswellVersion"
+    }
 
 val libraries by configurations.creating {
     isCanBeConsumed = false; isCanBeResolved = true;
@@ -149,7 +162,11 @@ dependencies {
     "libraries"("pw.prok:KImagine:0.2.0@jar")
     "libraries"("org.apache.httpcomponents:httpclient:4.4.1")
     "libraries"("net.openhft:affinity:3.0.1")
-    "libraries"("org.fusesource.jansi:jansi:1.11")
+    // Coloured console output: log4j2's ConsoleAppender picks this up on Windows and
+    // switches the console into virtual-terminal mode so the ANSI codes in log4j2.xml
+    // actually render instead of showing up as escape garbage. 1.18 (not the old 1.11)
+    // because Windows 10/11 console VT support landed after 1.11.
+    "libraries"("org.fusesource.jansi:jansi:1.18")
     "libraries"("com.koloboke:koloboke-impl-jdk8:1.0.0")
     "libraries"("java3d:vecmath:1.3.1")
     "libraries"("net.minecraft:server:1.7.10")
@@ -181,8 +198,8 @@ tasks.named<Jar>("jar").configure {
                 "TweakClass" to "cpw.mods.fml.common.launcher.FMLTweaker",
                 "Main-Class" to "cpw.mods.fml.relauncher.ServerLaunchWrapper",
                 "Class-Path" to generateClasspath(),
-                "Crucible-Libs" to generateMavenLibs(),
-                "Crucible-Deferred-Libs" to generateDeferredLibs()
+                "Haswell-Libs" to generateMavenLibs(),
+                "Haswell-Deferred-Libs" to generateDeferredLibs()
             )
         )
     }
@@ -209,8 +226,8 @@ tasks.named<DelayedJar>("packageServer").configure {
                     "TweakClass" to "cpw.mods.fml.common.launcher.FMLTweaker",
                     "Main-Class" to "cpw.mods.fml.relauncher.ServerLaunchWrapper",
                     "Class-Path" to generateClasspath(),
-                    "Crucible-Libs" to generateMavenLibs(),
-                    "Crucible-Deferred-Libs" to generateDeferredLibs()
+                    "Haswell-Libs" to generateMavenLibs(),
+                    "Haswell-Deferred-Libs" to generateDeferredLibs()
                 )
             )
         }
@@ -237,13 +254,13 @@ tasks.register<Zip>("packageLibraries") {
         }
     }
 
-    group = "crucible"
-    description = "Package all necessary libraries to run Crucible, in case the server cannot download them at runtime"
+    group = "haswell"
+    description = "Package all necessary libraries to run Haswell, in case the server cannot download them at runtime"
 }
 
 publishing {
     publications {
-        create<MavenPublication>("crucible") {
+        create<MavenPublication>("haswell") {
             artifact(tasks.named("packageApi"))
             artifact(tasks.named("packageJavadoc"))
         }

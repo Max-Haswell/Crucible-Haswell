@@ -679,10 +679,10 @@
 -        this.dealFireDamage(5);
 +        // CraftBukkit start
 +        final org.bukkit.entity.Entity thisBukkitEntity = this.getBukkitEntity();
-+        if (thisBukkitEntity == null) { System.out.println("[Thermos] thisBukkitEntity has no wrapper to handle lightning! Report this to Thermos maintainers!"); return; } // Cauldron - skip mod entities with no wrapper (TODO: create a wrapper)
++        if (thisBukkitEntity == null) { System.out.println("[Haswell] thisBukkitEntity has no wrapper to handle lightning! Report this to the Haswell maintainers!"); return; } // Cauldron - skip mod entities with no wrapper (TODO: create a wrapper)
 +        if (p_70077_1_ == null) return; // Cauldron - skip null entities, see #392
 +        final org.bukkit.entity.Entity stormBukkitEntity = p_70077_1_.getBukkitEntity();
-+        if (stormBukkitEntity == null) { System.out.println("[Thermos] There's a stormBukkitEntity with no wrapper for lightning! Report this to Thermos maintainers!"); return; } // Cauldron - skip mod entities with no wrapper (TODO: create a wrapper)
++        if (stormBukkitEntity == null) { System.out.println("[Haswell] There's a stormBukkitEntity with no wrapper for lightning! Report this to the Haswell maintainers!"); return; } // Cauldron - skip mod entities with no wrapper (TODO: create a wrapper)
 +        final PluginManager pluginManager = Bukkit.getPluginManager();
 +
 +        if (thisBukkitEntity instanceof Hanging)

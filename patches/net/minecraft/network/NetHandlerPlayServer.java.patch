@@ -6,7 +6,7 @@
 +import co.aikar.timings.MinecraftTimings;
  import com.google.common.base.Charsets;
  import com.google.common.collect.Lists;
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
  import io.netty.buffer.Unpooled;
  import io.netty.util.concurrent.Future;
  import io.netty.util.concurrent.GenericFutureListener;
@@ -947,14 +947,14 @@
 +        CraftPlayer player = this.getPlayerB();
 +        
 +        // Thermos - block specified commands completely - no one will ever believe you.
-+        if(CrucibleConfigs.configs.cauldron_protection_blockedCommands.contains(p_147361_1_))
++        if(HaswellConfigs.configs.cauldron_protection_blockedCommands.contains(p_147361_1_))
 +        {
 +            MinecraftTimings.playerCommandTimer.stopTiming(); // Spigot
 +            return;
 +        }
 +        
 +        
-+        if (CrucibleConfigs.configs.cauldron_protection_noFallbackAlias)
++        if (HaswellConfigs.configs.cauldron_protection_noFallbackAlias)
 +        {
 +        	int ind = p_147361_1_.indexOf(':');
 +        	int spc = p_147361_1_.indexOf(' ');

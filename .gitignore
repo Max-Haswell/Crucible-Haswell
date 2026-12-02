@@ -1,4 +1,4 @@
-# Crucible
+# Haswell
 **/patches/net/minecraft/network/NetHandlerPlayServer.java.*
 
 # IntelijIDEA
@@ -27,6 +27,7 @@
 *.nar
 *.ear
 *.zip
+!buildSrc/src/main/resources/**/*.zip
 *.tar.gz
 *.rar
 

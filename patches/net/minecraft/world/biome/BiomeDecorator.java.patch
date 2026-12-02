@@ -57,7 +57,7 @@
 +      try {
 +            //throw new RuntimeException("Already decorating!!");
 +            // TODO Runtime with Timeout https://stackoverflow.com/questions/2275443/how-to-timeout-a-thread
-+            /*System.out.println("[Thermos] Already Decorating a Chunk! Waiting...");
++            /*System.out.println("[Haswell] Already Decorating a Chunk! Waiting...");
 +            for(int i = 0; i < 10; i++)
 +            {
 +                try{ Thread.sleep(100L); } catch(Exception e){}
@@ -65,7 +65,7 @@
 +            if(this.currentWorld != null)
 +                decorateChunk(p_150512_1_, p_150512_2_, p_150512_3_, p_150512_4_, p_150512_5_);
 +            else
-+                System.out.println("[Thermos] Decoration failure @ X:" + (p_150512_4_ << 4) + ", Z:" + (p_150512_5_ << 4) );
++                System.out.println("[Haswell] Decoration failure @ X:" + (p_150512_4_ << 4) + ", Z:" + (p_150512_5_ << 4) );
 +*/
              this.currentWorld = p_150512_1_;
              this.randomGenerator = p_150512_2_;
@@ -75,8 +75,8 @@
 -            this.currentWorld = null;
 -            this.randomGenerator = null;
 -        }
-+            // this.currentWorld = null; //Crucible note - Thaumcraft causes an NPE, commenting this seems to fix the issue
-+            // this.randomGenerator = null; //Crucible note - does not setting this to null causes any consequences?
++            // this.currentWorld = null; //Haswell note - Thaumcraft causes an NPE, commenting this seems to fix the issue
++            // this.randomGenerator = null; //Haswell note - does not setting this to null causes any consequences?
 +      } finally {
 +          decorateLock.unlock();
 +      }
@@ -84,9 +84,9 @@
  
      protected void genDecorations(BiomeGenBase p_150513_1_)
      {
-+        Objects.requireNonNull(p_150513_1_, "[Crucible FATAL] field p_150513_1_ (BiomeGenBase) is null.");
-+        Objects.requireNonNull(currentWorld, "[Crucible FATAL] field currentWorld (World) is null.");
-+        Objects.requireNonNull(randomGenerator, "[Crucible FATAL] field randomGenerator (Random) is null.");
++        Objects.requireNonNull(p_150513_1_, "[Haswell FATAL] field p_150513_1_ (BiomeGenBase) is null.");
++        Objects.requireNonNull(currentWorld, "[Haswell FATAL] field currentWorld (World) is null.");
++        Objects.requireNonNull(randomGenerator, "[Haswell FATAL] field randomGenerator (Random) is null.");
          MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(currentWorld, randomGenerator, chunk_X, chunk_Z));
          this.generateOres();
          int i;

@@ -44,7 +44,7 @@ public class SpigotConfig {
     public static String restartScript = "./start.sh";
     public static String restartMessage;
     public static boolean bungee;
-    //Crucible note: removed unused config
+    //Haswell note: removed unused config
     //public static boolean lateBind;
     //public static boolean disableStatSaving;
     //public static TObjectIntHashMap<String> forcedStats = new TObjectIntHashMap<String>();
@@ -197,12 +197,12 @@ public class SpigotConfig {
         Bukkit.getLogger().log(Level.INFO, "Using {0} threads for Netty based IO", count);
     }
 
-    //Crucible note: removed unused config
+    //Haswell note: removed unused config
 //    private static void lateBind() {
 //        lateBind = getBoolean("settings.late-bind", false);
 //    }
 
-    //Crucible note: removed unused config
+    //Haswell note: removed unused config
 //    private static void stats() {
 //        disableStatSaving = getBoolean("stats.disable-saving", false);
 //
@@ -228,7 +228,7 @@ public class SpigotConfig {
         commands.put("tps", new TicksPerSecondCommand("tps"));
     }
 
-    //Crucible note: removed unused config
+    //Haswell note: removed unused config
 //    private static void playerSample() {
 //        playerSample = getInt("settings.sample-count", 12);
 //        System.out.println("Server Ping Player Sample Count: " + playerSample);

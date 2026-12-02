@@ -23,8 +23,8 @@ jobs:
       - name: Show debug info
         run: ./gradlew --version
 
-      - name: Setup Crucible
-        run: ./gradlew cleanCache clean setupCrucible --refresh-dependencies
+      - name: Setup Haswell
+        run: ./gradlew cleanCache clean setupHaswell --refresh-dependencies
 
-      - name: Build Crucible distribution packages
+      - name: Build Haswell distribution packages
         run: ./gradlew buildPackages

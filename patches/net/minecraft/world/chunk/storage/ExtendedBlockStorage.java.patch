@@ -4,7 +4,7 @@
  
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
  import net.minecraft.block.Block;
  import net.minecraft.init.Blocks;
  import net.minecraft.world.chunk.NibbleArray;
@@ -45,7 +45,7 @@
 +        
 +        // Thermos instant delete block IDs which are banned
 +        //TODO-Cucible: This create a bunch of ghost blocks for the client until it's replaced with another block
-+        if (CrucibleConfigs.configs.cauldron_protection_instantRemoval.contains(l)) return Blocks.air;
++        if (HaswellConfigs.configs.cauldron_protection_instantRemoval.contains(l)) return Blocks.air;
  
 +        
          return Block.getBlockById(l);

@@ -8,7 +8,7 @@
 +import java.io.FileNotFoundException;
  import java.io.IOException;
 +
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
  import net.minecraft.server.MinecraftServer;
  import net.minecraft.server.management.ServerConfigurationManager;
  import org.apache.logging.log4j.LogManager;
@@ -16,7 +16,7 @@
          }
          catch (IOException ioexception)
          {
-+            if (ioexception instanceof FileNotFoundException && CrucibleConfigs.configs.crucible_logging_reduceSpam)
++            if (ioexception instanceof FileNotFoundException && HaswellConfigs.configs.haswell_logging_reduceSpam)
 +                return;
              field_164439_d.warn("Failed to load ip banlist: ", ioexception);
          }
@@ -25,7 +25,7 @@
          }
          catch (IOException ioexception)
          {
-+            if (ioexception instanceof FileNotFoundException && CrucibleConfigs.configs.crucible_logging_reduceSpam)
++            if (ioexception instanceof FileNotFoundException && HaswellConfigs.configs.haswell_logging_reduceSpam)
 +                return;
              field_164439_d.warn("Failed to load user banlist: ", ioexception);
          }
@@ -34,7 +34,7 @@
          }
          catch (Exception exception)
          {
-+            if (exception instanceof FileNotFoundException && CrucibleConfigs.configs.crucible_logging_reduceSpam)
++            if (exception instanceof FileNotFoundException && HaswellConfigs.configs.haswell_logging_reduceSpam)
 +                return;
              field_164439_d.warn("Failed to load operators list: ", exception);
          }
@@ -43,7 +43,7 @@
          }
          catch (Exception exception)
          {
-+            if (exception instanceof FileNotFoundException && CrucibleConfigs.configs.crucible_logging_reduceSpam)
++            if (exception instanceof FileNotFoundException && HaswellConfigs.configs.haswell_logging_reduceSpam)
 +                return;
              field_164439_d.warn("Failed to load white-list: ", exception);
          }

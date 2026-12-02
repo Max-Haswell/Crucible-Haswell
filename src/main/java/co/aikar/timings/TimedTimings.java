@@ -1,6 +1,6 @@
 package co.aikar.timings;
 
-import io.github.crucible.CrucibleModContainer;
+import io.github.haswell.HaswellModContainer;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -51,7 +51,7 @@ public class TimedTimings extends Thread{
     public static void scheduleTimedTimings(int waitSeconds){
         interruptCurrent();
         timedTimings = new TimedTimings(waitSeconds);
-        timedTimings.setName("Crucible Timed TimingsV2");
+        timedTimings.setName("Haswell Timed TimingsV2");
         timedTimings.setDaemon(true);
         timedTimings.start();
     }
@@ -62,7 +62,7 @@ public class TimedTimings extends Thread{
             public void run() {
                 runnable.run();
             }
-        }.runTask(CrucibleModContainer.instance);
+        }.runTask(HaswellModContainer.instance);
     }
 
     @Override

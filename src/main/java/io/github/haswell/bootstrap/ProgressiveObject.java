@@ -1,0 +1,13 @@
+package io.github.haswell.bootstrap;
+
+import java.util.concurrent.atomic.AtomicInteger;
+
+public interface ProgressiveObject {
+    double getProgress();
+
+    boolean isInProgress();
+
+    String displayName();
+
+    void offerFinishCounter(AtomicInteger counter);
+}

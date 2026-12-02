@@ -19,7 +19,7 @@
 +import org.bukkit.entity.HumanEntity;
 +import org.bukkit.entity.Player;
 +import org.bukkit.potion.PotionEffectType;
-+import io.github.crucible.event.BeaconEffectEvent;
++import io.github.haswell.event.BeaconEffectEvent;
 +// CraftBukkit end
 +
  public class TileEntityBeacon extends TileEntity implements IInventory

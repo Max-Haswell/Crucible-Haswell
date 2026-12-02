@@ -328,7 +328,7 @@ public class TimingsExport extends Thread {
             } catch (Exception ignored) {}
             //TODO: stub
             con.setRequestProperty("User-Agent", "Paper/" + Bukkit.getUnsafe().getTimingsServerName() + "/" + hostName);
-            //con.setRequestProperty("User-Agent", "Paper/CrucibleServer" + "/" + hostName);
+            //con.setRequestProperty("User-Agent", "Paper/HaswellServer" + "/" + hostName);
             con.setRequestMethod("POST");
             con.setInstanceFollowRedirects(false);
 

@@ -1,7 +1,7 @@
 package org.bukkit.craftbukkit.v1_7_R4.block;
 
 import cpw.mods.fml.common.FMLLog;
-import io.github.crucible.CrucibleConfigs;
+import io.github.haswell.HaswellConfigs;
 import net.minecraft.block.BlockCocoa;
 import net.minecraft.block.BlockRedstoneWire;
 import net.minecraft.init.Blocks;
@@ -14,7 +14,7 @@ import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraftforge.cauldron.block.CraftCustomContainer;
-import io.github.crucible.util.BukkitEnumHelper;
+import io.github.haswell.util.BukkitEnumHelper;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -204,15 +204,15 @@ public class CraftBlock implements Block {
 
     // Cauldron start - if cauldron.dump-materials is true, dump all materials with their corresponding id's
     public static void dumpMaterials() {
-        if (CrucibleConfigs.configs.cauldron_settings_dumpMaterials) {
-            FMLLog.info("Cauldron Dump Materials is ENABLED. Starting dump...");
+        if (HaswellConfigs.configs.cauldron_settings_dumpMaterials) {
+            FMLLog.info("Haswell Dump Materials is ENABLED. Starting dump...");
             for (int i = 0; i < 32000; i++) {
                 Material material = Material.getMaterial(i);
                 if (material != null) {
                     FMLLog.info("Found material " + material + " with ID " + i);
                 }
             }
-            FMLLog.info("Cauldron Dump Materials complete.");
+            FMLLog.info("Haswell Dump Materials complete.");
             FMLLog.info("To disable these dumps, set cauldron.dump-materials to false in bukkit.yml.");
         }
     }

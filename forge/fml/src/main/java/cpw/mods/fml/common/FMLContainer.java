@@ -52,6 +52,16 @@ import cpw.mods.fml.relauncher.Side;
  */
 public class FMLContainer extends DummyModContainer implements WorldAccessContainer
 {
+    // Haswell: mod IDs that were renamed in a previous release. Worlds store the ID that
+    // was current when they were saved, so a renamed core would otherwise report every
+    // existing world as "saved with a missing mod" on every start.
+    private static final Map<String, String> RENAMED_MOD_IDS = Maps.newHashMap();
+
+    static
+    {
+        RENAMED_MOD_IDS.put("Crucible", "Haswell");
+    }
+
     public FMLContainer()
     {
         super(new ModMetadata());
@@ -168,12 +178,22 @@ public class FMLContainer extends DummyModContainer implements WorldAccessContai
                 String modId = mod.getString("ModId");
                 String modVersion = mod.getString("ModVersion");
                 ModContainer container = Loader.instance().getIndexedModList().get(modId);
+                boolean renamed = false;
+                if (container == null)
+                {
+                    String renamedTo = RENAMED_MOD_IDS.get(modId);
+                    if (renamedTo != null)
+                    {
+                        container = Loader.instance().getIndexedModList().get(renamedTo);
+                        renamed = container != null;
+                    }
+                }
                 if (container == null)
                 {
                     FMLLog.log("fml.ModTracker", Level.ERROR, "This world was saved with mod %s which appears to be missing, things may not work well", modId);
                     continue;
                 }
-                if (!modVersion.equals(container.getVersion()))
+                if (!renamed && !modVersion.equals(container.getVersion()))
                 {
                     FMLLog.log("fml.ModTracker", Level.INFO, "This world was saved with mod %s version %s and it is now at version %s, things may not work well", modId, modVersion, container.getVersion());
                 }

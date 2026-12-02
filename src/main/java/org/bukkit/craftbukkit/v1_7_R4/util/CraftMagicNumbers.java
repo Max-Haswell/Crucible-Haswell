@@ -1,6 +1,6 @@
 package org.bukkit.craftbukkit.v1_7_R4.util;
 
-import io.github.crucible.CrucibleConfigs;
+import io.github.haswell.HaswellConfigs;
 import org.bukkit.Achievement;
 import org.bukkit.Material;
 import org.bukkit.Statistic;
@@ -134,7 +134,7 @@ public final class CraftMagicNumbers implements UnsafeValues {
     @Override
     public String getTimingsServerName() {
         //return com.destroystokyo.paper.PaperConfig.timingsServerName;
-        return CrucibleConfigs.configs.timings_serverName; //Crucible
+        return HaswellConfigs.configs.timings_serverName; //Haswell
     }
     // Paper end
 }

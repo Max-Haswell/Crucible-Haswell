@@ -5,7 +5,7 @@
  import java.util.List;
  import java.util.concurrent.Callable;
 +
-+import io.github.crucible.bootstrap.CrucibleMetadata;
++import io.github.haswell.bootstrap.HaswellMetadata;
  import net.minecraft.util.ReportedException;
  import net.minecraft.world.gen.layer.IntCache;
 +
@@ -22,10 +22,10 @@
                  return "1.7.10";
              }
          });
-+        this.theReportCategory.addCrashSectionCallable("Crucible Version", new Callable<String>() {
++        this.theReportCategory.addCrashSectionCallable("Haswell Version", new Callable<String>() {
 +            @Override
 +            public String call() throws Exception {
-+                return String.format("%s", CrucibleMetadata.CRUCIBLE_VERSION);
++                return String.format("%s", HaswellMetadata.HASWELL_VERSION);
 +            }
 +        });
 +        this.theReportCategory.addCrashSectionCallable("Plugins", new Callable<String>() {

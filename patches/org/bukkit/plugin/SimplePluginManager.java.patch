@@ -4,7 +4,7 @@
  public final class SimplePluginManager implements PluginManager {
      private final Server server;
      private final Map<Pattern, PluginLoader> fileAssociations = new HashMap<Pattern, PluginLoader>();
-+    private final Set<PluginLoader> loaders = new HashSet<>(); // Crucible - used to look up plugins by class name
++    private final Set<PluginLoader> loaders = new HashSet<>(); // Haswell - used to look up plugins by class name
      private final List<Plugin> plugins = new ArrayList<Plugin>();
      private final Map<String, Plugin> lookupNames = new HashMap<String, Plugin>();
      private static File updateDirectory = null;
@@ -12,7 +12,7 @@
          }
  
          Pattern[] patterns = instance.getPluginFileFilters();
-+        loaders.add(instance); // Crucible
++        loaders.add(instance); // Haswell
  
          synchronized (this) {
              for (Pattern pattern : patterns) {
@@ -64,7 +64,7 @@
 +        co.aikar.timings.Timings.setTimingsEnabled(use); // Paper
      }
 +
-+    //Crucible start
++    //Haswell start
 +
 +    //Add a way to inject a mod plugin into the loaded plugins list.
 +    public synchronized Plugin injectModPlugin(Plugin plugin) {
@@ -79,5 +79,5 @@
 +        return loaders;
 +    }
 +
-+    //Crucible end
++    //Haswell end
  }

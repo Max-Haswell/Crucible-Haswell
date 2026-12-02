@@ -17,7 +17,7 @@
  import net.minecraftforge.event.entity.player.PlayerDropsEvent;
  import net.minecraftforge.event.world.ChunkWatchEvent;
  
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
 +
 +// CraftBukkit start
 +import net.minecraft.util.CombatTracker;
@@ -182,10 +182,10 @@
          if (!this.loadedChunks.isEmpty())
          {
 -            ArrayList arraylist = new ArrayList();
-+            // Crucible start - stream several bulk packets per tick instead of a single one.
++            // Haswell start - stream several bulk packets per tick instead of a single one.
 +            // A zero or negative packet size would make the slicing loop below spin forever.
 +            final int chunksPerPacket = Math.max(1, this.worldObj.getSpigotConfig().maxBulkChunk);   // Spigot // Cauldron
-+            final int chunksPerTick = Math.max(1, CrucibleConfigs.configs.crucible_optimization_maxChunkSendsPerTick);
++            final int chunksPerTick = Math.max(1, HaswellConfigs.configs.haswell_optimization_maxChunkSendsPerTick);
 +            ArrayList chunkSendBatch = new ArrayList(chunksPerTick);
 +            ArrayList chunkSendTileEntities = new ArrayList();
 +
@@ -264,7 +264,7 @@
 +                this.getServerForPlayer().getEntityTracker().func_85172_a(this, chunk);
 +                MinecraftForge.EVENT_BUS.post(new ChunkWatchEvent.Watch(chunk.getChunkCoordIntPair(), this));
              }
-+            // Crucible end
++            // Haswell end
          }
      }
  
