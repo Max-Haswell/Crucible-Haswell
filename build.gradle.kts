@@ -4,6 +4,9 @@ import org.gradle.api.publish.maven.MavenPublication
 import io.github.haswell.forgegradle.tasks.DelayedJar
 import org.gradle.api.artifacts.ModuleVersionIdentifier
 import java.io.ByteArrayOutputStream
+// Imported, not referenced as java.security.*: in a build script `java` resolves to the
+// java-library project extension, and `java.security.MessageDigest` fails to compile.
+import java.security.MessageDigest
 
 plugins {
     base
@@ -248,10 +251,11 @@ tasks.register<Zip>("packageLibraries") {
     // a downloaded one: verifyLibraries() passes and the server boots without touching the net.
     val checksumRoot = layout.buildDirectory.dir("tmp/packageLibrariesChecksums")
     doFirst {
-        val digest = java.security.MessageDigest.getInstance("MD5")
+        val digest = MessageDigest.getInstance("MD5")
         configurations["libraries"].resolvedConfiguration.resolvedArtifacts.forEach { art ->
             val id = art.moduleVersion.id
-            val hash = digest.digest(art.file.readBytes()).joinToString("") { "%02x".format(it) }
+            // toList() first: joinToString is an Iterable extension, ByteArray has none.
+            val hash = digest.digest(art.file.readBytes()).toList().joinToString("") { "%02x".format(it) }
             val target = checksumRoot.get()
                 .dir("libraries/${id.group.replace('.', '/')}/${id.name}/${id.version}")
                 .file("${id.name}-${id.version}.jar.md5")
