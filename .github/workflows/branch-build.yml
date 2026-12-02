@@ -1,8 +1,9 @@
 name: Branch build
 
 # Automatic build for every change pushed outside of staging (dev/feature branches).
-# Each build gets a unique, machine-generated version: <branch>-<commit>-dev-<build#>,
-# published as a GitHub pre-release, mirroring what "Pre-release build" does for staging.
+# Every build gets the next sequential version number (v1, v2, v3, ...) and publishes a
+# full GitHub release "Crucible Haswell vN" whose server jar is renamed to
+# Crucible-1.7.10-haswell-server-vN.jar. Mirrors what "Pre-release build" does for staging.
 
 on:
   push:
@@ -42,20 +43,19 @@ jobs:
     - name: Build Crucible distribution packages
       run: ./gradlew buildPackages
 
-    - name: Get commit count
-      id: commit_count
+    - name: Compute build version
+      id: version
       run: |
-        echo "count=$(git rev-list --count HEAD)" >> $GITHUB_OUTPUT
-
-    - name: Get short SHA
-      id: short_sha
-      run: |
-        echo "sha=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
-
-    - name: Get sanitized branch name
-      id: branch_name
-      run: |
-        echo "name=$(echo "$GITHUB_REF_NAME" | tr '/' '-')" >> $GITHUB_OUTPUT
+        # Sequential build number: one higher than the greatest version already published.
+        # Counts both existing releases and existing haswell-vN tags, so the numbering keeps
+        # advancing even if an old release (or tag) is deleted from the repo.
+        rel=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq 'length' | awk '{s+=$1} END {print s+0}')
+        tagmax=$(gh api "repos/${{ github.repository }}/tags" --paginate --jq '.[].name' | sed -n 's/^haswell-v\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)
+        tagmax=${tagmax:-0}
+        n=$rel
+        if [ "$tagmax" -gt "$n" ]; then n=$tagmax; fi
+        echo "v=$((n + 1))" >> "$GITHUB_OUTPUT"
+        echo "This build will be published as v$((n + 1)) (releases so far: $rel, highest haswell tag: $tagmax)"
 
     - name: Inspect build output
       run: |
@@ -66,9 +66,9 @@ jobs:
         echo "--- all jars/zips under build ---"
         find build -maxdepth 4 \( -name '*.jar' -o -name '*.zip' \) 2>/dev/null | head -50
 
-    - name: Rename JAR with dev version
+    - name: Rename JAR with version
       run: |
-        target="build/distributions/Crucible-1.7.10-${{ steps.branch_name.outputs.name }}-${{ steps.short_sha.outputs.sha }}-dev-${{ steps.commit_count.outputs.count }}-server.jar"
+        target="build/distributions/Crucible-1.7.10-haswell-server-v${{ steps.version.outputs.v }}.jar"
         # build.gradle.kts embeds the raw git branch in the project version, so a branch
         # named "feature/x" makes Gradle write the jar into a nested
         # build/distributions/feature/x/ directory and a flat glob misses it.
@@ -85,21 +85,21 @@ jobs:
           mv -f "$file" "$target"
         done
 
-    - name: Create GitHub pre-release
+    - name: Create GitHub release
       uses: softprops/action-gh-release@v1
       with:
-        tag_name: ${{ steps.branch_name.outputs.name }}-${{ steps.short_sha.outputs.sha }}
-        prerelease: true
-        name: Branch Build ${{ steps.branch_name.outputs.name }} ${{ steps.short_sha.outputs.sha }} | dev-${{ steps.commit_count.outputs.count }}
+        tag_name: haswell-v${{ steps.version.outputs.v }}
+        name: Crucible Haswell v${{ steps.version.outputs.v }}
+        prerelease: false
         body: |
-          This is an automatic pre-release dev build from a non-staging branch.
+          Automatic build of the Crucible Haswell core.
 
+          Version: v${{ steps.version.outputs.v }}
           Branch: ${{ github.ref_name }}
           Commit: ${{ github.sha }}
-          Dev build number: dev-${{ steps.commit_count.outputs.count }}
+          Server jar: Crucible-1.7.10-haswell-server-v${{ steps.version.outputs.v }}.jar
 
-          Built automatically on every push; the version is generated from the branch,
-          the commit and the total commit count, so every change gets its own unique build.
+          Built automatically on every push; the version number is assigned per build.
         files: |
           build/distributions/*
           java9args.txt
