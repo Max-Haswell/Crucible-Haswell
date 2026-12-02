@@ -68,7 +68,7 @@ public class CauldronConfig extends ConfigBase {
             + "\n"
             + "IRC: #cauldron @ irc.esper.net ( http://webchat.esper.net/?channel=cauldron )\n"
             + "Forums: http://cauldron.minecraftforge.net/\n"
-            + "Crucible note: aw, those links are dead, join our discord instead https://discord.gg/jwstj4d \n";
+            + "Haswell note: aw, those links are dead, join our discord instead https://discord.gg/jwstj4d \n";
 
     /* ======================================================================== */
 

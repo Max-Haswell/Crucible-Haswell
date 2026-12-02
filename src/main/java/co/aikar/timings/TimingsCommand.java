@@ -24,7 +24,7 @@
 package co.aikar.timings;
 
 import com.google.common.collect.ImmutableList;
-import io.github.crucible.CrucibleConfigs;
+import io.github.haswell.HaswellConfigs;
 import org.apache.commons.lang.Validate;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
@@ -81,7 +81,7 @@ public class TimingsCommand extends BukkitCommand {
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   End Time: &e" + getFormatedDate(timedTimings.getEndTime())));
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Time Remaining: &3" + timedTimings.getSecondsTillEnds() + " seconds."));
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Verbose: &3" + Timings.verboseEnabled));
-                sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Ultra-Verbose: &3" + CrucibleConfigs.configs.timings_ultraverbose_enabled));
+                sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Ultra-Verbose: &3" + HaswellConfigs.configs.timings_ultraverbose_enabled));
                 return true;
             }else if (arg.equalsIgnoreCase("cost")){
                 sender.sendMessage("Timings cost: " + TimingsExport.getCost());
@@ -105,7 +105,7 @@ public class TimingsCommand extends BukkitCommand {
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&c   Not enabled!"));
             }
             sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Verbose: &3" + Timings.verboseEnabled));
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Ultra-Verbose: &3" + CrucibleConfigs.configs.timings_ultraverbose_enabled));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&2   Ultra-Verbose: &3" + HaswellConfigs.configs.timings_ultraverbose_enabled));
             return true;
         }else if ("on".equalsIgnoreCase(arg)) {
             Timings.setTimingsEnabled(true);
@@ -138,12 +138,12 @@ public class TimingsCommand extends BukkitCommand {
             sender.sendMessage("Disabled Verbose Timings");
             return true;
         } else if ("ultraverbon".equalsIgnoreCase(arg)) {
-            CrucibleConfigs.configs.timings_ultraverbose_enabled = true;
+            HaswellConfigs.configs.timings_ultraverbose_enabled = true;
             Timings.setVerboseTimingsEnabled(true);
             sender.sendMessage("Enabled Ultra-Verbose Timings");
             return true;
         } else if ("ultraverboff".equalsIgnoreCase(arg)) {
-            CrucibleConfigs.configs.timings_ultraverbose_enabled = false;
+            HaswellConfigs.configs.timings_ultraverbose_enabled = false;
             sender.sendMessage("Disabled Ultra-Verbose Timings");
             return true;
         } else if ("reset".equalsIgnoreCase(arg)) {
@@ -195,7 +195,7 @@ public class TimingsCommand extends BukkitCommand {
     }
 
     private void sendHelp(@NotNull CommandSender sender, @NotNull String currentAlias, @NotNull String[] args) {
-        sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&c&m-----------------&c( &aTimings V.2 &7&oCrucible &c)&m-----------------"));
+        sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&c&m-----------------&c( &aTimings V.2 &7&oHaswell &c)&m-----------------"));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&c  - &e" + currentAlias + " on &7- &aStart timings profiller."));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&c  - &e" + currentAlias + " paste &7- &aPaste current timings profiller."));
         sender.sendMessage(ChatColor.translateAlternateColorCodes('&',"&c  - &e" + currentAlias + " reset &7- &aReset current timings profiller."));

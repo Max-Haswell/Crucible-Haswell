@@ -1,5 +1,5 @@
 before_install:
   - ./gradlew clean
-  - ./gradlew setupCrucible
+  - ./gradlew setupHaswell
 install:
-  - ./gradlew packageApi publishCruciblePublicationToMavenLocal
+  - ./gradlew packageApi publishHaswellPublicationToMavenLocal

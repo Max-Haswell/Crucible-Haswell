@@ -19,13 +19,13 @@
 +import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 +// CraftBukkit end
 +
-+// Crucible start
++// Haswell start
 +import com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent;
 +import cpw.mods.fml.common.registry.EntityRegistry;
 +import net.minecraft.entity.EntityList;
 +import org.bukkit.Location;
 +import org.bukkit.entity.EntityType;
-+// Crucible end
++// Haswell end
 +
  public final class SpawnerAnimals
  {
@@ -127,7 +127,7 @@
                                                                  }
                                                              }
  
-+                                                            // Crucible start - let plugins refuse the spawn before the mob is built
++                                                            // Haswell start - let plugins refuse the spawn before the mob is built
 +                                                            if (PreCreatureSpawnEvent.getHandlerList().getRegisteredListeners().length > 0)
 +                                                            {
 +                                                                // mod mobs are known to Bukkit by EntityRegistry's "modid-Name", vanilla ones by their EntityList name
@@ -151,7 +151,7 @@
 +                                                                    }
 +                                                                }
 +                                                            }
-+                                                            // Crucible end
++                                                            // Haswell end
 +
                                                              EntityLiving entityliving;
  

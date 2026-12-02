@@ -23,8 +23,8 @@
 +import java.util.concurrent.ConcurrentHashMap;
 +import java.util.concurrent.ConcurrentMap;
 +
-+import io.github.crucible.CrucibleModContainer;
-+import io.github.crucible.util.WorldChangeHolder;
++import io.github.haswell.HaswellModContainer;
++import io.github.haswell.util.WorldChangeHolder;
  import net.minecraft.block.Block;
 -import net.minecraft.block.BlockHopper;
  import net.minecraft.block.BlockLiquid;
@@ -61,7 +61,7 @@
  import net.minecraftforge.event.entity.EntityEvent;
  import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 -import net.minecraftforge.event.world.WorldEvent;
-+import io.github.crucible.util.HashedArrayList;
++import io.github.haswell.util.HashedArrayList;
  import net.minecraftforge.event.entity.PlaySoundAtEntityEvent;
  import net.minecraft.entity.EnumCreatureType;
  
@@ -247,7 +247,7 @@
 +    public boolean keepSpawnInMemory = false; // Cauldron - default to false to give forge's keepLoaded higher priority
 +    public ChunkGenerator generator;
 +    public final org.spigotmc.SpigotWorldConfig spigotConfig; // Spigot
-+    public final WorldTimingsHandler timings; // Crucible
++    public final WorldTimingsHandler timings; // Haswell
 +    private org.spigotmc.TickLimiter entityLimiter; // Spigot
 +    private org.spigotmc.TickLimiter tileLimiter; // Spigot
 +    private int tileTickPosition; // Spigot
@@ -388,7 +388,7 @@
 +            this.perWorldStorage = new MapStorage((ISaveHandler) null);
 +        }
 +
-+        timings = new WorldTimingsHandler(this); // Crucible - code below can generate new world and access timings
++        timings = new WorldTimingsHandler(this); // Haswell - code below can generate new world and access timings
 +        if (!this.worldInfo.isInitialized())
 +        {
 +            try
@@ -1003,7 +1003,7 @@
              {
                  try
                  {
-+                    ++TimingHistory.entityTicks; // Paper //TODO Crucible: Is this the right place? I think so
++                    ++TimingHistory.entityTicks; // Paper //TODO Haswell: Is this the right place? I think so
 +                    MinecraftTimings.tickEntityTimer.startTiming(); // Spigot
                      this.updateEntity(entity);
 +                    MinecraftTimings.tickEntityTimer.stopTiming(); // Spigot
@@ -1018,7 +1018,7 @@
 -                this.loadedEntityList.remove(i--);
 +                if (this.tickPosition < this.loadedEntityList.size()) // KCauldron
 +                    this.loadedEntityList.remove(this.tickPosition--); // CraftBukkit - Use field for loop variable
-+                else CrucibleModContainer.logger.warn("Entity removal desync! {}", entity); // KCauldron
++                else HaswellModContainer.logger.warn("Entity removal desync! {}", entity); // KCauldron
                  this.onEntityRemoved(entity);
              }
  
@@ -1247,7 +1247,7 @@
              int l;
              TileEntity tileentity1;
  
-+            // Crucible start - tree generation
++            // Haswell start - tree generation
 +            // When a position is captured its tile is should be returned mid-capture, even when it is null (block has no tile).
 +            // Returning the chunk's pre-capture tile here would hand generators a stale tile the capture already overwrote
 +            // and result in a crash if a generator is expecting a tile entity to already be present.
@@ -1255,7 +1255,7 @@
 +            {
 +                return this.worldChangeHolder.getTileEntity(p_147438_1_, p_147438_2_, p_147438_3_);
 +            }
-+            // Crucible end
++            // Haswell end
 +
              if (this.field_147481_N)
              {

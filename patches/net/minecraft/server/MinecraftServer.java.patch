@@ -12,9 +12,9 @@
  import cpw.mods.fml.common.StartupQuery;
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
-+import io.github.crucible.CrucibleConfigs;
-+import io.github.crucible.bootstrap.CrucibleServerMainHook;
-+import io.github.crucible.CrucibleTimings;
++import io.github.haswell.HaswellConfigs;
++import io.github.haswell.bootstrap.HaswellServerMainHook;
++import io.github.haswell.HaswellTimings;
  import io.netty.buffer.ByteBuf;
  import io.netty.buffer.ByteBufOutputStream;
  import io.netty.buffer.Unpooled;
@@ -131,7 +131,7 @@
 +    // Spigot end
 +    // Cauldron start
 +    public static CauldronConfig cauldronConfig;
-+    //public static ThermosConfig thermosConfig; //Crucible - Merge both configs inside one.
++    //public static ThermosConfig thermosConfig; //Haswell - Merge both configs inside one.
 +    public static TileEntityConfig tileEntityConfig;
 +    public static SushchestvoConfig sushchestvoConfig;
 +    public static YamlConfiguration configuration;
@@ -404,7 +404,7 @@
  
                  if (worldserver != null)
                  {
-+                    worldserver.timings.worldSave.startTiming(); //Crucible
++                    worldserver.timings.worldSave.startTiming(); //Haswell
                      if (!p_71267_1_)
                      {
                          logger.info("Saving chunks for level \'" + worldserver.getWorldInfo().getWorldName() + "\'/" + worldserver.provider.getDimensionName());
@@ -431,7 +431,7 @@
 +                    	worldserver.sushchestvoConfig.save();
 +                    }
 +                    // Cauldron end
-+                    worldserver.timings.worldSave.stopTiming(); //Crucible
++                    worldserver.timings.worldSave.stopTiming(); //Haswell
                  }
              }
 +
@@ -497,7 +497,7 @@
 +                Arrays.fill(recentTps, 20);
 +                long lastTick = 0, catchupTime = 0, curTime, wait;
 +                AffinityLock al = null;
-+                if(CrucibleConfigs.configs.cauldron_optimization_affinityLocking)
++                if(HaswellConfigs.configs.cauldron_optimization_affinityLocking)
 +                {
 +                	al = AffinityLock.acquireCore();
 +                	if(al.isAllocated())
@@ -506,10 +506,10 @@
 +                }
 +                else
 +                {
-+                	logger.log(org.apache.logging.log4j.Level.INFO, "[Thermos] Refusing to lock affinity, disabled in Crucible.yml");
++                	logger.log(org.apache.logging.log4j.Level.INFO, "[Thermos] Refusing to lock affinity, disabled in Haswell.yml");
 +                }
 +                try {
-+                    serverStarted = true; //Crucible
++                    serverStarted = true; //Haswell
                  while (this.serverRunning)
                  {
 -                    long j = getSystemTimeMillis();
@@ -518,7 +518,7 @@
 -                    if (k > 2000L && i - this.timeOfLastWarning >= 15000L)
 +                    curTime = System.nanoTime();
 +                    //wait = TICK_TIME - (curTime - lastTick) - catchupTime;
-+                    wait = CrucibleConfigs.configs.getTickTime() - (curTime - lastTick) - catchupTime;
++                    wait = HaswellConfigs.configs.getTickTime() - (curTime - lastTick) - catchupTime;
 +                    if (wait > 0)
                      {
 -                        logger.warn("Can\'t keep up! Did the system time change, or is the server overloaded? Running {}ms behind, skipping {} tick(s)", new Object[] {Long.valueOf(k), Long.valueOf(k / 50L)});
@@ -631,9 +631,9 @@
 +        WatchdogThread.tick(); // Thermos - be a good little WatchDog and actually restart if there's a problem!
          long i = System.nanoTime();
 +        callingForgeTick = true; // Cauldron start - handle loadOnProviderRequests during forge tick event
-+        CrucibleTimings.forgePreTick.startTiming();
++        HaswellTimings.forgePreTick.startTiming();
          FMLCommonHandler.instance().onPreServerTick();
-+        CrucibleTimings.forgePreTick.stopTiming();
++        HaswellTimings.forgePreTick.stopTiming();
 +        callingForgeTick = false; // Cauldron end
          ++this.tickCounter;
  
@@ -678,9 +678,9 @@
          this.theProfiler.endSection();
          this.theProfiler.endSection();
 +        callingForgeTick = true; // Cauldron start - handle loadOnProviderRequests during forge tick event
-+        CrucibleTimings.forgePostTick.startTiming();
++        HaswellTimings.forgePostTick.startTiming();
          FMLCommonHandler.instance().onPostServerTick();
-+        CrucibleTimings.forgePostTick.stopTiming();
++        HaswellTimings.forgePostTick.stopTiming();
 +        callingForgeTick = false; // Cauldron end
 +        TimingsManager.FULL_SERVER_TICK.stopTiming();
      }
@@ -691,21 +691,21 @@
 +        // CraftBukkit start
 +        MinecraftTimings.bukkitSchedulerTimer.startTiming();
 +        this.server.getScheduler().mainThreadHeartbeat(this.tickCounter);
-+        MinecraftTimings.bukkitSchedulerTimer.stopTiming(); // Crucible
++        MinecraftTimings.bukkitSchedulerTimer.stopTiming(); // Haswell
 +
 +        // Run tasks that are waiting on processing
-+        MinecraftTimings.processQueueTimer.startTiming(); //Crucible
++        MinecraftTimings.processQueueTimer.startTiming(); //Haswell
 +        while (!processQueue.isEmpty())
 +        {
 +            processQueue.remove().run();
 +        }
-+        MinecraftTimings.processQueueTimer.stopTiming(); //Crucible
++        MinecraftTimings.processQueueTimer.stopTiming(); //Haswell
 +
-+        MinecraftTimings.chunkIOTickTimer.startTiming(); //Crucible
++        MinecraftTimings.chunkIOTickTimer.startTiming(); //Haswell
          net.minecraftforge.common.chunkio.ChunkIOExecutor.tick();
-+        MinecraftTimings.chunkIOTickTimer.stopTiming(); //Crucible
++        MinecraftTimings.chunkIOTickTimer.stopTiming(); //Haswell
 +
-+        MinecraftTimings.timeUpdateTimer.startTiming(); //Crucible
++        MinecraftTimings.timeUpdateTimer.startTiming(); //Haswell
 +        // Send time updates to everyone, it will get the right time from the world the player is in.
 +        if (this.tickCounter % 20 == 0)
 +        {
@@ -715,7 +715,7 @@
 +                entityplayermp.playerNetServerHandler.sendPacket(new S03PacketTimeUpdate(entityplayermp.worldObj.getTotalWorldTime(), entityplayermp.getPlayerTime(), entityplayermp.worldObj.getGameRules().getGameRuleBooleanValue("doDaylightCycle"))); // for per player time
 +            }
 +        }
-+        MinecraftTimings.timeUpdateTimer.stopTiming(); //Crucible
++        MinecraftTimings.timeUpdateTimer.stopTiming(); //Haswell
 +
          int i;
  
@@ -812,21 +812,21 @@
          this.theProfiler.endStartSection("dim_unloading");
          DimensionManager.unloadWorlds(worldTickTimes);
          this.theProfiler.endStartSection("connection");
-+        MinecraftTimings.connectionTimer.startTiming(); //Crucible
++        MinecraftTimings.connectionTimer.startTiming(); //Haswell
          this.func_147137_ag().networkTick();
-+        MinecraftTimings.connectionTimer.stopTiming(); //Crucible
++        MinecraftTimings.connectionTimer.stopTiming(); //Haswell
          this.theProfiler.endStartSection("players");
-+        MinecraftTimings.playerListTimer.startTiming(); //Crucible
++        MinecraftTimings.playerListTimer.startTiming(); //Haswell
          this.serverConfigManager.sendPlayerInfoToAllPlayers();
-+        MinecraftTimings.playerListTimer.stopTiming(); //Crucible
++        MinecraftTimings.playerListTimer.stopTiming(); //Haswell
          this.theProfiler.endStartSection("tickables");
  
-+        MinecraftTimings.tickablesTimer.startTiming(); //Crucible
++        MinecraftTimings.tickablesTimer.startTiming(); //Haswell
          for (i = 0; i < this.tickables.size(); ++i)
          {
              ((IUpdatePlayerListBox)this.tickables.get(i)).update();
          }
-+        MinecraftTimings.tickablesTimer.stopTiming(); //Crucible
++        MinecraftTimings.tickablesTimer.stopTiming(); //Haswell
  
          this.theProfiler.endSection();
      }
@@ -934,7 +934,7 @@
      @SideOnly(Side.SERVER)
      public static void main(String[] p_main_0_)
      {
-+        CrucibleServerMainHook.serverMain(p_main_0_);
++        HaswellServerMainHook.serverMain(p_main_0_);
          Bootstrap.func_151354_b();
  
 +        OptionSet options = loadOptions(p_main_0_);

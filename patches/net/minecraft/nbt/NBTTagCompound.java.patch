@@ -93,7 +93,7 @@
 +    }
 +
 +    @Override
-+    public String crucible_toString()
++    public String haswell_toString()
 +    {
 +        StringBuilder sb = new StringBuilder("{");
 +        Collection<String> keys = this.tagMap.keySet();
@@ -104,7 +104,7 @@
 +                sb.append(',');
 +            }
 +
-+            sb.append(handleString(key)).append(':').append((this.tagMap.get(key)).crucible_toString());
++            sb.append(handleString(key)).append(':').append((this.tagMap.get(key)).haswell_toString());
 +        }
 +        return sb.append('}').toString();
 +    }

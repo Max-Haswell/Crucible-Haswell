@@ -12,7 +12,7 @@
      private static boolean configured;
  
      private Logger myLog;
-+    public LoggerContext ctx; // Crucible - Used to go nuclear down the line when merging bukkit and forge loggers
++    public LoggerContext ctx; // Haswell - Used to go nuclear down the line when merging bukkit and forge loggers
  
      static Side side;
  
@@ -20,7 +20,7 @@
      private static void configureLogging()
      {
          log.myLog = LogManager.getLogger("FML");
-+        log.ctx = LogManager.getContext(false); // Crucible - capture the context
++        log.ctx = LogManager.getContext(false); // Haswell - capture the context
          ThreadContext.put("side", side.name().toLowerCase(Locale.ENGLISH));
          configured = true;
          

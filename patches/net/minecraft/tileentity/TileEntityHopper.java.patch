@@ -14,7 +14,7 @@
 +import org.bukkit.event.inventory.InventoryMoveItemEvent;
 +import org.bukkit.event.inventory.InventoryPickupItemEvent;
 +import org.bukkit.inventory.Inventory;
-+import io.github.crucible.wrapper.ModInventoryWrapper;
++import io.github.haswell.wrapper.ModInventoryWrapper;
 +// CraftBukkit end
 +
  public class TileEntityHopper extends TileEntity implements IHopper

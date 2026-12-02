@@ -13,7 +13,7 @@
  import net.minecraft.world.chunk.NibbleArray;
  import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
  
-+import io.github.crucible.CrucibleModContainer;
++import io.github.haswell.HaswellModContainer;
 +
  public class S21PacketChunkData extends Packet
  {
@@ -29,10 +29,10 @@
              deflater.setInput(this.field_149278_f, 0, this.field_149278_f.length);
              deflater.finish();
 -            byte[] deflated = new byte[this.field_149278_f.length];
-+            byte[] deflated = new byte[deflateBound(this.field_149278_f.length)]; // Crucible
++            byte[] deflated = new byte[deflateBound(this.field_149278_f.length)]; // Haswell
              this.field_149285_h = deflater.deflate(deflated);
 +
-+            // Crucible start - deflate() reports a buffer that is too small by writing what fits
++            // Haswell start - deflate() reports a buffer that is too small by writing what fits
 +            // and returning, so without this the packet would carry a truncated stream and the
 +            // client would inflate it into an empty chunk without an error on either side.
 +            if (!deflater.finished())
@@ -41,7 +41,7 @@
 +                        + " of a " + deflated.length + " byte buffer for "
 +                        + this.field_149278_f.length + " input bytes");
 +            }
-+            // Crucible end
++            // Haswell end
 +
              this.field_149281_e = deflated;
          }
@@ -50,14 +50,14 @@
          return 196864;
      }
  
-+    // Crucible start
++    // Haswell start
 +    // zlib's own compressBound. At a low level deflate stores rather than compresses and the output
 +    // grows past the input; deflate() would then quietly stop short and ship a truncated stream.
 +    static int deflateBound(int length)
 +    {
 +        return length + (length >> 12) + (length >> 14) + (length >> 25) + 13;
 +    }
-+    // Crucible end
++    // Haswell end
 +
      public void readPacketData(PacketBuffer p_148837_1_) throws IOException
      {
@@ -66,7 +66,7 @@
  
      public static S21PacketChunkData.Extracted func_149269_a(Chunk p_149269_0_, boolean p_149269_1_, int p_149269_2_)
      {
-+        // Crucible start - id-extending mods hook the block copy further down to send their own
++        // Haswell start - id-extending mods hook the block copy further down to send their own
 +        // block storage, so with one mixed in the chunk goes the old way. Otherwise measure first so
 +        // the payload is allocated at its exact size and copied once, straight from the chunk.
 +        if (!chunkDataMixedIn())
@@ -79,7 +79,7 @@
 +            writeChunkData(p_149269_0_, p_149269_1_, layout, fast.field_150282_a, 0);
 +            return fast;
 +        }
-+        // Crucible end
++        // Haswell end
 +
          int j = 0;
          ExtendedBlockStorage[] aextendedblockstorage = p_149269_0_.getBlockStorageArray();
@@ -140,7 +140,7 @@
          return extracted;
      }
  
-+    // Crucible start
++    // Haswell start
 +    private static Boolean chunkDataMixedIn;
 +
 +    /**
@@ -169,8 +169,8 @@
 +
 +            if (chunkDataMixedIn)
 +            {
-+                CrucibleModContainer.logger.info("A mod changes how chunk data is stored or sent ({}). "
-+                        + "Crucible's single buffer chunk send is disabled to stay compatible, and chunks are sent "
++                HaswellModContainer.logger.info("A mod changes how chunk data is stored or sent ({}). "
++                        + "Haswell's single buffer chunk send is disabled to stay compatible, and chunks are sent "
 +                        + "through the original code instead. Nothing needs to be done.", found);
 +            }
 +        }
@@ -210,7 +210,7 @@
 +            return "unknown, the class could not be inspected: " + e;
 +        }
 +    }
-+    // Crucible end
++    // Haswell end
 +
 +    /**
 +     * Sizes the payload {@link #writeChunkData} produces for {@code chunk} without copying any block
@@ -326,7 +326,7 @@
 +
 +        return j;
 +    }
-+    // Crucible end
++    // Haswell end
 +
      public void processPacket(INetHandler p_148833_1_)
      {

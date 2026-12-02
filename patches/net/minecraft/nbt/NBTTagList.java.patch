@@ -31,7 +31,7 @@
      }
 +
 +    @Override
-+    public String crucible_toString() {
++    public String haswell_toString() {
 +        StringBuilder sb = new StringBuilder("[");
 +
 +        for (int i = 0; i < this.tagList.size(); i++)
@@ -41,7 +41,7 @@
 +                sb.append(',');
 +            }
 +
-+            sb.append((this.tagList.get(i)).crucible_toString());
++            sb.append((this.tagList.get(i)).haswell_toString());
 +        }
 +
 +        return sb.append(']').toString();

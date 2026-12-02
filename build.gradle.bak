@@ -19,8 +19,8 @@ buildscript {
 // Base lifecycle tasks are provided by this plugin
 apply plugin: 'base'
 
-// Crucible tasks and subproject management is provided by this plugin
-apply plugin: 'crucible'
+// Haswell tasks and subproject management is provided by this plugin
+apply plugin: 'haswell'
 
 // Needed for jitpack
 apply plugin: 'maven-publish'
@@ -66,18 +66,18 @@ minecraft {
     ]
 }
 
-group = 'io.github.cruciblemc'
+group = 'io.github.haswellmc'
 
 ext.buildInfoCached = null
 ext.gitInfoCached = null
 ext.mcVersion = "1.7.10"
 ext.forgeVersion = "1614"
 ext.revision = "1.0.7"
-var crucibleVersion = "5.4" // TODO: Not hardcode the version.
+var haswellVersion = "5.4" // TODO: Not hardcode the version.
 if (gitInfo('branch') != "master") {
     version = "${mcVersion}-${gitInfo('branch')}-${gitInfo('hash')}"
 } else {
-    version = "${mcVersion}-${crucibleVersion}"
+    version = "${mcVersion}-${haswellVersion}"
 }
 
 configurations {
@@ -147,7 +147,7 @@ packageApi {
     include 'org/spigotmc/**'
     include 'thermos/**'
     include 'co/aikar/**'
-    include 'io/github/crucible/**'
+    include 'io/github/haswell/**'
     include 'net/minecraftforge/cauldron/**'
     include 'net/md_5/**'
 }
@@ -167,7 +167,7 @@ packageServer {
                 'Thermos-Channel'       : project.name,
                 'Thermos-Version'       : project.version,
                 'Thermos-Legacy'        : true,
-                'Implementation-Vendor' : 'CrucibleMC Team',
+                'Implementation-Vendor' : 'HaswellMC Team',
                 'Implementation-Title'  : project.name,
                 'Implementation-Version': project.version,
                 'Specification-Vendor'  : 'Bukkit Team',
@@ -177,7 +177,7 @@ packageServer {
                 'TweakClass'            : 'cpw.mods.fml.common.launcher.FMLTweaker',
                 'Main-Class'            : 'cpw.mods.fml.relauncher.ServerLaunchWrapper',
                 'Class-Path'            : generateClasspath(),
-                'Crucible-Libs'         : generateMavenLibs()
+                'Haswell-Libs'         : generateMavenLibs()
         ])
     }
     dependsOn("packageLibraries")
@@ -198,13 +198,13 @@ tasks.register('packageLibraries', Zip) {
         }
     }
 
-    group('crucible')
-    description("Package all necessary libraries to run Crucible, in case the server is unable to download them at runtime")
+    group('haswell')
+    description("Package all necessary libraries to run Haswell, in case the server is unable to download them at runtime")
 }
 
 publishing {
     publications {
-        crucible(MavenPublication) {
+        haswell(MavenPublication) {
             artifact packageApi
             artifact packageJavadoc
         }
@@ -235,7 +235,7 @@ subprojects {
                     include 'org/spigotmc/**'
                     include 'thermos/**'
                     include 'co/aikar/**'
-                    include 'io/github/crucible/**'
+                    include 'io/github/haswell/**'
                     include 'net/minecraftforge/cauldron/**'
                     include 'net/md_5/**'
                 }

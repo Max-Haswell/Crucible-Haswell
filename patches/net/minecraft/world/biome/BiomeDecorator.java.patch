@@ -75,8 +75,8 @@
 -            this.currentWorld = null;
 -            this.randomGenerator = null;
 -        }
-+            // this.currentWorld = null; //Crucible note - Thaumcraft causes an NPE, commenting this seems to fix the issue
-+            // this.randomGenerator = null; //Crucible note - does not setting this to null causes any consequences?
++            // this.currentWorld = null; //Haswell note - Thaumcraft causes an NPE, commenting this seems to fix the issue
++            // this.randomGenerator = null; //Haswell note - does not setting this to null causes any consequences?
 +      } finally {
 +          decorateLock.unlock();
 +      }
@@ -84,9 +84,9 @@
  
      protected void genDecorations(BiomeGenBase p_150513_1_)
      {
-+        Objects.requireNonNull(p_150513_1_, "[Crucible FATAL] field p_150513_1_ (BiomeGenBase) is null.");
-+        Objects.requireNonNull(currentWorld, "[Crucible FATAL] field currentWorld (World) is null.");
-+        Objects.requireNonNull(randomGenerator, "[Crucible FATAL] field randomGenerator (Random) is null.");
++        Objects.requireNonNull(p_150513_1_, "[Haswell FATAL] field p_150513_1_ (BiomeGenBase) is null.");
++        Objects.requireNonNull(currentWorld, "[Haswell FATAL] field currentWorld (World) is null.");
++        Objects.requireNonNull(randomGenerator, "[Haswell FATAL] field randomGenerator (Random) is null.");
          MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(currentWorld, randomGenerator, chunk_X, chunk_Z));
          this.generateOres();
          int i;

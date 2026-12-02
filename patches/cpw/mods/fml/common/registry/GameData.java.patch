@@ -14,7 +14,7 @@
  import java.util.Map.Entry;
  import java.util.Set;
  
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
  import net.minecraft.block.Block;
  import net.minecraft.item.Item;
  import net.minecraft.item.ItemBlock;
@@ -44,7 +44,7 @@
 +            org.bukkit.Material material = org.bukkit.Material.addMaterial(id, itemRegistry.getNameForObject(item), false);
 +            if (material != null)
 +            {
-+                if (CrucibleConfigs.configs.crucible_logging_logMaterialInjection) FMLLog.info("Injected new Forge item material %s with ID %d.", material.name(), material.getId());
++                if (HaswellConfigs.configs.haswell_logging_logMaterialInjection) FMLLog.info("Injected new Forge item material %s with ID %d.", material.name(), material.getId());
 +            }
 +        }
 +    }
@@ -69,7 +69,7 @@
 +            org.bukkit.Material material = org.bukkit.Material.addMaterial(id, blockRegistry.getNameForObject(block), true);
 +            if (material != null)
 +            {
-+                if (CrucibleConfigs.configs.crucible_logging_logMaterialInjection) FMLLog.info("Injected new Forge block material %s with ID %d.", material.name(), material.getId());
++                if (HaswellConfigs.configs.haswell_logging_logMaterialInjection) FMLLog.info("Injected new Forge block material %s with ID %d.", material.name(), material.getId());
 +            }
 +        }
 +    }

@@ -1,7 +1,7 @@
 package org.spigotmc;
 
-import io.github.crucible.CrucibleConfigs;
-import io.github.crucible.util.Stringify;
+import io.github.haswell.HaswellConfigs;
+import io.github.haswell.util.Stringify;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.Packet;
@@ -122,7 +122,7 @@ public class WatchdogThread extends Thread {
 
                 log.log(Level.SEVERE, "------------------------------");
 
-                if (CrucibleConfigs.configs.cauldron_logging_dumpChunksOnDeadlock) {
+                if (HaswellConfigs.configs.cauldron_logging_dumpChunksOnDeadlock) {
                     // Dump detailed world info to a watchdog report log
                     File file = new File(new File(new File("."), "crash-reports"), "watchdog-chunks-"
                             + (new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss")).format(new Date()) + "-server.txt");
@@ -132,7 +132,7 @@ public class WatchdogThread extends Thread {
                     log.log(Level.SEVERE, "Writing complete");
                     log.log(Level.SEVERE, "------------------------------");
                 }
-                if (CrucibleConfigs.configs.cauldron_logging_dumpHeapOnDeadlock) {
+                if (HaswellConfigs.configs.cauldron_logging_dumpHeapOnDeadlock) {
                     // Dump detailed world info to a watchdog report log
                     File file = new File(new File(new File("."), "crash-reports"), "watchdog-heap-"
                             + (new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss")).format(new Date()) + "-server.bin");
@@ -194,7 +194,7 @@ public class WatchdogThread extends Thread {
                     log.log(Level.WARNING, "  Entities Last Tick: " + world.entitiesTicked);
                     log.log(Level.WARNING, "  Tiles Last Tick: " + world.tilesTicked);
                 }
-                if (CrucibleConfigs.configs.cauldron_logging_dumpThreadsOnWarn) {
+                if (HaswellConfigs.configs.cauldron_logging_dumpThreadsOnWarn) {
                     log.log(Level.WARNING, "Server thread dump (Look for mods or plugins here before reporting to Cauldron!):");
                     dumpThread(ManagementFactory.getThreadMXBean().getThreadInfo(MinecraftServer.getServer().primaryThread.getId(), Integer.MAX_VALUE), log,
                             Level.WARNING);

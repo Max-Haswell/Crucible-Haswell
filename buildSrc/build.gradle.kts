@@ -4,7 +4,7 @@ plugins {
     `maven-publish`
 }
 
-group = "io.github.cruciblemc"
+group = "io.github.haswell"
 version = "1.2-SNAPSHOT"
 
 repositories {
@@ -66,9 +66,9 @@ tasks.named("compileJava").configure {
 
 gradlePlugin {
     plugins {
-        create("crucible") {
-            id = "crucible"
-            implementationClass = "io.github.cruciblemc.forgegradle.CrucibleDevPlugin"
+        create("haswell") {
+            id = "haswell"
+            implementationClass = "io.github.haswell.forgegradle.HaswellDevPlugin"
         }
     }
 }
@@ -81,7 +81,7 @@ publishing {
 
             pom {
                 name.set(project.base.archivesName.get())
-                description.set("Gradle plugin for Crucible")
+                description.set("Gradle plugin for Haswell")
                 url.set("https://github.com/CrucibleMC/CrucibleGradle")
 
                 scm {

@@ -7,7 +7,7 @@
 -import com.mojang.authlib.exceptions.AuthenticationUnavailableException;
 -
  import cpw.mods.fml.common.network.internal.FMLNetworkHandler;
-+import io.github.crucible.CrucibleConfigs;
++import io.github.haswell.HaswellConfigs;
  import io.netty.util.concurrent.GenericFutureListener;
 -import java.math.BigInteger;
 +
@@ -62,7 +62,7 @@
          this.field_147334_j = "";
          this.field_147327_f = p_i45298_1_;
          this.field_147333_a = p_i45298_2_;
-+        this.debug = CrucibleConfigs.configs.cauldron_logging_userLogin;
++        this.debug = HaswellConfigs.configs.cauldron_logging_userLogin;
          field_147329_d.nextBytes(this.field_147330_e);
      }
  

@@ -6,7 +6,7 @@
      }
 +
 +    @Override
-+    public String crucible_toString() {
++    public String haswell_toString() {
 +        StringBuilder sb = new StringBuilder("[I;");
 +        for (int i = 0; i < this.intArray.length; i++)
 +        {

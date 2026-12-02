@@ -5,9 +5,9 @@
       */
      public boolean useTimings();
 +
-+    //Crucible start
++    //Haswell start
 +
 +    public Plugin injectModPlugin(Plugin plugin); //Add a way to inject a mod plugin into the loaded plugins list.
 +
-+    //Crucible end
++    //Haswell end
  }

@@ -1,7 +1,7 @@
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.bundling.Zip
 import org.gradle.api.publish.maven.MavenPublication
-import io.github.cruciblemc.forgegradle.tasks.DelayedJar
+import io.github.haswell.forgegradle.tasks.DelayedJar
 import org.gradle.api.artifacts.ModuleVersionIdentifier
 import java.io.ByteArrayOutputStream
 
@@ -9,7 +9,7 @@ plugins {
     base
     id("maven-publish")
     id("java-library")
-    id("crucible") // Assuming this is a custom plugin still available
+    id("haswell") // Assuming this is a custom plugin still available
 }
 
 buildscript {
@@ -53,7 +53,7 @@ repositories {
     }
 }
 
-configure<io.github.cruciblemc.forgegradle.DevExtension> {
+configure<io.github.haswell.forgegradle.DevExtension> {
     version = "1.7.10"
     mcpVersion = "9.08"
     mainClass = "cpw.mods.fml.relauncher.ServerLaunchWrapper"
@@ -75,10 +75,10 @@ extensions.configure<ExtraPropertiesExtension>("ext") {
     set("revision", "1.0.7")
 }
 
-group = "io.github.cruciblemc"
+group = "io.github.haswell"
 
 // Last-resort version for builds with no git metadata at all (no branch, no tag).
-val crucibleVersion = "5.4"
+val haswellVersion = "5.4"
 // Release tag (haswell-vN) pointing at this commit, if any: building a tagged commit
 // locally then yields exactly the version its CI release was published under.
 val releaseTag: String? = try {
@@ -92,7 +92,7 @@ version = releaseTag?.let { "${extra["mcVersion"]}-$it" }
         // Sanitize the branch: a '/' in it would leak into the jar path as a nested directory.
         "${extra["mcVersion"]}-${gitInfo("branch").replace('/', '-')}-${gitInfo("hash")}"
     } else {
-        "${extra["mcVersion"]}-$crucibleVersion"
+        "${extra["mcVersion"]}-$haswellVersion"
     }
 
 val libraries by configurations.creating {
@@ -192,8 +192,8 @@ tasks.named<Jar>("jar").configure {
                 "TweakClass" to "cpw.mods.fml.common.launcher.FMLTweaker",
                 "Main-Class" to "cpw.mods.fml.relauncher.ServerLaunchWrapper",
                 "Class-Path" to generateClasspath(),
-                "Crucible-Libs" to generateMavenLibs(),
-                "Crucible-Deferred-Libs" to generateDeferredLibs()
+                "Haswell-Libs" to generateMavenLibs(),
+                "Haswell-Deferred-Libs" to generateDeferredLibs()
             )
         )
     }
@@ -220,8 +220,8 @@ tasks.named<DelayedJar>("packageServer").configure {
                     "TweakClass" to "cpw.mods.fml.common.launcher.FMLTweaker",
                     "Main-Class" to "cpw.mods.fml.relauncher.ServerLaunchWrapper",
                     "Class-Path" to generateClasspath(),
-                    "Crucible-Libs" to generateMavenLibs(),
-                    "Crucible-Deferred-Libs" to generateDeferredLibs()
+                    "Haswell-Libs" to generateMavenLibs(),
+                    "Haswell-Deferred-Libs" to generateDeferredLibs()
                 )
             )
         }
@@ -248,13 +248,13 @@ tasks.register<Zip>("packageLibraries") {
         }
     }
 
-    group = "crucible"
-    description = "Package all necessary libraries to run Crucible, in case the server cannot download them at runtime"
+    group = "haswell"
+    description = "Package all necessary libraries to run Haswell, in case the server cannot download them at runtime"
 }
 
 publishing {
     publications {
-        create<MavenPublication>("crucible") {
+        create<MavenPublication>("haswell") {
             artifact(tasks.named("packageApi"))
             artifact(tasks.named("packageJavadoc"))
         }

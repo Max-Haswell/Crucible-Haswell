@@ -580,7 +580,7 @@
  
 -        for(int x = (p_147486_1_ >> 4); x <= (p_147486_4_ >> 4); x++)
 +        // CraftBukkit start - Get tile entities from chunks instead of world
-+        // Crucible - inclusive maximum corner, the convention Forge mods compile against
++        // Haswell - inclusive maximum corner, the convention Forge mods compile against
 +        for (int chunkX = (p_147486_1_ >> 4); chunkX <= (p_147486_4_ >> 4); chunkX++)
          {
 -            for(int z = (p_147486_3_ >> 4); z <= (p_147486_6_ >> 4); z++)
@@ -670,18 +670,18 @@
                  p_73044_2_.displayProgressMessage("Saving level");
              }
  
-+            timings.worldSaveLevel.startTiming(); //Crucible
++            timings.worldSaveLevel.startTiming(); //Haswell
              this.saveLevel();
-+            timings.worldSaveLevel.stopTiming(); //Crucible
++            timings.worldSaveLevel.stopTiming(); //Haswell
  
              if (p_73044_2_ != null)
              {
                  p_73044_2_.resetProgresAndWorkingMessage("Saving chunks");
              }
  
-+            timings.worldSaveChunks.startTiming(); //Crucible
++            timings.worldSaveChunks.startTiming(); //Haswell
              this.chunkProvider.saveChunks(p_73044_1_, p_73044_2_);
-+            timings.worldSaveChunks.stopTiming(); //Crucible
++            timings.worldSaveChunks.stopTiming(); //Haswell
              MinecraftForge.EVENT_BUS.post(new WorldEvent.Save(this));
              ArrayList arraylist = Lists.newArrayList(this.theChunkProviderServer.func_152380_a());
              Iterator iterator = arraylist.iterator();
