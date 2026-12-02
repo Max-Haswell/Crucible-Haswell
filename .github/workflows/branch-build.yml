@@ -46,16 +46,18 @@ jobs:
     - name: Compute build version
       id: version
       run: |
-        # Sequential build number: one higher than the greatest version already published.
-        # Counts both existing releases and existing haswell-vN tags, so the numbering keeps
-        # advancing even if an old release (or tag) is deleted from the repo.
-        rel=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq 'length' | awk '{s+=$1} END {print s+0}')
-        tagmax=$(gh api "repos/${{ github.repository }}/tags" --paginate --jq '.[].name' | sed -n 's/^haswell-v\([0-9][0-9]*\)$/\1/p' | sort -n | tail -n 1)
-        tagmax=${tagmax:-0}
-        n=$rel
-        if [ "$tagmax" -gt "$n" ]; then n=$tagmax; fi
-        echo "v=$((n + 1))" >> "$GITHUB_OUTPUT"
-        echo "This build will be published as v$((n + 1)) (releases so far: $rel, highest haswell tag: $tagmax)"
+        # Sequential build number taken from the git tags alone (no API auth involved on the
+        # runner, where a GitHub API call proved unreliable): the next free haswell-vN tag
+        # wins, so versions stay unique and sequential even if two branches race or an old
+        # release/tag is deleted from the repo.
+        last=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
+          | sed -n 's|.*refs/tags/haswell-v\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
+        n=$(( ${last:-0} + 1 ))
+        while git ls-remote --tags origin "refs/tags/haswell-v$n" | grep -q .; do
+          n=$((n + 1))
+        done
+        echo "v=$n" >> "$GITHUB_OUTPUT"
+        echo "Next free build number: v$n (highest existing haswell tag: ${last:-none})"
 
     - name: Inspect build output
       run: |
