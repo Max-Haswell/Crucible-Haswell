@@ -244,7 +244,7 @@ public class HaswellServerMainHook {
      * unreadable RFB falls back to the legacy entry point either way.</p>
      */
     public static Class<?> resolveBootstrapEntry(ClassLoader currentLoader) throws ClassNotFoundException {
-        if (Boolean.parseBoolean(System.getProperty("haswell.rfb.enabled", "false"))) {
+        if (Boolean.parseBoolean(System.getProperty("haswell.rfb.enabled", "true"))) {
             try {
                 Class<?> rfb = resolveBootstrapClass(currentLoader, "com.gtnewhorizons.retrofuturabootstrap.MainStartOnFirstThread");
                 System.out.println("[Haswell] FML bootstrap entry: RetroFuturaBootstrap");
@@ -253,9 +253,16 @@ public class HaswellServerMainHook {
                 System.out.println("[Haswell] RetroFuturaBootstrap is not visible; falling back to the legacy launchwrapper entry point");
             }
         } else {
-            System.out.println("[Haswell] using the legacy launchwrapper entry point (RetroFuturaBootstrap is opt-in via haswell.rfb.enabled=true)");
-            warnOnModernJava();
+            // The bundled launchwrapper is an RFB-patched build whose Launch.main refuses to run
+            // without RFB, so opting out only makes sense when RFB is not shipped at all.
+            try {
+                resolveBootstrapClass(currentLoader, "com.gtnewhorizons.retrofuturabootstrap.MainStartOnFirstThread");
+                throw new IllegalStateException("haswell.rfb.enabled=false, but the bundled launchwrapper is a RetroFuturaBootstrap-patched build: its Launch.main refuses to run without RFB. Remove the flag, or ship a vanilla launchwrapper library instead.");
+            } catch (ClassNotFoundException noRfb) {
+                System.out.println("[Haswell] haswell.rfb.enabled=false and RetroFuturaBootstrap is not visible; using the legacy launchwrapper entry point");
+            }
         }
+        warnOnModernJava();
         return resolveBootstrapClass(currentLoader, "net.minecraft.launchwrapper.Launch");
     }
 
