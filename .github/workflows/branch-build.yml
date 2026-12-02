@@ -170,6 +170,9 @@ jobs:
         sha256=$(sha256sum "$jar" | awk '{print $1}')
         echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
         n="${{ steps.version.outputs.v }}"
+        # The checkout does not necessarily carry the release tags, and the changelog range
+        # needs them locally; ls-remote in the version step already queries the remote directly.
+        git fetch --tags --quiet origin 2>/dev/null || true
         prev=$(git tag --list 'haswell-v*' | sed 's/^haswell-v//' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
         if [ -n "$prev" ]; then
           changelog=$(git log --oneline --no-decorate "haswell-v${prev}..HEAD" | head -n 30)
