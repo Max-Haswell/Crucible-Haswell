@@ -7,6 +7,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 
 public class YamlConfig extends ConfigMapper implements IConfig {
 	public YamlConfig() {
@@ -84,7 +88,7 @@ public class YamlConfig extends ConfigMapper implements IConfig {
 
 			if (comments.size() > 0) {
 				for (String comment : comments) {
-					addComment(path, comment);
+					addComment(path, io.github.haswell.util.HaswellLang.translateComment(comment));
 				}
 			}
 
@@ -155,7 +159,76 @@ public class YamlConfig extends ConfigMapper implements IConfig {
 
 		loadFromYaml();
 		update(root);
+		warnUnknownKeys();
 		internalLoad(getClass());
+	}
+
+	/**
+	 * Reports keys in the YAML file that no field maps to. Without this an admin typo such as
+	 * 'cauldron.ssetings.dumpMaterials' is silently ignored forever: the field keeps its default
+	 * and the file keeps the wrong key. Structural drift around a known key (a value replaced by
+	 * a section, or entries below one) is not reported - only keys nothing could ever read.
+	 */
+	protected void warnUnknownKeys() {
+		if (root == null) {
+			return;
+		}
+		HashSet<String> known = new HashSet<String>();
+		for (Class<?> clazz = getClass(); !clazz.equals(YamlConfig.class) && clazz.getSuperclass() != null; clazz = clazz.getSuperclass()) {
+			for (Field field : clazz.getDeclaredFields()) {
+				if (doSkip(field)) {
+					continue;
+				}
+				String path = CONFIG_MODE.equals(ConfigMode.PATH_BY_UNDERSCORE) ? field.getName().replaceAll("_", ".") : field.getName();
+				if (field.isAnnotationPresent(Path.class)) {
+					path = field.getAnnotation(Path.class).value();
+				}
+				known.add(path);
+			}
+		}
+		if (known.isEmpty()) {
+			return;
+		}
+		List<String> leaves = new ArrayList<String>();
+		collectLeafPaths(root.getValues(true), "", leaves);
+		List<String> unknown = new ArrayList<String>();
+		for (String path : leaves) {
+			if (known.contains(path)) {
+				continue;
+			}
+			boolean structural = false;
+			for (String knownPath : known) {
+				if (knownPath.startsWith(path + ".") || path.startsWith(knownPath + ".")) {
+					structural = true;
+					break;
+				}
+			}
+			if (!structural) {
+				unknown.add(path);
+			}
+		}
+		if (!unknown.isEmpty()) {
+			Collections.sort(unknown);
+			int shown = Math.min(unknown.size(), 10);
+			System.out.println("[Haswell] Unknown key(s) in " + CONFIG_FILE.getName()
+				+ " - no setting maps to them, so they are ignored (check for typos): "
+				+ unknown.subList(0, shown)
+				+ (unknown.size() > shown ? " ... and " + (unknown.size() - shown) + " more" : ""));
+		}
+	}
+
+	private void collectLeafPaths(Map<Object, Object> values, String prefix, List<String> out) {
+		for (Map.Entry<Object, Object> entry : values.entrySet()) {
+			String path = prefix.isEmpty() ? String.valueOf(entry.getKey()) : prefix + "." + entry.getKey();
+			Object value = entry.getValue();
+			if (value instanceof Map) {
+				@SuppressWarnings("unchecked")
+				Map<Object, Object> children = (Map<Object, Object>) value;
+				collectLeafPaths(children, path, out);
+			} else {
+				out.add(path);
+			}
+		}
 	}
 
 	private void internalLoad(Class clazz) throws InvalidConfigurationException {

@@ -79,6 +79,9 @@ public class HaswellServerMainHook {
             System.setProperty("rfb.skipClassLoaderCheck", "true");
         }
         System.setProperty("java.util.logging.manager", "io.github.haswell.JulLogManager");
+        // Console localization (haswell.language / assets/haswell-core/lang) must be in
+        // place before log4j2 captures System.out for its console appenders.
+        HaswellConsoleStream.install();
         if(!Boolean.getBoolean("haswell.skipFixClasspath")) {
             fixClasspathProperty();
         }
