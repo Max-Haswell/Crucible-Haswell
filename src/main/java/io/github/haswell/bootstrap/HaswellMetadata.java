@@ -4,7 +4,9 @@ import cpw.mods.fml.common.FMLLog;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.jar.Attributes;
@@ -64,8 +66,57 @@ public class HaswellMetadata {
         HASWELL_VERSION = parsedVersion;
         IS_DEV_BUILD = parsedIsDevBuild;
         FORGE_BUILD_VERSION = forgeBuild;
-        NEEDED_LIBRARIES = libraries;
+        NEEDED_LIBRARIES = filterUnsupportedByJvm(libraries, deferred);
         DEFERRED_LIBRARIES = deferred;
+    }
+
+    /**
+     * Drops the deferred libraries this JVM is too old to load from the download-and-verify list,
+     * so a Java 8 server does not spend bandwidth on a jar it can never use. Should the server
+     * later move to a newer JVM, the jar is simply missing then, gets fetched on the first start
+     * and the usual "a restart is required" cycle applies.
+     */
+    private static String[] filterUnsupportedByJvm(String[] libraries, String[] deferred) {
+        int javaMajor = currentJavaMajorVersion();
+        List<String> unsupported = new ArrayList<String>();
+        for (String entry : deferred) {
+            int versionSeparator = entry.lastIndexOf(':');
+            if (versionSeparator < 0) {
+                continue;
+            }
+            try {
+                if (javaMajor < Integer.parseInt(entry.substring(versionSeparator + 1))) {
+                    unsupported.add(entry.substring(0, versionSeparator));
+                }
+            } catch (NumberFormatException notAJavaVersion) {
+                // DeferredLibraries.attachSupported reports malformed entries; nothing to filter here.
+            }
+        }
+        if (unsupported.isEmpty()) {
+            return libraries;
+        }
+        List<String> filtered = new ArrayList<String>();
+        for (String library : libraries) {
+            if (!unsupported.contains(library)) {
+                filtered.add(library);
+            }
+        }
+        return filtered.toArray(new String[0]);
+    }
+
+    /** The major version of the running JVM: 8 for 1.8.0_xxx, 11 for 11.0.x and so on. */
+    private static int currentJavaMajorVersion() {
+        String version = System.getProperty("java.version", "1.8");
+        String[] parts = version.split("\\.");
+        try {
+            int first = Integer.parseInt(parts[0]);
+            if (first == 1) {
+                return parts.length > 1 ? Integer.parseInt(parts[1]) : 1;
+            }
+            return first;
+        } catch (NumberFormatException notANumber) {
+            return 1;
+        }
     }
 
     /** Reads a space separated manifest attribute; an absent or empty one yields no entries. */
