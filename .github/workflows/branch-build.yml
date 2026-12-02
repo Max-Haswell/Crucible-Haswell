@@ -67,6 +67,22 @@ jobs:
         ls -laR build/distributions 2>/dev/null || echo "(build/distributions missing)"
         echo "--- all jars/zips under build ---"
         find build -maxdepth 4 \( -name '*.jar' -o -name '*.zip' \) 2>/dev/null | head -50
+        echo "--- lang files packed in the server jar ---"
+        jar=$(find build/distributions -name '*-server.jar' 2>/dev/null | head -n 1)
+        if [ -z "$jar" ]; then
+          echo "::error::no server jar to inspect"
+          exit 1
+        fi
+        unzip -l "$jar" 2>/dev/null | grep -E 'assets/(fml|forge)/lang/' || true
+        # The Russian localizations shipped in the source tree must end up inside the jar.
+        missing=0
+        for entry in assets/fml/lang/ru_RU.lang assets/forge/lang/ru_RU.lang; do
+          if ! unzip -l "$jar" 2>/dev/null | grep -qF "$entry"; then
+            echo "::error::server jar is missing $entry"
+            missing=1
+          fi
+        done
+        exit "$missing"
 
     - name: Rename JAR with version
       run: |
