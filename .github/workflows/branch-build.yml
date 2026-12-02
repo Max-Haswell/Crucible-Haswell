@@ -170,13 +170,16 @@ jobs:
         sha256=$(sha256sum "$jar" | awk '{print $1}')
         echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
         n="${{ steps.version.outputs.v }}"
-        # The checkout does not necessarily carry the release tags, and the changelog range
-        # needs them locally; ls-remote in the version step already queries the remote directly.
-        git fetch --tags --quiet origin 2>/dev/null || true
-        prev=$(git tag --list 'haswell-v*' | sed 's/^haswell-v//' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
+        # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
+        # and fetch just that one tag so the log range resolves; fall back to recent commits.
+        prev=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
+          | sed -n 's|.*refs/tags/haswell-v\([0-9][0-9]*\)$|\1|p' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
+        changelog=""
         if [ -n "$prev" ]; then
-          changelog=$(git log --oneline --no-decorate "haswell-v${prev}..HEAD" | head -n 30)
-        else
+          git fetch --quiet origin "refs/tags/haswell-v${prev}:refs/tags/haswell-v${prev}" 2>/dev/null || true
+          changelog=$(git log --oneline --no-decorate "haswell-v${prev}..HEAD" 2>/dev/null | head -n 30)
+        fi
+        if [ -z "$changelog" ]; then
           changelog=$(git log --oneline --no-decorate -15)
         fi
         echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
@@ -190,6 +193,9 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         tag_name: haswell-v${{ steps.version.outputs.v }}
+        # Without this the action tags the release at the default branch head, which detaches
+        # the tag (and the changelog range) from the commit that was actually built.
+        target_commitish: ${{ github.sha }}
         name: Crucible Haswell v${{ steps.version.outputs.v }}
         prerelease: false
         body: |
