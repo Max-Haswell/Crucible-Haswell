@@ -128,9 +128,16 @@ jobs:
         if grep -qE 'Done \(' boot-2.log; then
           echo "SMOKE OK: server reached the Done banner"
         else
-          echo "::error::server did not reach the Done banner within the smoke timeout"
-          echo "--- tail of first boot log ---"
-          tail -20 boot-1.log
+          # Runner logs are not always reachable from the outside, so carry the interesting
+          # bits of the boot logs as annotations, which are readable through the API.
+          pack() { tr '\n' '|' | cut -c1-3000; }
+          echo "::error::smoke test failed: server never printed the Done banner"
+          echo "::error::java: $(java -version 2>&1 | head -n 1 | pack)"
+          echo "::error::boot-2 tail: $(tail -35 boot-2.log | pack)"
+          echo "::error::boot-2 head: $(head -15 boot-2.log | pack)"
+          echo "::error::boot-1 tail: $(tail -25 boot-1.log | pack)"
+          echo "::error::scratch dir: $(ls -la /tmp/smoke | pack)"
+          echo "::error::libraries size: $(du -sh /tmp/smoke/libraries 2>/dev/null | pack)"
           exit 1
         fi
 
