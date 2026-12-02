@@ -219,7 +219,7 @@
 +    	{
 +        	if(CauldronCommand.debug)
 +        	{
-+        		System.out.println("[Thermos] CoFH Fake Player / Null player detected...refusing to create Bukkit event");
++        		System.out.println("[Haswell] CoFH Fake Player / Null player detected...refusing to create Bukkit event");
 +        	}
 +        	onPlayerBukkitInteract( player, action, x, y, z, face, world, null);
 +        }
@@ -227,7 +227,7 @@
 +    	{
 +    		if(CauldronCommand.debug)
 +    		{
-+        		System.out.println("[Thermos] Creating & calling bukkit event!");
++        		System.out.println("[Haswell] Creating & calling bukkit event!");
 +    		}
 +    	}
 +        org.bukkit.event.block.Action aktor = null;
@@ -252,7 +252,7 @@
 +    {
 +    	if(CauldronCommand.debug)
 +    	{
-+    		System.out.println("[Thermos] Checking if it is a CoFH Fake Player...");
++    		System.out.println("[Haswell] Checking if it is a CoFH Fake Player...");
 +    	}
 +    	return player instanceof FakePlayer && player.getGameProfile().getName().equals("[CoFH]");
 +    }
@@ -266,7 +266,7 @@
 +                {
 +                	if(CauldronCommand.debug)
 +                	{
-+                		System.out.println("[Thermos] Using Bukkit Event for this action...");
++                		System.out.println("[Haswell] Using Bukkit Event for this action...");
 +                	}
 +                	event.cb = eve;
 +                	if(eve.isCancelled()) 
@@ -279,14 +279,14 @@
 +                {
 +                	if(CauldronCommand.debug)
 +                	{
-+                		System.out.println("[Thermos] Refusing to call Bukkit event for that interaction");
++                		System.out.println("[Haswell] Refusing to call Bukkit event for that interaction");
 +                	}
 +                }
 +                else
 +                {
 +                	if(CauldronCommand.debug)
 +                	{
-+                		System.out.println("[Thermos] Bukkit event was never considered...single tear");
++                		System.out.println("[Haswell] Bukkit event was never considered...single tear");
 +                	}                	
 +                }
 +                

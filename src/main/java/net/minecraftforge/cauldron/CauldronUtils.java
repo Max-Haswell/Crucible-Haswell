@@ -58,7 +58,7 @@ public class CauldronUtils {
 
         if ((!newWorld.isDirectory()) && (oldWorld.isDirectory())) {
             MinecraftServer.getServer().logInfo("---- Migration of old " + worldType + " folder required ----");
-            MinecraftServer.getServer().logInfo("Cauldron has moved back to using the Forge World structure, your " + worldType + " folder will be moved to a new location in order to operate correctly.");
+            MinecraftServer.getServer().logInfo("Haswell has moved back to using the Forge World structure, your " + worldType + " folder will be moved to a new location in order to operate correctly.");
             MinecraftServer.getServer().logInfo("We will move this folder for you, but it will mean that you need to move it back should you wish to stop using Cauldron in the future.");
             MinecraftServer.getServer().logInfo("Attempting to move " + oldWorld + " to " + newWorld + "...");
 

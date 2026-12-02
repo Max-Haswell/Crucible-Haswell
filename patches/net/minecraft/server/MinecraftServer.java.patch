@@ -501,12 +501,12 @@
 +                {
 +                	al = AffinityLock.acquireCore();
 +                	if(al.isAllocated())
-+                		logger.log(org.apache.logging.log4j.Level.INFO, "[Thermos] We're locked in! " + AffinityLock.dumpLocks());
-+                	else logger.log(org.apache.logging.log4j.Level.WARN, "[Thermos] Couldn't bind to a CPU core!");
++                		logger.log(org.apache.logging.log4j.Level.INFO, "[Haswell] We're locked in! " + AffinityLock.dumpLocks());
++                	else logger.log(org.apache.logging.log4j.Level.WARN, "[Haswell] Couldn't bind to a CPU core!");
 +                }
 +                else
 +                {
-+                	logger.log(org.apache.logging.log4j.Level.INFO, "[Thermos] Refusing to lock affinity, disabled in Haswell.yml");
++                	logger.log(org.apache.logging.log4j.Level.INFO, "[Haswell] Refusing to lock affinity, disabled in Haswell.yml");
 +                }
 +                try {
 +                    serverStarted = true; //Haswell
@@ -617,7 +617,7 @@
  
 +        if (!file1.isFile())
 +        {
-+        	System.out.println("Hey, you don't have a server icon! Try out one of Thermos' Icon Generators at https://github.com/CyberdyneCC/ThermosIconGenerators !");
++        	System.out.println("Hey, you don't have a server icon! Drop a 64x64 server-icon.png into the server directory and restart.");
 +        }
 +
          if (file1.isFile())

@@ -205,14 +205,14 @@ public class CraftBlock implements Block {
     // Cauldron start - if cauldron.dump-materials is true, dump all materials with their corresponding id's
     public static void dumpMaterials() {
         if (HaswellConfigs.configs.cauldron_settings_dumpMaterials) {
-            FMLLog.info("Cauldron Dump Materials is ENABLED. Starting dump...");
+            FMLLog.info("Haswell Dump Materials is ENABLED. Starting dump...");
             for (int i = 0; i < 32000; i++) {
                 Material material = Material.getMaterial(i);
                 if (material != null) {
                     FMLLog.info("Found material " + material + " with ID " + i);
                 }
             }
-            FMLLog.info("Cauldron Dump Materials complete.");
+            FMLLog.info("Haswell Dump Materials complete.");
             FMLLog.info("To disable these dumps, set cauldron.dump-materials to false in bukkit.yml.");
         }
     }

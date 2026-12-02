@@ -385,7 +385,7 @@
 +			if (this.trackedEntityIDs.containsItem(p_72785_1_.getEntityId()))
 +			{
 +				removeEntityFromAllTrackingPlayers(p_72785_1_);
-+				System.out.println("[Thermos] Entity tracking error corection code activated...re-adding");
++				System.out.println("[Haswell] Entity tracking error corection code activated...re-adding");
 +				addEntityToTracker(p_72785_1_, p_72785_2_, p_72785_3_, p_72785_4_);
 +				return;
 +			}

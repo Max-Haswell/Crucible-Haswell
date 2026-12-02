@@ -99,7 +99,7 @@ public class WatchdogThread extends Thread {
                 log.log(Level.SEVERE, "The server has stopped responding!");
                 log.log(Level.SEVERE, "Please report this to https://github.com/CyberdyneCC/Thermos/issues");
                 log.log(Level.SEVERE, "Be sure to include ALL relevant console errors and Minecraft crash reports");
-                log.log(Level.SEVERE, "Cauldron version: " + Bukkit.getServer().getVersion());
+                log.log(Level.SEVERE, "Haswell version: " + Bukkit.getServer().getVersion());
 
                 // Cauldron start - add more logging info
                 log.log(Level.SEVERE, "The server is going slow. Last server tick was " + (currentTime - lastTick) + "ms ago");
