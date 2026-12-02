@@ -142,6 +142,7 @@ public class LibraryManager {
 
             @Override
             public Boolean call() throws Exception {
+                boolean keepLocal = keepModifiedLibraries();
                 if (Files.isRegularFile(jarFile) && Files.isRegularFile(checksumFie)) {
                     String checksum = String.join("", Files.readAllLines(checksumFie));
                     if (checksum.equals("skip")) {
@@ -152,6 +153,13 @@ public class LibraryManager {
                     if (checksum.equalsIgnoreCase(encodeHex(digest.digest(Files.readAllBytes(jarFile))))) {
                         return false;
                     }
+                    if (keepLocal) {
+                        System.out.println("[Crucible] Warning: " + jarFile + " was modified after it was downloaded; keeping the local copy (crucible.libraryIntegrity=warn).");
+                        return false;
+                    }
+                } else if (keepLocal && Files.isRegularFile(jarFile)) {
+                    System.out.println("[Crucible] Warning: " + jarFile + " has no recorded checksum; keeping the local copy (crucible.libraryIntegrity=warn).");
+                    return false;
                 }
 
                 List<Exception> downloadErrors = new ArrayList<>();
@@ -211,6 +219,15 @@ public class LibraryManager {
 
                 MessageDigest digest = MessageDigest.getInstance("MD5");
                 if (!checksum.equalsIgnoreCase(encodeHex(digest.digest(Files.readAllBytes(jarFile))))) {
+                    if (keepModifiedLibraries()) {
+                        System.out.println("[Crucible] Warning: " + jarFile + " does not match its recorded checksum.");
+                        System.out.println("[Crucible] The file was modified after it was downloaded. Launchers such as");
+                        System.out.println("[Crucible] GravitLauncher intentionally rewrite libraries in place - their");
+                        System.out.println("[Crucible] ServerWrapper patches the AuthLib embedded in the vanilla server jar -");
+                        System.out.println("[Crucible] and re-downloading would silently undo that patch on every restart.");
+                        System.out.println("[Crucible] crucible.libraryIntegrity=warn keeps the local copy.");
+                        continue;
+                    }
                     return false;
                 }
             } else {
@@ -219,6 +236,27 @@ public class LibraryManager {
 
         }
         return true;
+    }
+
+    /**
+     * Whether locally modified libraries are kept instead of being re-downloaded.
+     *
+     * <p>Controlled by the {@code crucible.libraryIntegrity} system property (or {@code inject.properties}):
+     * {@code strict} (the default) re-downloads anything whose checksum no longer matches, so a corrupt
+     * file repairs itself on the next start; {@code warn} only fetches the files that are missing and keeps
+     * modified ones with a warning. Set {@code warn} when the server runs behind a launcher that patches
+     * libraries in place, such as GravitLauncher's ServerWrapper, so its AuthLib replacement survives a
+     * restart. A per-library escape hatch also exists: a {@code .md5} file containing {@code skip}.</p>
+     */
+    private static boolean keepModifiedLibraries() {
+        String policy = System.getProperty("crucible.libraryIntegrity", "strict");
+        if (policy.equalsIgnoreCase("warn")) {
+            return true;
+        }
+        if (!policy.equalsIgnoreCase("strict")) {
+            System.out.println("[Crucible] Unknown crucible.libraryIntegrity value '" + policy + "', falling back to 'strict'.");
+        }
+        return false;
     }
 
     //==================================================================================================================
