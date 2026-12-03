@@ -88,6 +88,18 @@ jobs:
           exit 1
         }
 
+    - name: Upload remapped-clean base sources
+      # build/tmp/clean.jar is the exact source tree the root patches/ apply to:
+      # decompiled MC + fml/forge/bukkit stages + SRG->MCP remap (the input of the
+      # cauldronPatchJar task, see HaswellCoreDevPlugin). Uploading it lets future
+      # patch authoring diff against exact base bytes instead of reconstructions.
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: remapped-clean-src
+        path: build/tmp/clean.jar
+        if-no-files-found: warn
+
     - name: Inspect build output
       run: |
         echo "--- git info ---"
