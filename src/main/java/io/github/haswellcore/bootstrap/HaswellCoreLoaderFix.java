@@ -38,11 +38,12 @@ import java.util.UUID;
  * 2s after {@code injectData}). No separate coremod jar is needed, and its "Missing
  * @MCVersion" warning disappears together with the jar.</p>
  *
- * <p>Everything here is defensive: an exclusion whose package the parent does not provide
- * would turn a loadable class into a {@code ClassNotFoundException}, so each package is only
- * delegated when the parent classloader actually carries it; the sync only runs when the two
- * classloaders really hold different {@code Request} classes; and any failure is logged and
- * skipped - boot must never die because of glue.</p>
+ * <p>Everything here is defensive: the glue stays completely silent unless a Gravit marker is
+ * visible in some classloader; exclusions are registered only when the wrapper side is present
+ * (an exclusion without a resolvable parent-side class would turn a loadable class into a
+ * {@code ClassNotFoundException}); the sync only acts when the loaders really hold different
+ * {@code Request} classes; and any failure is logged and skipped - boot must never die because
+ * of glue. Every decision prints a one-line diagnostic so a server log pins the whole topology.</p>
  */
 public final class HaswellCoreLoaderFix {
 
@@ -50,9 +51,10 @@ public final class HaswellCoreLoaderFix {
         // Seal
     }
 
-    /** Marker classes whose presence in the parent proves we run under a Gravit ServerWrapper. */
+    /** Marker classes whose presence in a classloader proves a Gravit installation is around. */
     private static final String[] SERVERWRAPPER_MARKERS = {
         "pro/gravit/launcher/server/ServerWrapper.class",
+        "pro/gravit/launcher/request/Request.class",
         "pro/gravit/launcher/base/request/Request.class",
     };
 
@@ -90,20 +92,31 @@ public final class HaswellCoreLoaderFix {
             if (!HaswellCoreConfigs.configs.haswell_loaderfix_enabled) {
                 return;
             }
+            // The gate looks at the system classloader, not at classLoader.getParent(): under
+            // ServerWrapper the wrapper jars live on the system classpath, while the game
+            // loader's parent has differed between launch topologies (in-process launch vs
+            // spawned JVM), and a parent-only gate went silently dead on some of them.
+            ClassLoader sys = ClassLoader.getSystemClassLoader();
             ClassLoader parent = classLoader.getParent();
-            if (parent == null || !hasServerWrapper(parent)) {
-                return; // not under ServerWrapper - keep the vanilla delegation behaviour
+            boolean systemMarked = hasGravitMarker(sys);
+            boolean parentMarked = hasGravitMarker(parent);
+            boolean gameMarked = hasGravitMarker(classLoader);
+            boolean wrapperSide = systemMarked || parentMarked;
+            if (!wrapperSide && !gameMarked) {
+                return; // no Gravit installation around - keep the vanilla behaviour, stay quiet
             }
-            classLoader.addClassLoaderExclusion("pro.gravit.");
-            // log4j2 only when the parent really provides it: FMLServerTweaker deliberately does
-            // not exclude org.apache. on the server path, and an exclusion without a parent-side
-            // class would break every log4j2 reference instead of unifying them.
-            boolean log4jDelegated = parent.getResource("org/apache/logging/log4j/LogManager.class") != null;
-            if (log4jDelegated) {
+            if (wrapperSide) {
+                // The same exclusions the original LoaderFix coremod registered: without them
+                // the game loader resolves its own shaded copies of the launcher pipeline,
+                // whose static service holder is never initialised. log4j2 is safe here because
+                // the core bootstrap itself needs log4j2 from the system classpath before this
+                // code ever runs, so the parent always carries it in a working setup.
+                classLoader.addClassLoaderExclusion("pro.gravit.");
                 classLoader.addClassLoaderExclusion("org.apache.logging.log4j.");
             }
-            System.out.println("[HaswellCore] LoaderFix: exclusions registered (pro.gravit.*"
-                + (log4jDelegated ? ", org.apache.logging.log4j.*" : "") + ") - ServerWrapper detected");
+            System.out.println("[HaswellCore] LoaderFix: active; gravit markers - system=" + systemMarked
+                + ", parent=" + parentMarked + ", game=" + gameMarked + "; exclusions=" + wrapperSide
+                + "; loaders: " + describeLoaders(classLoader));
             // Same rhythm as the original coremod: injectData started a daemon thread that
             // synced the request service two seconds later, once ServerWrapper had initialised it.
             Thread sync = new Thread(new Runnable() {
@@ -132,23 +145,21 @@ public final class HaswellCoreLoaderFix {
     private static void syncRequestService() {
         try {
             ClassLoader sys = ClassLoader.getSystemClassLoader();
+            ClassLoader game = Launch.classLoader;
             Class<?> sysRequest = null;
             Class<?> gameRequest = null;
             for (String candidate : REQUEST_CLASSES) {
-                try {
-                    Class<?> inSys = sys.loadClass(candidate);
-                    Class<?> inGame = Launch.classLoader.loadClass(candidate);
-                    if (inSys != inGame) {
-                        sysRequest = inSys;
-                        gameRequest = inGame;
-                        break;
-                    }
-                } catch (ClassNotFoundException missing) {
-                    // not this layout - try the next known one
+                Class<?> inSys = quietlyLoad(sys, candidate);
+                Class<?> inGame = quietlyLoad(game, candidate);
+                System.out.println("[HaswellCore] LoaderFix: candidate " + candidate + ": system="
+                    + srcOf(inSys, sys) + ", game=" + srcOf(inGame, game) + ", same=" + (inSys == inGame));
+                if (sysRequest == null && inSys != null && inGame != null && inSys != inGame) {
+                    sysRequest = inSys;
+                    gameRequest = inGame;
                 }
             }
             if (sysRequest == null) {
-                System.out.println("[HaswellCore] LoaderFix: Request class identical or absent in both loaders"
+                System.out.println("[HaswellCore] LoaderFix: no Request class pair differs between the loaders"
                     + " - nothing to do");
                 return;
             }
@@ -192,13 +203,63 @@ public final class HaswellCoreLoaderFix {
         }
     }
 
-    private static boolean hasServerWrapper(ClassLoader parent) {
+    private static boolean hasGravitMarker(ClassLoader loader) {
+        if (loader == null) {
+            return false;
+        }
         for (String marker : SERVERWRAPPER_MARKERS) {
-            if (parent.getResource(marker) != null) {
-                return true;
+            try {
+                if (loader.getResource(marker) != null) {
+                    return true;
+                }
+            } catch (Throwable lookupFailed) {
+                // a broken loader must not take the glue down with it
             }
         }
         return false;
+    }
+
+    /** Names of the classloader chain, for the one-line boot diagnostic. */
+    private static String describeLoaders(ClassLoader loader) {
+        StringBuilder chain = new StringBuilder();
+        for (int depth = 0; loader != null && depth < 5; depth++) {
+            if (chain.length() > 0) {
+                chain.append(" -> ");
+            }
+            chain.append(loader.getClass().getName());
+            loader = loader.getParent();
+        }
+        return chain.toString();
+    }
+
+    private static Class<?> quietlyLoad(ClassLoader loader, String name) {
+        if (loader == null) {
+            return null;
+        }
+        try {
+            return loader.loadClass(name);
+        } catch (Throwable absent) {
+            return null;
+        }
+    }
+
+    /** Where a class actually comes from: its name plus the jar URL the loader resolves it to. */
+    private static String srcOf(Class<?> type, ClassLoader loader) {
+        if (type == null) {
+            return "absent";
+        }
+        String url = "?";
+        try {
+            if (loader != null) {
+                java.net.URL resolved = loader.getResource(type.getName().replace('.', '/') + ".class");
+                if (resolved != null) {
+                    url = resolved.toString();
+                }
+            }
+        } catch (Throwable lookupFailed) {
+            // diagnostics only
+        }
+        return type.getName() + " @" + url;
     }
 
     /**
