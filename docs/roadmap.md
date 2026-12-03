@@ -133,7 +133,7 @@ Effort: L · Risk: средний (зависит от ключа).
 (спам «Fixed id mismatch» гейтится `haswell_logging_reduceSpam`, правка в committed-
 источнике `forge/fml/.../GameData.java`, релиз v19).
 
-### B.7.1. Партия 2 (v24/v25): срез 1 списка A - портировано
+### B.7.1. Партия 2 (v24-v26): срез 1 списка A - портировано, в релизе v26
 - **#183** `ItemStack#toString` NPE - хунк в `patches/net/minecraft/item/ItemStack.java.patch`:
   стек из битого NBT с null-предметом больше не роняет toString (печатает `null` вместо
   NullPointerException в краш-репортах и логах плагинов).
