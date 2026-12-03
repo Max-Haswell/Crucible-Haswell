@@ -146,8 +146,10 @@ jobs:
           mkdir -p "$(dirname "$target")"
           mv -f "$file" "$target"
         done
-        # The offline libraries archive gets the same versioned name as the server jar.
-        libzip="build/distributions/HaswellCore-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip"
+        # The offline libraries archive keeps a stable, version-less name: its contents
+        # change only when the frozen library set changes, so every release ships the
+        # same canonical HaswellCore-libraries.zip.
+        libzip="build/distributions/HaswellCore-libraries.zip"
         if [ -f build/distributions/libraries.zip ]; then
           echo "Renaming build/distributions/libraries.zip -> $libzip"
           mv -f build/distributions/libraries.zip "$libzip"
@@ -219,18 +221,12 @@ jobs:
           exit 1
         fi
         name=$(basename "$jar")
+        # The jar's sha256 goes into the release description; no sha256sums.txt asset
+        # and no boot log are uploaded anymore (owner request, v19): the full smoke
+        # logs stay downloadable as the "boot-logs" workflow artifact of every run.
         sha256=$(sha256sum "$jar" | awk '{print $1}')
-        echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
-        libzip=$(find "$GITHUB_WORKSPACE/build/distributions" -maxdepth 1 -name 'HaswellCore-1.7.10-libraries-v*.zip' | head -n 1)
-        if [ -n "$libzip" ]; then
-          sha256sum "$libzip" >> "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
-        fi
+        libzip=$(find "$GITHUB_WORKSPACE/build/distributions" -maxdepth 1 -name 'HaswellCore-libraries.zip' | head -n 1)
         n="${{ steps.version.outputs.v }}"
-        # Ship the second boot log with the release so bug reports can quote it without
-        # digging through workflow artifacts.
-        if [ -f "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" ]; then
-          cp "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" "$GITHUB_WORKSPACE/build/distributions/HaswellCore-v${n}-boot.log"
-        fi
         # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
         # and fetch just that one tag so the log range resolves; fall back to recent commits.
         prev=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
@@ -273,14 +269,13 @@ jobs:
           Коммит: ${{ github.sha }}
           Jar сервера: HaswellCore-1.7.10-server-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
-          Лог смоук-теста: HaswellCore-v${{ steps.version.outputs.v }}-boot.log
-          Архив библиотек (офлайн): HaswellCore-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip
+          Архив библиотек (офлайн): HaswellCore-libraries.zip
 
           Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
           Смоук-тест (headless-запуск сервера до баннера «Done») прошёл для этого артефакта.
 
           ## Офлайн-запуск без скачивания библиотек
-          Скачайте `HaswellCore-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip` и распакуйте его
+          Скачайте `HaswellCore-libraries.zip` и распакуйте его
           рядом с jar сервера: внутри папка `libraries` со всеми библиотеками и их контрольными
           суммами (.md5). Сервер найдёт их на месте и не будет обращаться к репозиториям.
           Свой `server-icon.png` рядом с jar всегда имеет приоритет над встроенной иконкой по умолчанию.

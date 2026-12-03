@@ -630,7 +630,7 @@ public class GameData {
 
                 if (currId != newId)
                 {
-                    FMLLog.info("Fixed %s id mismatch %s: %d (init) -> %d (map).", remap.type == Type.BLOCK ? "block" : "item", newName, currId, newId);
+                    FMLLog.log(io.github.haswellcore.HaswellCoreConfigs.configs.haswell_logging_reduceSpam ? Level.FINE : Level.INFO, "Fixed %s id mismatch %s: %d (init) -> %d (map).", remap.type == Type.BLOCK ? "block" : "item", newName, currId, newId); // HaswellCore: UltramineCore-2.0 #161 - the remap spam follows haswell_logging_reduceSpam
                     remaps.put(newName, new Integer[] { currId, newId });
                 }
             }

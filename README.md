@@ -18,7 +18,7 @@ Advantages over Thermos:
 + Updated libraries for newer plugin support
 * Implemented TimingsV2
 * Java 8–21 supported (using an integrated version of [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify))
-+ Every release ships an offline **libraries archive** (`HaswellCore-1.7.10-libraries-vN.zip`): extract it next to the server jar and the core boots without touching any maven repository ([guide, RU](docs/offline-libraries.ru.md))
++ Every release ships an offline **libraries archive** (`HaswellCore-libraries.zip`): extract it next to the server jar and the core boots without touching any maven repository ([guide, RU](docs/offline-libraries.ru.md))
 + Built-in default `server-icon.png` icon; a file you place next to the jar always wins over it
 + Russian console output and config comments, opt-in via `-Dhaswellcore.language=ru` ([docs, RU](docs/localization.md))
 + Backported Bukkit APIs (With some APIs requiring the companion mod [NecroTempus](https://github.com/CrucibleMC/NecroTempus))
