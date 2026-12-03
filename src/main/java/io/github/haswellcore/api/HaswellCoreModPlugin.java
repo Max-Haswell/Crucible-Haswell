@@ -79,8 +79,14 @@ public class HaswellCoreModPlugin implements Plugin {
         this("HaswellModPlugin", "1.0");
     }
 
+    /**
+     * @param name plugin name - also the {@code /plugins} entry and the data folder name.
+     * @param version version string shown by {@code /version}/plugins. The description's
+     *     informational main-class field is set to the name: a mod plugin has no jar main
+     *     class, and nothing in the injected-plugin path reads it.
+     */
     public HaswellCoreModPlugin(String name, String version) {
-        this(new PluginDescriptionFile(name, version, getClass().getName()));
+        this(new PluginDescriptionFile(name, version, name));
     }
 
     /**
@@ -93,12 +99,29 @@ public class HaswellCoreModPlugin implements Plugin {
         }
         this.description = description;
         this.server = Bukkit.getServer();
-        this.dataFolder = new File(server.getPluginsFolder(), description.getName());
+        this.dataFolder = new File(pluginsFolder(), description.getName());
         this.configFile = new File(dataFolder, "config.yml");
         if (!dataFolder.exists()) {
             // Best effort; config saving retries implicitly through saveResource.
             dataFolder.mkdirs();
         }
+    }
+
+    /**
+     * The server's plugins folder, resolved the same way {@code CraftServer} resolves it
+     * (the {@code plugins} option), with a {@code plugins/} fallback for the rare case the
+     * option is not available yet.
+     */
+    private static File pluginsFolder() {
+        try {
+            Object value = net.minecraft.server.MinecraftServer.options.valueOf("plugins");
+            if (value instanceof File) {
+                return (File) value;
+            }
+        } catch (Throwable ignored) {
+            // Options not initialized yet (server still bootstrapping).
+        }
+        return new File("plugins");
     }
 
     @Override
