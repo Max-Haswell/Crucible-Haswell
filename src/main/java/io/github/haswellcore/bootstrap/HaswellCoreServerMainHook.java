@@ -136,7 +136,8 @@ public class HaswellCoreServerMainHook {
             try {
                 StringBuilder appenders = new StringBuilder();
                 for (org.apache.logging.log4j.core.Appender appender
-                        : org.apache.logging.log4j.LogManager.getContext(false).getConfiguration().getAppenders().values()) {
+                        : ((org.apache.logging.log4j.core.LoggerContext) org.apache.logging.log4j.LogManager.getContext(false))
+                                .getConfiguration().getAppenders().values()) {
                     if (appenders.length() > 0) {
                         appenders.append(", ");
                     }
