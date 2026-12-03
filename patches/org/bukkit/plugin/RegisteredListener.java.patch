@@ -1,0 +1,14 @@
+--- ../src-base/minecraft/org/bukkit/plugin/RegisteredListener.java
++++ ../src-work/minecraft/org/bukkit/plugin/RegisteredListener.java
+@@ -54,6 +54,11 @@
+      * @throws EventException If an event handler throws an exception.
+      */
+     public void callEvent(final Event event) throws EventException {
++        if (!plugin.isEnabled()) return; // HaswellCore (HC-04) - stale listener guard: never call
++        // the handlers of a disabled plugin. The normal Bukkit path already skips them in
++        // SimplePluginManager.fireEvent, but mods that keep their own listener list (EventHelper)
++        // call callEvent directly and would hit disabled-plugin handlers after /reload, leaking
++        // the old PluginClassLoader.
+         if (event instanceof Cancellable){
+             if (((Cancellable) event).isCancelled() && isIgnoringCancelled()){
+                 return;
