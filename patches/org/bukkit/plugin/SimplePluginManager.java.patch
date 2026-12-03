@@ -64,7 +64,7 @@
      }
  
      /**
-@@ -725,6 +734,24 @@
+@@ -725,6 +734,52 @@
       * @param use True if per event timing code should be used
       */
      public void useTimings(boolean use) {
@@ -76,12 +76,40 @@
 +    //HaswellCore start
 +
 +    //Add a way to inject a mod plugin into the loaded plugins list.
++    //HaswellCore (HC-06): reject a duplicate name instead of double-registering - a mod
++    //re-registering after a failed reload can no longer end up with two registry entries
++    //or a lost lookupNames mapping. Re-registering the same instance is a no-op.
 +    public synchronized Plugin injectModPlugin(Plugin plugin) {
 +        if (plugin != null && plugin.getDescription() != null) {
-+            plugins.add(plugin);
-+            lookupNames.put(plugin.getDescription().getName(), plugin);
++            String name = plugin.getDescription().getName();
++            Plugin existing = lookupNames.get(name);
++            if (existing != null && existing != plugin) {
++                throw new IllegalArgumentException("A different plugin named '" + name + "' is already registered");
++            }
++            if (existing != plugin) {
++                plugins.add(plugin);
++                lookupNames.put(name, plugin);
++            }
 +        }
 +        return plugin;
++    }
++
++    //HaswellCore (HC-06): the reverse of injectModPlugin - full Bukkit-style cleanup
++    //(loader disable -> PluginDisableEvent + onDisable, scheduler tasks, services,
++    //event listeners, plugin channels) and removal from the registry, so a removed mod
++    //plugin neither runs nor leaks. Plugins that were not injected are left untouched.
++    public synchronized void uninjectModPlugin(Plugin plugin) {
++        if (plugin == null || !plugins.contains(plugin)) {
++            return;
++        }
++        disablePlugin(plugin);
++        plugins.remove(plugin);
++        if (plugin.getDescription() != null) {
++            String name = plugin.getDescription().getName();
++            if (plugin.equals(lookupNames.get(name))) {
++                lookupNames.remove(name);
++            }
++        }
 +    }
 +
 +    public Set<PluginLoader> getLoaders() {

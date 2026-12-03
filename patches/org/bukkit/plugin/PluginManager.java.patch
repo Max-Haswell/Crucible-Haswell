@@ -1,6 +1,6 @@
 --- ../src-base/minecraft/org/bukkit/plugin/PluginManager.java
 +++ ../src-work/minecraft/org/bukkit/plugin/PluginManager.java
-@@ -291,4 +291,10 @@
+@@ -291,4 +291,12 @@
       * @return True if event timings are to be used
       */
      public boolean useTimings();
@@ -8,6 +8,8 @@
 +    //HaswellCore start
 +
 +    public Plugin injectModPlugin(Plugin plugin); //Add a way to inject a mod plugin into the loaded plugins list.
++
++    public void uninjectModPlugin(Plugin plugin); //HaswellCore (HC-06) - the reverse of injectModPlugin: full cleanup + registry removal.
 +
 +    //HaswellCore end
  }

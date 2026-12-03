@@ -38,14 +38,60 @@ public final class HaswellCoreAPI {
     // TODO: Actually put the forge bukkit api to work later on
 
     /**
-     * WIP, injects a mod defined plugin into the plugin manager.
-     * @param plugin mod plugin.
+     * Injects and enables a mod-defined plugin (HC-06).
+     *
+     * <p>Idempotent: registering the same instance twice is a no-op, so a mod that re-runs
+     * its registration (config reload, mod re-init) will not end up with two entries.
+     * Registering a <i>different</i> plugin under an already taken name throws
+     * {@link IllegalArgumentException} naming the conflict instead of silently
+     * double-registering. Prefer extending {@link HaswellCoreModPlugin}, which provides a
+     * working lifecycle, {@code registerEvents}, config, logger and {@code /plugins}
+     * visibility out of the box; use {@link #uninjectModPlugin(Plugin)} to remove one.</p>
+     *
+     * @param plugin mod plugin to register and enable.
+     * @throws IllegalArgumentException if {@code plugin} is null, carries no description, or
+     *     its name is already taken by a different plugin.
      */
     @Beta
     public static void registerModPlugin(Plugin plugin) {
+        if (plugin == null) {
+            throw new IllegalArgumentException("plugin must not be null");
+        }
+        if (plugin.getDescription() == null) {
+            throw new IllegalArgumentException(
+                    "Mod plugin has no PluginDescriptionFile - extend io.github.haswellcore.api.HaswellCoreModPlugin");
+        }
         PluginManager pm = Bukkit.getServer().getPluginManager();
+        String name = plugin.getDescription().getName();
+        for (Plugin existing : pm.getPlugins()) {
+            if (existing == plugin) {
+                return; // idempotent: this exact instance is already registered
+            }
+            if (existing.getDescription() != null && name.equalsIgnoreCase(existing.getDescription().getName())) {
+                throw new IllegalArgumentException(
+                        "A plugin named '" + existing.getDescription().getName() + "' is already registered");
+            }
+        }
+        plugin.onLoad(); // HC-06: full Bukkit-style lifecycle - the load hook runs before enable
         pm.injectModPlugin(plugin);
         pm.enablePlugin(plugin);
+    }
+
+    /**
+     * Removes a mod plugin injected via {@link #registerModPlugin} (HC-06): runs the full
+     * Bukkit-style cleanup - {@code PluginDisableEvent} + {@code onDisable}, scheduler task
+     * cancellation, service unregistration, event-listener unregistration and plugin-channel
+     * unregistration - then drops it from the plugin registry, so nothing leaks across a
+     * mod's config reload. Plugins that were not injected this way are left untouched.
+     *
+     * @param plugin the mod plugin to remove; {@code null} is ignored.
+     */
+    @Beta
+    public static void uninjectModPlugin(Plugin plugin) {
+        if (plugin == null) {
+            return;
+        }
+        Bukkit.getServer().getPluginManager().uninjectModPlugin(plugin);
     }
 
     // ---- HaswellCore (HC-05): stable Forge -> Bukkit bridges ----
