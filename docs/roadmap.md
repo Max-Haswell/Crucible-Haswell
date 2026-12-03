@@ -273,7 +273,7 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
 - Следующий срез списка B: #086/#095/#178/#171/#187/#196/#197 - авторить заново по своим
   baseline-ам; этапы 2-4 change request (HC-04…HC-10) - следующими пушами.
 
-### B.7.5. Партия 6 (v31-v32): change request EventHelper (этап 2) + формат тела релиза v32
+### B.7.5. Партия 6 (v31-v33): change request EventHelper (этап 2) + формат тела релиза v32/v33
 - **HC-04** `RegisteredListener.callEvent`: первым делом `if (!plugin.isEnabled()) return;` -
   новый патч `patches/org/bukkit/plugin/RegisteredListener.java.patch`. Normalный путь Bukkit
   (`fireEvent`) уже пропускал отключённые плагины, но guard закрывает прямой вызов `callEvent`
@@ -304,9 +304,19 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
   и русские конфиги» (дословно из тела до v30; абзац про авто-сборку/смоук-тесты не возвращён -
   он был удалён по просьбе владельца ранее, возвращается одной строкой по запросу); добавлен
   раздел «Внесённые изменения» - помастатно по коммитам с кликабельными короткими хешами
-  (лимит 60 + compare-ссылка на остаток). Тело релиза v31 поправлено постфактум под новый формат.
-- Осталось по change request: HC-08 (synthetic-события), HC-09 (`eventClass` в
-  RegisteredListener), HC-10 (прямые хуки WG 6.1 / GriefPreventionPlus).
+  (лимит 60 + compare-ссылка на остаток). Тело релиза v31 поправлено постфактум под новый формат;
+  в v33 по просьбе владельца возвращена строка «Автоматическая сборка ядра HaswellCore.» в начало
+  тела (тела v31/v32 поправлены постфактум).
+- **HC-08** (v33) synthetic-события: в `org.bukkit.event.Event` (новый патч) поле
+  `synthetic` + `isSynthetic()`/`setSynthetic()` (по умолчанию false - старое поведение не
+  меняется); `HaswellCoreAPI.callSyntheticEvent(Event)` помечает событие и диспатчит его
+  обычным `callEvent`; `TimedEventExecutor.execute` исключает зонды из Timings плагина:
+  по умолчанию synthetic-события не измеряются вовсе, при
+  `haswell.events.timeSynthetic=true` получают отдельную секцию
+  `Event (synthetic): ...`. Проверки модов «можно ли это?» больше не засоряют Timings-
+  отчёты WorldGuard/GPP (десятки тысяч зондов в секунду).
+- Осталось по change request: HC-09 (`eventClass` в RegisteredListener),
+  HC-10 (прямые хуки WG 6.1 / GriefPreventionPlus).
 
 ## Блок C. Рантайм и производительность
 
