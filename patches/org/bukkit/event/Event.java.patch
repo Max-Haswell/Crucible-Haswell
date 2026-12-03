@@ -1,0 +1,44 @@
+--- ../src-base/minecraft/org/bukkit/event/Event.java
++++ ../src-work/minecraft/org/bukkit/event/Event.java
+@@ -11,6 +11,7 @@
+ public abstract class Event {
+     private String name;
+     private final boolean async;
++    private boolean synthetic; // HaswellCore (HC-08) - synthetic probe marker; default false, see isSynthetic()
+ 
+     /**
+      * The default constructor is defined for cleaner code. This constructor
+@@ -73,6 +74,33 @@
+         return async;
+     }
+ 
++    // HaswellCore start (HC-08)
++
++    /**
++     * HaswellCore (HC-08): whether this event is a synthetic probe - fired by a mod
++     * layer only to ask "would this be allowed?" (fake {@code BlockBreakEvent} checks,
++     * anti-vac probes) rather than because a real action happened. Listeners can tell
++     * probes from real actions, and the Timings layer keeps probe spam out of plugin
++     * profiles.
++     *
++     * @return true if this event is marked synthetic, false by default
++     */
++    public boolean isSynthetic() {
++        return synthetic;
++    }
++
++    /**
++     * HaswellCore (HC-08): marks (or unmarks) this event as synthetic. Default is
++     * false - existing behaviour is unchanged.
++     *
++     * @param synthetic true to mark this event as a synthetic probe
++     */
++    public void setSynthetic(boolean synthetic) {
++        this.synthetic = synthetic;
++    }
++
++    // HaswellCore end (HC-08)
++
+     public enum Result {
+ 
+         /**

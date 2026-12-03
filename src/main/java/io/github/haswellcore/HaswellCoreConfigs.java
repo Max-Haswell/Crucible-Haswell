@@ -60,6 +60,9 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("Log a throttled warning (once per event class per 10s) when a mod fires a synchronous Bukkit event from a non-primary thread. Helps find mods that break protection plugins (CME, wrong allow/deny). Diagnostics only - behaviour is unchanged.")
     public boolean haswell_events_warnAsyncCalls = true;
 
+    @Comment("Time synthetic (probe) events - events a mod marked via HaswellCoreAPI.callSyntheticEvent - in a separate Timings section 'Event (synthetic): ...' instead of the owning plugin's section. Default false: synthetic events are not timed at all, so probe spam (tens of thousands per second on modded servers) cannot drown out the Timings profiles of protection plugins.")
+    public boolean haswell_events_timeSynthetic = false;
+
     @Comment("Instead of DIM##, use the world name prescribed by the mod! Be careful with this one, could create incompatibilities with existing setups!")
     public boolean cauldron_settings_useWorldRealNames = false;
 

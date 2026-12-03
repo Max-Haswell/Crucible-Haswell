@@ -5,6 +5,7 @@ import io.github.haswellcore.nbt.HaswellCore_JsonToNBT;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import org.bukkit.Bukkit;
+import org.bukkit.event.Event;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 
@@ -92,6 +93,29 @@ public final class HaswellCoreAPI {
             return;
         }
         Bukkit.getServer().getPluginManager().uninjectModPlugin(plugin);
+    }
+
+    /**
+     * Fires a synthetic event (HC-08) - a mod probe fired only to ask "would this be
+     * allowed?" (e.g. a fake {@code BlockBreakEvent} against protection plugins) rather
+     * than because a real action happened. The event is marked {@link Event#isSynthetic()}
+     * before dispatch, so listeners (anti-vac, loggers) can tell probes from real actions,
+     * and the Timings layer keeps probe spam out of plugin profiles: by default synthetic
+     * events are not timed at all, with {@code haswell.events.timeSynthetic=true} they get
+     * their own {@code Event (synthetic): ...} section instead.
+     *
+     * <p>Dispatch goes through the normal {@code PluginManager#callEvent}: cancellation,
+     * priorities and exception handling behave exactly like any other event.</p>
+     *
+     * @param event the event to mark and fire; must not be null.
+     */
+    @Beta
+    public static void callSyntheticEvent(Event event) {
+        if (event == null) {
+            throw new IllegalArgumentException("event must not be null");
+        }
+        event.setSynthetic(true);
+        Bukkit.getPluginManager().callEvent(event);
     }
 
     // ---- HaswellCore (HC-05): stable Forge -> Bukkit bridges ----

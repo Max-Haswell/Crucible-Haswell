@@ -23,6 +23,7 @@
  */
 package co.aikar.timings;
 
+import io.github.haswellcore.HaswellCoreConfigs;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventException;
@@ -38,6 +39,10 @@ public class TimedEventExecutor implements EventExecutor {
 
     private final EventExecutor executor;
     private final Timing timings;
+    // HaswellCore (HC-08): identity of the optional separate synthetic-probe section.
+    private final String pluginName;
+    private final String syntheticSection;
+    private volatile Timing syntheticTimings;
 
     /**
      * Wraps an event executor and associates a timing handler to it.
@@ -68,15 +73,35 @@ public class TimedEventExecutor implements EventExecutor {
         boolean verbose = "BlockPhysicsEvent".equals(eventName);
         this.timings = Timings.ofSafe(plugin.getName(), (verbose ? "## " : "") +
             "Event: " + id + " (" + eventName + ")", null);
+        // HaswellCore (HC-08): separate section name for synthetic probes (see execute).
+        this.pluginName = plugin.getName();
+        this.syntheticSection = "Event (synthetic): " + id + " (" + eventName + ")";
     }
 
     @Override
     public void execute(@NotNull Listener listener, @NotNull Event event) throws EventException {
+        // HaswellCore (HC-08): synthetic events are mod probes ("could this happen?"),
+        // not real actions. By default they are not timed at all, so probe spam cannot
+        // drown out the owning plugin's Timings profile; with
+        // haswell.events.timeSynthetic=true they get their own section instead.
+        final boolean synthetic = event.isSynthetic();
+        if (synthetic && !HaswellCoreConfigs.configs.haswell_events_timeSynthetic) {
+            executor.execute(listener, event);
+            return;
+        }
         if (event.isAsynchronous() || !Timings.timingsEnabled || !Bukkit.isPrimaryThread()) {
             executor.execute(listener, event);
             return;
         }
-        try (Timing ignored = timings.startTiming()){
+        Timing timing = timings;
+        if (synthetic) {
+            timing = syntheticTimings;
+            if (timing == null) {
+                timing = Timings.ofSafe(pluginName, syntheticSection, null);
+                syntheticTimings = timing;
+            }
+        }
+        try (Timing ignored = timing.startTiming()){
             executor.execute(listener, event);
         }
     }
