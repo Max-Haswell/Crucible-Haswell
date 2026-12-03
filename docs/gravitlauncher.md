@@ -96,6 +96,27 @@ With `haswellcore.libraryIntegrity=warn`, HaswellCore still downloads libraries 
 *modified* ones with a warning, so launcher patches survive restarts. The default (`strict`) keeps the
 old behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
 
+## Where authlib.jar comes from, and why authlib alone is not enough to join
+
+* **Source.** ServerWrapper's release artifacts do not ship a separate authlib jar (only
+  `ServerWrapper.jar`, `LaunchServer.jar` and the module archives). The replacement lives in the
+  GravitLauncher installation of the same version as the ServerWrapper — in the launcher's
+  `libraries` folder (`authlib-<version>.jar`). Versions must match: authlib 1.5.21 belongs to
+  launcher 5.3.5; for ServerWrapper 5.4.5 take the authlib from a 5.4.5 installation, otherwise
+  the auth requests disagree on protocol. `installAuthlib` also accepts a URL instead of a path.
+* **Glue.** Classpath order (option A) or the patch (option B) alone do not fix joining: the
+  server-side authlib code calls the Gravit request pipeline (`pro.gravit.launcher.request.*`)
+  and the websocket service to the LaunchServer, and that lives inside ServerWrapper and is
+  initialized in its context. The community mini-mod **LoaderFix** (a coremod of a dozen lines)
+  does exactly two things: excludes `pro.gravit.*` and `org.apache.logging.log4j.*` to the parent
+  classloader, and proxies the `StdWebSocketService` service onto ServerWrapper's live connection.
+  With it HaswellCore v43 gets the player's UUID from the LaunchServer and login completes
+  (`UUID of player ... is ...`); without it the connection drops at the session check
+  (`Failed to verify username!`).
+* **Status.** With LoaderFix, login on HaswellCore reaches player spawn; the remaining
+  client-side packet decode error (`Packet was larger than I expected`) is unrelated to auth and
+  is being isolated from the GTNH mod stack separately.
+
 ## What the core does for ServerWrapper compatibility
 
 * **Manifest selection** — HaswellCore reads its version/metadata from whichever `META-INF/MANIFEST.MF`

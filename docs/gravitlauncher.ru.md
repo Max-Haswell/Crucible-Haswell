@@ -101,6 +101,29 @@ haswellcore.libraryIntegrity=warn
 По умолчанию (`strict`) старое поведение: любое расхождение контрольной суммы считается
 повреждением, и файл скачивается заново.
 
+## Откуда брать authlib.jar и почему одного authlib мало для входа
+
+* **Источник.** В релизных артефактах ServerWrapper отдельного authlib-джарника нет
+  (только `ServerWrapper.jar`, `LaunchServer.jar` и архивы с модулями). Замена лежит в
+  установке GravitLauncher той же версии, что и ServerWrapper, — в папке libraries
+  лаунчера (`authlib-<версия>.jar`). Версии должны совпадать: authlib 1.5.21 — это
+  лаунчер 5.3.5; для ServerWrapper 5.4.5 берите authlib из установки 5.4.5, иначе
+  запросы авторизации разойдутся протоколом. `installAuthlib` принимает вместо
+  локального пути и URL.
+* **Склейка.** Порядок classpath (вариант A) или патч (вариант B) сами по себе вход не
+  чинят: серверный код authlib дергает пайплайн запросов Гравит
+  (`pro.gravit.launcher.request.*`) и websocket-сервис к LaunchServer, а он живёт
+  внутри ServerWrapper и инициализируется в его контексте. Мини-мод **LoaderFix**
+  (кор-мод из десятка строк) делает ровно два дела: исключает `pro.gravit.*` и
+  `org.apache.logging.log4j.*` в родительский загрузчик классов и проксирует сервис
+  `StdWebSocketService` на живое соединение ServerWrapper. С ним HaswellCore v43
+  получает UUID игрока от LaunchServer и логин доходит до конца
+  (`UUID of player ... is ...`); без него соединение рвётся на проверке сессии
+  (`Failed to verify username!`).
+* **Статус.** С LoaderFix логин на HaswellCore доходит до спавна игрока; оставшаяся
+  ошибка декодирования пакета на клиенте (`Packet was larger than I expected`) к
+  авторизации не относится и изолируется отдельно от GTNH-стека модов.
+
 ## Что ядро делает ради совместимости с ServerWrapper
 
 * **Выбор манифеста** — HaswellCore читает свою версию/метаданные из того `META-INF/MANIFEST.MF`

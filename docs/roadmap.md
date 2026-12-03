@@ -404,6 +404,26 @@ WorldGuard, 5.2с), но лог вскрыл четыре места - по ит
   `Plugin LWC not found!` / `Hooked 1 protection plugin(s)` - строки мода EventHelper
   (LWC просто не установлен), предупреждение WorldEdit - адаптер плагина.
 
+### B.7.9. Авторизация Gravit на HaswellCore: до спавна (v43 + LoaderFix)
+Продолжение теста из B.7.8 с авторизацией GravitLauncher:
+- **Дыра в доках закрыта** (gravitlauncher.ru.md/.md): в релизных артефактах ServerWrapper
+  отдельного authlib-джарника нет - замена берётся из установки GravitLauncher той же
+  версии (libraries лаунчера); authlib 1.5.21 = лаунчер 5.3.5, для ServerWrapper 5.4.5
+  нужен authlib из 5.4.5. Добавлен раздел «почему одного authlib мало»: серверный
+  authlib дергает пайплайн `pro.gravit.launcher.request.*` и websocket-сервис, живущие
+  внутри ServerWrapper; community-мод LoaderFix (exclusion `pro.gravit.*`/log4j в
+  родительский загрузчик + прокси `StdWebSocketService`) обеспечивает эту склейку.
+- **Результат v43 + LoaderFix**: LaunchServer вернул UUID игрока, FML-хендшейк и
+  спавн прошли - авторизация на нашем ядре WORKS (утверждение «так не связать»
+  опровергнуто практикой). Осталась клиентская ошибка декодирования пакета
+  (`Packet was larger than I expected, found 160 bytes extra whilst reading packet 53`)
+  - к авторизации отношения не имеет; подозреваемые в серверном логе: дублирующий
+  MixinTweaker (`+unimixins-all-...jar` + GTNHLib) и `[ERROR] MixinBootstrap.doInit()
+  called during a tweak constructor!`, ошибка gtnhlib «Unable to find team for player».
+  Изоляция - бинарным поиском по mods/.
+- **Hodgepodge** - клиентский мод; в mods/ сервера роняет запуск (наблюдение владельца) -
+  держать только на клиенте.
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread
