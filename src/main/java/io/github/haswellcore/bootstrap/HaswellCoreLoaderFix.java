@@ -13,6 +13,7 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -193,12 +194,43 @@ public final class HaswellCoreLoaderFix {
         }
     }
 
-    /** Prints a throwable and up to twelve causes, the way the original LoaderFix did. */
+    /**
+     * Maximum length of an echoed exception message. A malformed value can carry a
+     * megabyte-sized message (e.g. a number parser choking on an ANSI-coloured dump),
+     * and one console line must never become that big - the downstream ANSI parser
+     * (jansi, wrapped by ServerWrapper) fails on it.
+     */
+    private static final int MAX_ECHO = 500;
+
+    /**
+     * One-line form of a Throwable with the message clipped to {@link #MAX_ECHO} characters.
+     * Exception messages are not bounded in size, and an unclipped one would flood the
+     * console and break the ANSI parser downstream.
+     */
+    private static String clip(Throwable thrown) {
+        String message = String.valueOf(thrown.getMessage());
+        if (message.length() > MAX_ECHO) {
+            message = message.substring(0, MAX_ECHO) + "... (" + message.length() + " chars)";
+        }
+        return thrown.getClass().getName() + ": " + message;
+    }
+
+    /**
+     * Prints a throwable and up to twelve causes, the way the original LoaderFix did -
+     * but with clipped messages and bounded stack traces, so one broken value cannot
+     * flood the console with megabyte-sized lines.
+     */
     private static void dump(Throwable thrown) {
         for (int i = 0; thrown != null && i < 12; i++) {
-            System.out.println("[HaswellCore] LoaderFix: cause[" + i + "]: " + thrown.getClass().getName()
-                + ": " + thrown.getMessage());
-            thrown.printStackTrace(System.out);
+            System.out.println("[HaswellCore] LoaderFix: cause[" + i + "]: " + clip(thrown));
+            StackTraceElement[] trace = thrown.getStackTrace();
+            int shown = Math.min(trace.length, 30);
+            for (int j = 0; j < shown; j++) {
+                System.out.println("\tat " + trace[j]);
+            }
+            if (trace.length > shown) {
+                System.out.println("\t... " + (trace.length - shown) + " more");
+            }
             thrown = thrown.getCause();
         }
     }
@@ -337,12 +369,32 @@ public final class HaswellCoreLoaderFix {
         }
 
         /**
+         * Depth bound for {@link #conv}: legitimate request/response graphs are shallow, and
+         * this keeps a pathological graph from ending in a StackOverflowError whose dump is
+         * tens of kilobytes of repeated frames.
+         */
+        private static final int MAX_CONV_DEPTH = 256;
+
+        /** Entry point: fresh identity map and depth counter per top-level conversion. */
+        private static Object conv(Object value, ClassLoader from, ClassLoader to) {
+            return conv(value, from, to, new IdentityHashMap<Object, Object>(), 0);
+        }
+
+        /**
          * Rebuilds {@code value} in the {@code to} classloader: null, UUIDs and com.sun types
          * pass through; arrays, enums, maps and lists are rebuilt element-wise; anything else is
          * copied field by field (instances made through {@link #alloc}). Mirrors LoaderFixCore
          * $Bridge.conv.
+         *
+         * <p>Unlike the original mini-mod, this version is cycle-safe: response object graphs
+         * can reference themselves (a wrapper service holds the request, the request holds the
+         * service), so every copied container is registered in the identity-based {@code seen}
+         * map before its elements are converted, and re-encountered instances resolve to the
+         * already-built copy instead of recursing forever. Depth is capped by
+         * {@link #MAX_CONV_DEPTH} as a second safety net.</p>
          */
-        private static Object conv(Object value, ClassLoader from, ClassLoader to) {
+        private static Object conv(Object value, ClassLoader from, ClassLoader to,
+                                   Map<Object, Object> seen, int depth) {
             if (value == null) {
                 return null;
             }
@@ -354,6 +406,11 @@ public final class HaswellCoreLoaderFix {
             if (name.startsWith("com.sun.")) {
                 return value;
             }
+            if (depth >= MAX_CONV_DEPTH) {
+                System.out.println("[HaswellCore] LoaderFix:   conv depth limit at " + name
+                    + ", truncating");
+                return null;
+            }
             try {
                 if (type.isArray()) {
                     Class<?> component = type.getComponentType();
@@ -361,10 +418,15 @@ public final class HaswellCoreLoaderFix {
                         return value;
                     }
                     Object[] source = (Object[]) value;
+                    Object known = seen.get(value);
+                    if (known != null) {
+                        return known;
+                    }
                     Object[] target = (Object[]) java.lang.reflect.Array.newInstance(
                         to.loadClass(component.getName()), source.length);
+                    seen.put(value, target);
                     for (int i = 0; i < source.length; i++) {
-                        target[i] = conv(source[i], from, to);
+                        target[i] = conv(source[i], from, to, seen, depth + 1);
                     }
                     return target;
                 }
@@ -372,21 +434,37 @@ public final class HaswellCoreLoaderFix {
                     return enumValueOf(to.loadClass(name), value);
                 }
                 if (value instanceof Map) {
+                    Object known = seen.get(value);
+                    if (known != null) {
+                        return known;
+                    }
                     Map<Object, Object> out = new HashMap<Object, Object>();
+                    seen.put(value, out);
                     for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
-                        out.put(conv(entry.getKey(), from, to), conv(entry.getValue(), from, to));
+                        out.put(conv(entry.getKey(), from, to, seen, depth + 1),
+                            conv(entry.getValue(), from, to, seen, depth + 1));
                     }
                     return out;
                 }
                 if (value instanceof List) {
+                    Object known = seen.get(value);
+                    if (known != null) {
+                        return known;
+                    }
                     List<Object> out = new ArrayList<Object>();
+                    seen.put(value, out);
                     for (Object element : (List<?>) value) {
-                        out.add(conv(element, from, to));
+                        out.add(conv(element, from, to, seen, depth + 1));
                     }
                     return out;
                 }
+                Object known = seen.get(value);
+                if (known != null) {
+                    return known;
+                }
                 Class<?> targetClass = to.loadClass(name);
                 Object result = alloc(targetClass);
+                seen.put(value, result);
                 Class<?> sourceClass = type;
                 Class<?> targetSoFar = targetClass;
                 while (sourceClass != null && sourceClass != Object.class && targetSoFar != null) {
@@ -403,10 +481,10 @@ public final class HaswellCoreLoaderFix {
                         }
                         targetField.setAccessible(true);
                         try {
-                            targetField.set(result, conv(field.get(value), from, to));
+                            targetField.set(result, conv(field.get(value), from, to, seen, depth + 1));
                         } catch (Throwable fieldFailed) {
                             System.out.println("[HaswellCore] LoaderFix:   skip field " + name + "#"
-                                + field.getName() + ": " + fieldFailed);
+                                + field.getName() + ": " + clip(fieldFailed));
                         }
                     }
                     sourceClass = sourceClass.getSuperclass();
@@ -414,7 +492,8 @@ public final class HaswellCoreLoaderFix {
                 }
                 return result;
             } catch (Throwable conversionFailed) {
-                System.out.println("[HaswellCore] LoaderFix:   conv fail " + name + ": " + conversionFailed);
+                System.out.println("[HaswellCore] LoaderFix:   conv fail " + name + ": "
+                    + clip(conversionFailed));
                 return null;
             }
         }
