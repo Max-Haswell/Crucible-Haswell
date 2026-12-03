@@ -121,7 +121,7 @@
 -
 -        if (p_150810_2_ >> 4 < this.storageArrays.length)
 +        int p_2 = p_150810_2_ >> 4;
-+        if (p_2 < this.storageArrays.length)
++        if (p_2 >= 0 && p_2 < this.storageArrays.length) // HaswellCore (UltramineCore #086): negative Y indexed storageArrays[-1]
          {
 -            ExtendedBlockStorage extendedblockstorage = this.storageArrays[p_150810_2_ >> 4];
 +            ExtendedBlockStorage extendedblockstorage = this.storageArrays[p_2];
@@ -147,6 +147,36 @@
              }
          }
  
+@@ -538,19 +588,28 @@
+ 
+     public int getBlockMetadata(int p_76628_1_, int p_76628_2_, int p_76628_3_)
+     {
+-        if (p_76628_2_ >> 4 >= this.storageArrays.length)
++        // HaswellCore (UltramineCore #086) - negative Y used to index storageArrays[-1] (AIOOBE)
++        if (p_76628_2_ < 0 || p_76628_2_ >> 4 >= this.storageArrays.length)
+         {
+             return 0;
+         }
+         else
+         {
+             ExtendedBlockStorage extendedblockstorage = this.storageArrays[p_76628_2_ >> 4];
+             return extendedblockstorage != null ? extendedblockstorage.getExtBlockMetadata(p_76628_1_, p_76628_2_ & 15, p_76628_3_) : 0;
+         }
+     }
+ 
+     public boolean func_150807_a(int p_150807_1_, int p_150807_2_, int p_150807_3_, Block p_150807_4_, int p_150807_5_)
+     {
++        // HaswellCore (UltramineCore #086) start - unguarded storageArrays[y >> 4]: negative Y
++        // crashed with AIOOBE, Y >= 256 the same; out-of-world writes are rejected like World.setBlock.
++        if (p_150807_2_ < 0 || p_150807_2_ >> 4 >= this.storageArrays.length)
++        {
++            return false;
++        }
++        // HaswellCore (UltramineCore #086) end
++
+         int i1 = p_150807_3_ << 4 | p_150807_1_;
+ 
+         if (p_150807_2_ >= this.precipitationHeightMap[i1] - 1)
 @@ -589,9 +639,10 @@
  
              if (!this.worldObj.isRemote)
@@ -159,6 +189,21 @@
              extendedblockstorage.func_150818_a(p_150807_1_, p_150807_2_ & 15, p_150807_3_, p_150807_4_);
              extendedblockstorage.setExtBlockMetadata(p_150807_1_, p_150807_2_ & 15, p_150807_3_, p_150807_5_); // This line duplicates the one below, so breakBlock fires with valid worldstate
  
+@@ -674,6 +725,14 @@
+ 
+     public boolean setBlockMetadata(int p_76589_1_, int p_76589_2_, int p_76589_3_, int p_76589_4_)
+     {
++        // HaswellCore (UltramineCore #086) start - unguarded storageArrays[y >> 4]: negative Y
++        // (and Y >= 256) crashed with AIOOBE; out-of-world metadata writes are rejected.
++        if (p_76589_2_ < 0 || p_76589_2_ >> 4 >= this.storageArrays.length)
++        {
++            return false;
++        }
++        // HaswellCore (UltramineCore #086) end
++
+         ExtendedBlockStorage extendedblockstorage = this.storageArrays[p_76589_2_ >> 4];
+ 
+         if (extendedblockstorage == null)
 @@ -777,8 +828,20 @@
  
          if (i != this.xPosition || j != this.zPosition)
