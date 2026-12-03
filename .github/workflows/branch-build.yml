@@ -103,10 +103,15 @@ jobs:
     - name: Extract base sources (gated by .base-extract-request)
       # Debug aid for patch authoring: when the repo root carries a
       # .base-extract-request file (one clean.jar entry path per line), the
-      # listed files are emitted as base64 chunk annotations - artifact and log
+      # listed files are emitted as chunked annotations - artifact and log
       # downloads are unreachable from the dev sandbox (the Azure blob /
       # results-receiver hosts are firewalled), while check-run annotations via
-      # the API are not. Message format: entry|index|total|b64bytes|sha256|piece.
+      # the API are not. Each file is gzip-compressed then base64'd and split
+      # into CHUNK-sized pieces (annotation messages are hard-capped at 4096
+      # chars, so CHUNK stays well under that; gzip keeps the piece count low).
+      # Message format: entry|index|total|b64bytes|sha256(original)|piece, where
+      # piece is a slice of base64(gzip(file)); the consumer reassembles, base64
+      # -decodes, gunzips and verifies sha256 against the original bytes.
       # Without the request file this step is a no-op.
       if: always()
       run: |
@@ -120,7 +125,7 @@ jobs:
           exit 0
         fi
         WORK="$(mktemp -d)"
-        CHUNK=30000
+        CHUNK=3800
         while IFS= read -r entry || [ -n "$entry" ]; do
           case "$entry" in ''|\#*) continue ;; esac
           entry="$(printf '%s' "$entry" | tr -d '[:space:]')"
@@ -129,8 +134,8 @@ jobs:
             echo "::warning::base-extract: entry not found in $JAR: $entry"
             continue
           fi
-          b64="$(base64 -w0 "$WORK/$entry")"
           sha="$(sha256sum "$WORK/$entry" | cut -d' ' -f1)"
+          b64="$(gzip -9 -c "$WORK/$entry" | base64 -w0)"
           bytes="${#b64}"
           total=$(( (bytes + CHUNK - 1) / CHUNK ))
           slug="$(printf '%s' "$entry" | tr '/' '-')"

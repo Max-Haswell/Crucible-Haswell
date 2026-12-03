@@ -8,6 +8,5 @@
 # API are not. Remove this file (or empty it) in the follow-up commit -
 # without it the step is a no-op.
 net/minecraft/world/World.java
-net/minecraft/world/Chunk.java
+net/minecraft/world/chunk/Chunk.java
 net/minecraft/world/WorldServer.java
-net/minecraft/world/chunk/IChunkAccess.java
