@@ -324,8 +324,29 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
   JavaPluginLoader.createRegisteredListeners, ModPluginLoader) передают класс события.
   При неизвестном классе `accepts` возвращает true (фильтровать наружу нельзя -
   авторитетную проверку по-прежнему делает executor).
-- Осталось по change request: HC-10 (прямые хуки WG 6.1 / GriefPreventionPlus -
-  крупная задача, отдельным этапом, по умолчанию выключена).
+- Осталось по change request: HC-10 - реализован в B.7.6 (v35).
+
+### B.7.6. Партия 7 (v35): change request EventHelper (этап 3) - HC-10, финал
+- **HC-10** (v35) единый API проверок привата: новый класс
+  `io.github.haswellcore.api.HaswellCoreProtection` - `canBreak` / `canPlace` /
+  `canInteract` / `canDamage` (сигнатуры из change request, публичный контракт,
+  не меняются). **Область: только WorldGuard 6.1** (решение владельца 2026-12-03:
+  GriefPreventionPlus не устанавливается, вне задачи). Мост - только рефлексия,
+  без compile-зависимости ядра от WG: ядро строит внутренние delegate-события WG
+  (`com.sk89q.worldguard.bukkit.event.block.{BreakBlock,PlaceBlock,UseBlock}Event`,
+  `event.entity.DamageEntityEvent`) с `Cause.create(player)` и **доставляет их
+  напрямую слушателям WG** (RegisteredListener.getListener() из
+  `HandlerList#getHandlers()`), минуя `callEvent` - публичные Bukkit-события модам
+  не диспатчатся, зонд не виден анти-вачам/логгерам; вердикт читается как
+  `isCancelled()` (DENY). Deny-сообщения WG сам гасит для silent-проверок.
+  Fail-open: WG не загружен / API не совпал / исключение в рантайме - проверка
+  возвращает «разрешено» + одно предупреждение в лог. API по умолчанию выключен:
+  `haswell.protection.enabled=false`; кэш на один тик (~50 мс, TTL ограничивает
+  устаревание по построению - отдельная инвалидация при изменении регионов не
+  нужна): `haswell.protection.cache=false`. Потоковый контракт: только primary
+  thread (WG не синхронизирован; HC-07 диагностика не триггерится - это не
+  Bukkit-событие).
+- Change request EventHelper (HC-01…HC-10) - **закрыт полностью**.
 
 ## Блок C. Рантайм и производительность
 
