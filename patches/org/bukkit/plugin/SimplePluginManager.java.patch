@@ -37,7 +37,15 @@
          while (!plugins.isEmpty()) {
              boolean missingDependency = true;
              Iterator<String> pluginIterator = plugins.keySet().iterator();
-@@ -555,7 +562,8 @@
+@@ -489,6 +496,7 @@
+     }
+ 
+     private void fireEvent(Event event) {
++        io.github.haswellcore.util.HaswellCoreEventDiagnostics.checkSyncCallFromWorkerThread(event); // HaswellCore (HC-07) - throttled warning when a sync event is fired off the primary thread
+         HandlerList handlers = event.getHandlers();
+         RegisteredListener[] listeners = handlers.getRegisteredListeners();
+ 
+@@ -555,7 +563,8 @@
              throw new IllegalPluginAccessException("Plugin attempted to register " + event + " while not enabled");
          }
  
@@ -47,7 +55,7 @@
              getEventListeners(event).register(new TimedRegisteredListener(listener, executor, priority, plugin, ignoreCancelled));
          } else {
              getEventListeners(event).register(new RegisteredListener(listener, executor, priority, plugin, ignoreCancelled));
-@@ -716,7 +724,7 @@
+@@ -716,7 +725,7 @@
      }
  
      public boolean useTimings() {
@@ -56,13 +64,14 @@
      }
  
      /**
-@@ -725,6 +733,23 @@
+@@ -725,6 +734,24 @@
       * @param use True if per event timing code should be used
       */
      public void useTimings(boolean use) {
 -        useTimings = use;
+-    }
 +        co.aikar.timings.Timings.setTimingsEnabled(use); // Paper
-     }
++    }
 +
 +    //HaswellCore start
 +
@@ -81,3 +90,4 @@
 +
 +    //HaswellCore end
  }
++

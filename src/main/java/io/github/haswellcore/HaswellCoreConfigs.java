@@ -57,6 +57,9 @@ public class HaswellCoreConfigs extends YamlConfig {
             "0 or less turns them off, and the tab list keeps the 1000ms a player joined with."})
     public int haswell_tabListPingInterval = 30;
 
+    @Comment("Log a throttled warning (once per event class per 10s) when a mod fires a synchronous Bukkit event from a non-primary thread. Helps find mods that break protection plugins (CME, wrong allow/deny). Diagnostics only - behaviour is unchanged.")
+    public boolean haswell_events_warnAsyncCalls = true;
+
     @Comment("Instead of DIM##, use the world name prescribed by the mod! Be careful with this one, could create incompatibilities with existing setups!")
     public boolean cauldron_settings_useWorldRealNames = false;
 
