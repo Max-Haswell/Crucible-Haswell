@@ -342,11 +342,13 @@ jobs:
         target_commitish: ${{ github.sha }}
         name: HaswellCore v${{ steps.version.outputs.v }}
         prerelease: false
-        # Body layout (owner request, v32): no technical header - GitHub itself shows the
-        # tag, the target commit and the assets on the release page. Three useful sections:
-        # the per-commit changelog (clickable), the Russian-console instructions and the
-        # offline-launch instructions.
+        # Body layout (owner request, v32/v33): the one-line build intro, then three useful
+        # sections - the per-commit changelog (clickable), the Russian-console instructions
+        # and the offline-launch instructions. No technical header: GitHub itself shows the
+        # tag, the target commit and the assets on the release page.
         body: |
+          Автоматическая сборка ядра HaswellCore.
+
           ## Внесённые изменения
           Изменения ядра с предыдущего релиза, по коммитам - номер кликабелен и ведёт к полному описанию коммита:
 
