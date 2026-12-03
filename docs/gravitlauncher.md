@@ -127,12 +127,13 @@ old behavior: any checksum mismatch is treated as corruption and the file is re-
   With it HaswellCore v43 gets the player's UUID from the LaunchServer and login completes
   (`UUID of player ... is ...`); without it the connection drops at the session check
   (`Failed to verify username!`).
-  The exclusions part is now absorbed into the core itself
-  (`io.github.haswellcore.bootstrap.HaswellCoreLoaderFix`, registered from the core's launch
-  hook, config `haswell_loaderfix_enabled`), so the separate coremod - and its
-  `Missing @MCVersion` warning - goes away together with the jar. The `StdWebSocketService`
-  bridge still lives only in LoaderFix-1.0.0.jar until a login without it is verified
-  (roadmap B.7.11); duplicate exclusions from jar and core are harmless.
+  Both parts are now absorbed into the core itself
+  (`io.github.haswellcore.bootstrap.HaswellCoreLoaderFix`: the exclusions are registered from
+  the core's launch hook, the request-service proxy is installed by a daemon thread two
+  seconds later; config `haswell_loaderfix_enabled`). The separate coremod - and its
+  `Missing @MCVersion` warning - is no longer needed: LoaderFix-1.0.0.jar can leave `mods/`.
+  The core prints its own `[HaswellCore] LoaderFix:` lines (exclusions registered, live
+  service impl, `proxy installed`); see roadmap B.7.11.
 * **Can authlib be embedded into the core itself?** Mechanically yes: on the server path
   `com.mojang.` is already delegated to the parent classloader and HaswellCore.jar sits on
   the server JVM's classpath, so Gravit authlib classes shipped inside the core jar would win

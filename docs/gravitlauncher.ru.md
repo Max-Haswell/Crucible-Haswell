@@ -133,12 +133,13 @@ haswellcore.libraryIntegrity=warn
   получает UUID игрока от LaunchServer и логин доходит до конца
   (`UUID of player ... is ...`); без него соединение рвётся на проверке сессии
   (`Failed to verify username!`).
-  Часть с исключениями уже вшита в само ядро
-  (`io.github.haswellcore.bootstrap.HaswellCoreLoaderFix`, регистрируется из стартового
-  хука ядра, ключ конфига `haswell_loaderfix_enabled`): отдельный кор-мод - и его
-  предупреждение `Missing @MCVersion` - уйдут вместе с jar. Прокси `StdWebSocketService`
-  пока живёт только в LoaderFix-1.0.0.jar, до проверки входа без него (roadmap B.7.11);
-  дублирующие исключения от jar и ядра безвредны.
+  Обе части уже вшиты в само ядро (`io.github.haswellcore.bootstrap.HaswellCoreLoaderFix`:
+  исключения регистрируются из стартового хука ядра, прокси `RequestService` ставится
+  демоном через две секунды после хука; ключ конфига `haswell_loaderfix_enabled`).
+  Отдельный кор-мод - и его предупреждение `Missing @MCVersion` - больше не нужны:
+  LoaderFix-1.0.0.jar можно убирать из `mods/`. В логе ядро печатает свои строки
+  `[HaswellCore] LoaderFix:` (регистрация исключений, impl живого сервиса,
+  `proxy installed`) - подробнее в roadmap B.7.11.
 * **Можно ли вшить authlib в само ядро?** Механически - да: на серверном пути `com.mojang.`
   уже делегируется родительскому загрузчику, а HaswellCore.jar лежит в classpath серверного
   JVM, поэтому классы authlib Гравита внутри jar ядра выиграли бы гонку у серверных jar.
