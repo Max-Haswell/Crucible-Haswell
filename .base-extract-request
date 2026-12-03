@@ -7,6 +7,8 @@
 # unreachable from the dev sandbox, while check-run annotations via the
 # API are not. Remove this file (or empty it) in the follow-up commit -
 # without it the step is a no-op.
-net/minecraft/world/World.java
+# NOTE: GitHub keeps only ~10 ::notice annotations per job (verified on
+# runs 47084137206 attempt 1+2), so keep the total chunk count <= 10.
+# World.java (9 chunks) already extracted & sha256-verified - not listed.
 net/minecraft/world/chunk/Chunk.java
 net/minecraft/world/WorldServer.java
