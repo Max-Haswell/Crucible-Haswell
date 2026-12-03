@@ -273,7 +273,7 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
 - Следующий срез списка B: #086/#095/#178/#171/#187/#196/#197 - авторить заново по своим
   baseline-ам; этапы 2-4 change request (HC-04…HC-10) - следующими пушами.
 
-### B.7.5. Партия 6 (v31-v33): change request EventHelper (этап 2) + формат тела релиза v32/v33
+### B.7.5. Партия 6 (v31-v34): change request EventHelper (этап 2) + формат тела релиза v32/v33
 - **HC-04** `RegisteredListener.callEvent`: первым делом `if (!plugin.isEnabled()) return;` -
   новый патч `patches/org/bukkit/plugin/RegisteredListener.java.patch`. Normalный путь Bukkit
   (`fireEvent`) уже пропускал отключённые плагины, но guard закрывает прямой вызов `callEvent`
@@ -315,8 +315,17 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
   `haswell.events.timeSynthetic=true` получают отдельную секцию
   `Event (synthetic): ...`. Проверки модов «можно ли это?» больше не засоряют Timings-
   отчёты WorldGuard/GPP (десятки тысяч зондов в секунду).
-- Осталось по change request: HC-09 (`eventClass` в RegisteredListener),
-  HC-10 (прямые хуки WG 6.1 / GriefPreventionPlus).
+- **HC-09** (v34) дешёвая фильтрация слушателей: в `RegisteredListener` поле
+  `eventClass` (заполняется при регистрации; null для ручных регистраций) и метод
+  `accepts(Event)` - моды могут бесплатно отфильтровать слушателей, не полагаясь на
+  внутренности executor'а. Новый 6-аргументный конструктор (старый 5-аргументный
+  делегирует с null - полная обратная совместимость), то же в `TimedRegisteredListener`;
+  все места регистрации (SimplePluginManager.registerEvent,
+  JavaPluginLoader.createRegisteredListeners, ModPluginLoader) передают класс события.
+  При неизвестном классе `accepts` возвращает true (фильтровать наружу нельзя -
+  авторитетную проверку по-прежнему делает executor).
+- Осталось по change request: HC-10 (прямые хуки WG 6.1 / GriefPreventionPlus -
+  крупная задача, отдельным этапом, по умолчанию выключена).
 
 ## Блок C. Рантайм и производительность
 
