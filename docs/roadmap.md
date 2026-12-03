@@ -236,6 +236,43 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
 - **#182** - `onDeathUpdate` в зеркале = ванильная структура 1.8.9, а не фикс UC; дифф
   UC-1.7.10 не восстанавливается - авторить заново с осторожностью.
 
+### B.7.4. Партия 5 (v30): change request EventHelper (этап 1) + чистка консоли и релиза
+Полный текст запроса от агента EventHelper сохранён в `docs/haswellcore-change-request.md`
+(HC-01…HC-10). Этот срез закрывает этап 1 (fake players) и пользовательские правки консоли/релиза.
+- **HC-01** `FakePlayerFactory.get()`: кэш переведён на пару (dimensionId, имя профиля) -
+  поиск O(1) вместо линейного перебора; по одному FakePlayer на мир (гонки мутации
+  `fake.worldObj` между измерениями устранены); профиль с null UUID нормализуется **до**
+  создания фейка детерминированным UUID (`nameUUIDFromBytes("FakePlayer:"+name)`) -
+  `getUniqueID()` больше не null, владельцы в NBT стабильны между перезапусками; `fakePlayers`
+  остался public (теперь ConcurrentHashMap) для совместимости с `CraftOfflinePlayer.getPlayer()`,
+  добавлены `getFakePlayers()` и `getOrCreate(WorldServer, String)`. Патч
+  `patches/net/minecraftforge/common/util/FakePlayerFactory.java.patch` переписан целиком
+  (генерация из точных байтов базы + round-trip проверка).
+- **HC-02** `CraftServer.unloadWorld`: явный `FakePlayerFactory.unloadWorld(handle)` после
+  `WorldEvent.Unload`. Тезис запроса «никогда не вызывается» для нашего дерева не подтвердился:
+  `ForgeInternalHandler.onDimensionUnload` (региструется через `ForgeModContainer`) уже чистит
+  кэш по этому событию; явный вызов - страховка, чтобы очистка не зависела от регистрации.
+  После HC-01 `unloadWorld` удаляет весь бакет по `dimensionId` (O(1)).
+- **HC-03** `ExplosionEvent`: фейк взрывателя берётся по миру через локальную переменную;
+  `exploder_fake` оставлен public, но `@Deprecated` (обновляется только для совместимости с
+  модами); `exploder_profile` - с детерминированным UUID вместо null.
+- **Консоль**: из обоих `log4j2.xml` (основного и FML) удалены мёртвые `<Queue>`-аппендеры -
+  в log4j2 2.0-beta9 нет плагина Queue, и каждая загрузка конфига писала
+  `Error processing element Queue: CLASS_NOT_FOUND` + `Unable to locate appender
+  TerminalConsole/ServerGuiConsole`. Вывод не потерялся (Root покрывает FmlSysOut).
+- **Локализация**: в оба каталога (ru/en) добавлено по 7 правил: «Stopping server»,
+  «Saving players», «Saving worlds», «Saving chunks for level '...'/'...'»,
+  «Unloading dimension %d», «Injecting existing block and item data...» и вещание
+  «CONSOLE: Stopping the server..» (команда /stop).
+- **Тело релиза**: из `branch-build.yml` убраны разделы «Что изменилось с прошлого релиза»
+  (чейнджлог), «Русская консоль и русские конфиги» и абзац про авто-сборку/смоук-тесты;
+  оставлены технический заголовок (версия/ветка/коммит/jar/SHA-256/архив библиотек) и
+  раздел офлайн-запуска.
+- **#100 (границы мира)**: отклонено навсегда - сервер уже работает на отдельном плагине
+  `WorldBorder.jar` (решение владельца, 2026-12-03). Изменений в коде нет.
+- Следующий срез списка B: #086/#095/#178/#171/#187/#196/#197 - авторить заново по своим
+  baseline-ам; этапы 2-4 change request (HC-04…HC-10) - следующими пушами.
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread
