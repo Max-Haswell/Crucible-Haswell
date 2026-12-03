@@ -92,6 +92,12 @@ public final class HaswellCoreAPI {
         if (plugin == null) {
             return;
         }
+        // HC-06 review: the javadoc promises non-injected plugins are left untouched, and
+        // only HaswellCoreModPlugin instances are ever injected - guard the public API so
+        // a stray call can never disable a regular plugin such as WorldGuard.
+        if (!(plugin instanceof HaswellCoreModPlugin)) {
+            return;
+        }
         Bukkit.getServer().getPluginManager().uninjectModPlugin(plugin);
     }
 

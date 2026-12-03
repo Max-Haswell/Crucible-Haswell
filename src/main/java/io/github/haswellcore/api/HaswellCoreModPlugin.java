@@ -226,9 +226,9 @@ public class HaswellCoreModPlugin implements Plugin {
 
     @Override
     public void reloadConfig() {
-        if (config == null) {
-            config = YamlConfiguration.loadConfiguration(configFile);
-        }
+        // HC-06 review: always re-read the file - a reload that only loads when the field
+        // is null never sees edits made while the plugin was running.
+        config = YamlConfiguration.loadConfiguration(configFile);
         InputStream defaults = getResource("config.yml");
         if (defaults != null) {
             try {
@@ -243,6 +243,10 @@ public class HaswellCoreModPlugin implements Plugin {
 
     @Override
     public void saveConfig() {
+        // HC-06 review: saveConfig() before getConfig() used to NPE on the null field.
+        if (config == null) {
+            reloadConfig();
+        }
         try {
             config.save(configFile);
         } catch (IOException ex) {
@@ -263,9 +267,17 @@ public class HaswellCoreModPlugin implements Plugin {
             throw new IllegalArgumentException("ResourcePath cannot be null or empty");
         }
         resourcePath = resourcePath.replace('\\', '/');
-        File outFile = new File(dataFolder, resourcePath);
-        int lastIndex = resourcePath.lastIndexOf('/');
-        File outParent = new File(dataFolder, resourcePath.substring(0, lastIndex >= 0 ? lastIndex : 0));
+        // HC-06 review: resource paths come from mod code - refuse anything that escapes
+        // the data folder through "..", so a broken or malicious mod cannot write over
+        // the server root.
+        java.nio.file.Path root = dataFolder.toPath().toAbsolutePath().normalize();
+        java.nio.file.Path resolved = root.resolve(resourcePath).normalize();
+        if (!resolved.startsWith(root)) {
+            getLogger().severe("Refusing to save resource outside the data folder: " + resourcePath);
+            return;
+        }
+        File outFile = resolved.toFile();
+        File outParent = outFile.getParentFile();
         if (!outParent.exists() && !outParent.mkdirs()) {
             getLogger().severe("Could not create directory " + outParent);
             return;

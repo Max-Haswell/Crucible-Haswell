@@ -214,6 +214,15 @@ public final class HaswellCoreProtection {
     private static volatile HandlerList mDamageList;
 
     /** Cached internal-event constructors, all {@code (Event original, Cause cause, ...)}-shaped. */
+    /**
+     * The WorldGuard plugin instance the bridge is bound to (HC-10 review 2.2): the
+     * dispatch below delivers probes only to listeners registered by this exact plugin.
+     */
+    private static volatile Plugin wgPlugin;
+
+    /** Throttled-warning clock for worker-thread queries (HC-10 review 2.7). */
+    private static volatile long lastThreadWarning;
+
     private static volatile Constructor<?> mBreakCtor;      // (Event, Cause, Block)
     private static volatile Constructor<?> mPlaceCtor;      // (Event, Cause, Location, Material)
     private static volatile Constructor<?> mUseBlockCtor;   // (Event, Cause, Block)
@@ -260,6 +269,7 @@ public final class HaswellCoreProtection {
         if (wg == null || !wg.isEnabled()) {
             return false; // not loaded (yet) - retried on the next call, no log noise
         }
+        wgPlugin = wg;
         synchronized (HaswellCoreProtection.class) {
             if (mBreakList != null || bridgeFailed) {
                 return mBreakList != null;
@@ -353,14 +363,24 @@ public final class HaswellCoreProtection {
      */
     private static boolean query(Object internalEvent, HandlerList handlers) throws Exception {
         mSetSilent.invoke(internalEvent, Boolean.TRUE);
+        // HC-10 review 2.5: mark the probe synthetic, the way HaswellCoreAPI.callSyntheticEvent
+        // does, so Timings and any synthetic-filtering listeners treat it as a probe.
+        ((Event) internalEvent).setSynthetic(true);
         Class<?> eventClass = internalEvent.getClass();
         org.bukkit.plugin.RegisteredListener[] registered = handlers.getRegisteredListeners();
         for (org.bukkit.plugin.RegisteredListener rl : registered) {
+            // HC-10 review 2.2: only WorldGuard's own listeners may receive the probe -
+            // another plugin registering a listener on a WG event class must not see it.
+            if (rl.getPlugin() != wgPlugin) {
+                continue;
+            }
             Object listener = rl.getListener(); // public Listener getListener() on the base class
             Method[] methods = listener.getClass().getMethods();
             for (Method m : methods) {
+                // HC-10 review 2.4: the handler parameter must be a supertype of the probe -
+                // the old direction silently skipped parent-type handlers (DelegateEvent).
                 if (m.getParameterTypes().length != 1
-                        || !eventClass.isAssignableFrom(m.getParameterTypes()[0])) {
+                        || !m.getParameterTypes()[0].isAssignableFrom(eventClass)) {
                     continue;
                 }
                 org.bukkit.event.EventHandler eh = m.getAnnotation(org.bukkit.event.EventHandler.class);
@@ -392,6 +412,19 @@ public final class HaswellCoreProtection {
 
     /** Cache-or-query wrapper: fail-open on any error, one-tick memoisation when enabled. */
     private static boolean guarded(CacheKey key, WgCall call) {
+        // HC-10 review 2.7: WorldGuard's region cache and listener state are main-thread
+        // only; a worker-thread query could race them. Fail open with a throttled warning
+        // instead of leaving a silent dangerous path.
+        if (Bukkit.getServer() != null && !Bukkit.isPrimaryThread()) {
+            long now = System.currentTimeMillis();
+            if (now - lastThreadWarning > 10000L) {
+                lastThreadWarning = now;
+                Bukkit.getServer().getLogger().log(Level.WARNING,
+                        "[HaswellCore] Protection API: query from a non-primary thread - "
+                                + "reporting 'allowed' to avoid racing WorldGuard's caches.");
+            }
+            return true;
+        }
         if (!bridgeUsable() && !ensureBridge()) {
             return true; // WorldGuard not loaded (or bridge unavailable): fail open
         }
