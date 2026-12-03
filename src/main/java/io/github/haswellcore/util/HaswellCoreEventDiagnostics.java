@@ -8,6 +8,7 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
+import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.bukkit.event.server.ServerListPingEvent;
 
 /**
@@ -62,6 +63,15 @@ public final class HaswellCoreEventDiagnostics {
                 // pure noise - this diagnostic targets mod-originated dispatches. The instanceof
                 // matters: the fired instance is an anonymous NMS subclass
                 // (NetHandlerStatusServer$1ServerListPingEvent), not the Bukkit event class.
+                return;
+            }
+            if (event instanceof PlayerRegisterChannelEvent) {
+                // CraftBukkit 1.7.10 fires PlayerRegisterChannelEvent from the Netty IO thread
+                // by design: a plugin calling player.addChannel(...) while login packets are
+                // being processed (NetworkDispatcher.handleServerSideCustomPacket ->
+                // CraftPlayer.addChannel) registers the channel on the IO thread, and the event
+                // is fired right there. Core-originated, not mod misbehaviour - same category
+                // as ServerListPingEvent, so the warning is noise.
                 return;
             }
             if (Bukkit.getServer() == null || Bukkit.getServer().isPrimaryThread()) {
