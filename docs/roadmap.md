@@ -348,6 +348,34 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
   Bukkit-событие).
 - Change request EventHelper (HC-01…HC-10) - **закрыт полностью**.
 
+### B.7.7. Партия 8 (v41): срез 3 списка B - #086 + #171
+- **#086** Краши на отрицательной Y. База впервые - **точный clean.jar из CI**
+  (workflow-шаги «Upload remapped-clean base sources» + гейт-аннотации
+  `.base-extract-request`; gzip+чанки 3800 под лимит GitHub 4096 симв./аннотацию,
+  sha256 сверен). Thermos-базовые World-аксессоры (getBlock/setBlock/
+  getBlockMetadata/getTileEntity/...) уже прикрыты гейтами, но Y проскакивала в обход
+  World: `World.setTileEntity/removeTileEntity` отдают сырой Y в Chunk, CraftBukkit/
+  моды/Forge могут дергать Chunk и напрямую. `Chunk` индексирует `storageArrays[16]`
+  значением `y>>4` без нижней границы - AIOOBE (`storageArrays[-1]` при y<0,
+  `[16]` при y>=256). Закрыто в единственной точке - превращении Y в индекс
+  секции: `getBlock` (p_2>=0, иначе air - семантика World.getBlock),
+  `getBlockMetadata` (y<0 -> 0), `func_150807_a`/`setBlockMetadata` (вне [0,256)
+  -> false). TileEntity-методы (func_150806_e/func_150812_a) защищены автоматически
+  через исправленные геттеры; removeTileEntity - только map-операции.
+- **#171** Понятный кик вместо «ошибки разрыва канала».
+  `kickPlayerFromServer(throwable.getMessage())` (обработка книги/торговли,
+  CraftBukkit) при NPE получает null -> `ChatComponentText(null)` -> битый
+  S40PacketDisconnect, канал рвётся - клиент видит техническую ошибку разрыва.
+  В `kickPlayerFromServer`, после блока PlayerKickEvent (плагинам по-прежнему
+  видна исходная причина - их поведение не меняется), пустая/null-причина
+  заменяется на «Внутренняя ошибка сервера. Обратитесь к администрации.»;
+  литерал - `\uXXXX`-escape'ы (кодировка-независимость для рекомпиляции NMS;
+  `\u` в комментариях недопустимо - javac обрабатывает unicode-escape'ы до
+  лексера).
+- Верификация: round-trip `diff(старый патч, новый)` = ровно guard-правки;
+  check-patches 408 файлов / 1706 хунков / 0 проблем; CI-ран 47088844444 -
+  зелёный (применение патчей + компиляция + смоук-тест).
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread
