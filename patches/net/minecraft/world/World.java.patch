@@ -1235,6 +1235,45 @@
              p_72866_1_.lastTickPosX = p_72866_1_.posX;
              p_72866_1_.lastTickPosY = p_72866_1_.posY;
              p_72866_1_.lastTickPosZ = p_72866_1_.posZ;
+@@ -2065,20 +2693,28 @@
+             this.theProfiler.startSection("chunkCheck");
+ 
+-            if (Double.isNaN(p_72866_1_.posX) || Double.isInfinite(p_72866_1_.posX))
+-            {
+-                p_72866_1_.posX = p_72866_1_.lastTickPosX;
+-            }
+-
++            // HaswellCore (UltramineCore #081) start - vanilla only restored NaN/Infinite
++            // coordinates to the previous tick; a finite but absurd value (1e300 from a
++            // mod's motion vector) slipped through and overflowed the chunk lookup below.
++            // Such an entity is removed outright (UC behaviour); Y keeps the vanilla restore.
++            if (Double.isNaN(p_72866_1_.posX) || p_72866_1_.posX > 500000 || p_72866_1_.posX < -500000)
++            {
++                FMLLog.severe("Removed out of world entity %s", p_72866_1_);
++                p_72866_1_.setDead();
++                return;
++            }
++
+             if (Double.isNaN(p_72866_1_.posY) || Double.isInfinite(p_72866_1_.posY))
+             {
+                 p_72866_1_.posY = p_72866_1_.lastTickPosY;
+             }
+ 
+-            if (Double.isNaN(p_72866_1_.posZ) || Double.isInfinite(p_72866_1_.posZ))
+-            {
+-                p_72866_1_.posZ = p_72866_1_.lastTickPosZ;
+-            }
+-
++            if (Double.isNaN(p_72866_1_.posZ) || p_72866_1_.posZ > 500000 || p_72866_1_.posZ < -500000)
++            {
++                FMLLog.severe("Removed out of world entity %s", p_72866_1_);
++                p_72866_1_.setDead();
++                return;
++            }
++            // HaswellCore (UltramineCore #081) end
+             if (Double.isNaN((double)p_72866_1_.rotationPitch) || Double.isInfinite((double)p_72866_1_.rotationPitch))
+             {
+                 p_72866_1_.rotationPitch = p_72866_1_.prevRotationPitch;
 @@ -2134,6 +2770,7 @@
                      p_72866_1_.riddenByEntity = null;
                  }
