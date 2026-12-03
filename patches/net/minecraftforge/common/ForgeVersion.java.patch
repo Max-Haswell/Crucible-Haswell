@@ -7,7 +7,7 @@
 -import java.io.InputStream;
 -import java.net.URL;
 -import java.util.Map;
-+import io.github.haswell.bootstrap.HaswellMetadata;
++import io.github.haswellcore.bootstrap.HaswellCoreMetadata;
  
 -import com.google.common.io.ByteStreams;
 -import com.google.gson.Gson;
@@ -23,7 +23,7 @@
      public static final int revisionVersion = 4;
      //This number is incremented every time Jenkins builds Forge, and never reset. Should always be 0 in the repo code.
 -    public static final int buildVersion    = 0;
-+    public static final int buildVersion    = HaswellMetadata.FORGE_BUILD_VERSION;
++    public static final int buildVersion    = HaswellCoreMetadata.FORGE_BUILD_VERSION;
  
      private static Status status = PENDING;
      private static String target = null;
@@ -97,6 +97,6 @@
 -                }
 -            }
 -        }.start();
-+        status = UP_TO_DATE; // Haswell - Forge changed how the version endpoint works, and there's no real need for checking the version, maybe reuse this for haswell's own version check.
++        status = UP_TO_DATE; // HaswellCore - Forge changed how the version endpoint works, and there's no real need for checking the version, maybe reuse this for haswellcore's own version check.
      }
  }

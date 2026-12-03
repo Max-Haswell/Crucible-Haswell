@@ -1,4 +1,4 @@
-rootProject.name = 'Haswell'
+rootProject.name = 'HaswellCore'
 
 include ':eclipse:cauldron'
 include ':eclipse:Clean'

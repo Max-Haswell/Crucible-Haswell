@@ -5,7 +5,7 @@
  
  import java.io.File;
 +
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
 +import net.minecraft.util.ChatComponentText;
 +import net.minecraft.item.Item;
  import java.util.ArrayList;
@@ -44,7 +44,7 @@
  import net.minecraftforge.event.world.WorldEvent;
 +import org.bukkit.craftbukkit.v1_7_R4.event.CraftEventFactory;
  
-+//TODO: Haswell-There are a few hidden and weird cauldron/thermos protections, let's add a config file for those protections!
++//TODO: HaswellCore-There are a few hidden and weird cauldron/thermos protections, let's add a config file for those protections!
  public class ForgeEventFactory
  {
  
@@ -56,7 +56,7 @@
 +        {
 +                //return MinecraftServer.getServer().cauldronConfig.protectSP.getValue() && ep.worldObj.worldInfo.getWorldName().toLowerCase().contains("spawn");
 +            String playerWorld = ep.worldObj.worldInfo.getWorldName();
-+            for (String world : HaswellConfigs.configs.haswell_protectedWorld) {
++            for (String world : HaswellCoreConfigs.configs.haswell_protectedWorld) {
 +                if (world.equalsIgnoreCase(playerWorld))
 +                    return true;
 +            }
@@ -123,7 +123,7 @@
 +        }
 +        
 +        public static boolean isItemIdAllowed(int itemId) {
-+                return HaswellConfigs.configs.haswell_protectedWorldWhitelistInvert ^ HaswellConfigs.configs.haswell_protectedWorldWhitelist.contains(itemId);
++                return HaswellCoreConfigs.configs.haswell_protectedWorldWhitelistInvert ^ HaswellCoreConfigs.configs.haswell_protectedWorldWhitelist.contains(itemId);
 +        }
 +
 +        public static boolean nonVanilla(EntityPlayer ep)
@@ -188,7 +188,7 @@
 +                PlayerInteractEvent event = new PlayerInteractEvent(player, action, x, y, z, face, null);
 +                
 +                //if(eve != null && !(player == null || isOp(player) || isCoFHFakePlayer(player,x,y,z,face)))
-+                 if(eve != null && !(player == null || isCoFHFakePlayer(player,x,y,z,face))) //Haswell fix op skip.
++                 if(eve != null && !(player == null || isCoFHFakePlayer(player,x,y,z,face))) //HaswellCore fix op skip.
 +                {
 +                	event.cb = eve;
 +                	if(eve.isCancelled())
@@ -214,12 +214,12 @@
 -        PlayerInteractEvent event = new PlayerInteractEvent(player, action, x, y, z, face, world);
 -        MinecraftForge.EVENT_BUS.post(event);
 -        return event;
-+    	//if(player == null || isOp(player) || isCoFHFakePlayer(player,x,y,z,face)) //Haswell fix op skip
-+        if(player == null || isCoFHFakePlayer(player,x,y,z,face)) //Haswell fix op skip
++    	//if(player == null || isOp(player) || isCoFHFakePlayer(player,x,y,z,face)) //HaswellCore fix op skip
++        if(player == null || isCoFHFakePlayer(player,x,y,z,face)) //HaswellCore fix op skip
 +    	{
 +        	if(CauldronCommand.debug)
 +        	{
-+        		System.out.println("[Haswell] CoFH Fake Player / Null player detected...refusing to create Bukkit event");
++        		System.out.println("[HaswellCore] CoFH Fake Player / Null player detected...refusing to create Bukkit event");
 +        	}
 +        	onPlayerBukkitInteract( player, action, x, y, z, face, world, null);
 +        }
@@ -227,7 +227,7 @@
 +    	{
 +    		if(CauldronCommand.debug)
 +    		{
-+        		System.out.println("[Haswell] Creating & calling bukkit event!");
++        		System.out.println("[HaswellCore] Creating & calling bukkit event!");
 +    		}
 +    	}
 +        org.bukkit.event.block.Action aktor = null;
@@ -252,7 +252,7 @@
 +    {
 +    	if(CauldronCommand.debug)
 +    	{
-+    		System.out.println("[Haswell] Checking if it is a CoFH Fake Player...");
++    		System.out.println("[HaswellCore] Checking if it is a CoFH Fake Player...");
 +    	}
 +    	return player instanceof FakePlayer && player.getGameProfile().getName().equals("[CoFH]");
 +    }
@@ -262,11 +262,11 @@
 +                PlayerInteractEvent event = new PlayerInteractEvent(player, action, x, y, z, face, world);
 +                
 +                //if(eve != null && !(player == null || isOp(player) || isCoFHFakePlayer(player,x,y,z,face)))
-+                if(eve != null && !(player == null || isCoFHFakePlayer(player,x,y,z,face))) //Haswell fix op skip
++                if(eve != null && !(player == null || isCoFHFakePlayer(player,x,y,z,face))) //HaswellCore fix op skip
 +                {
 +                	if(CauldronCommand.debug)
 +                	{
-+                		System.out.println("[Haswell] Using Bukkit Event for this action...");
++                		System.out.println("[HaswellCore] Using Bukkit Event for this action...");
 +                	}
 +                	event.cb = eve;
 +                	if(eve.isCancelled()) 
@@ -279,14 +279,14 @@
 +                {
 +                	if(CauldronCommand.debug)
 +                	{
-+                		System.out.println("[Haswell] Refusing to call Bukkit event for that interaction");
++                		System.out.println("[HaswellCore] Refusing to call Bukkit event for that interaction");
 +                	}
 +                }
 +                else
 +                {
 +                	if(CauldronCommand.debug)
 +                	{
-+                		System.out.println("[Haswell] Bukkit event was never considered...single tear");
++                		System.out.println("[HaswellCore] Bukkit event was never considered...single tear");
 +                	}                	
 +                }
 +                

@@ -14,8 +14,8 @@
  import java.util.UUID;
  import java.util.Map.Entry;
 +
-+import io.github.haswell.HaswellConfigs;
-+import io.github.haswell.util.SnapshotIteratingArrayList;
++import io.github.haswellcore.HaswellCoreConfigs;
++import io.github.haswellcore.util.SnapshotIteratingArrayList;
  import net.minecraft.entity.Entity;
  import net.minecraft.entity.EntityList;
  import net.minecraft.entity.player.EntityPlayer;
@@ -83,7 +83,7 @@
      private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd \'at\' HH:mm:ss z");
      private final MinecraftServer mcServer;
 -    public final List playerEntityList = new ArrayList();
-+    public final List playerEntityList = new SnapshotIteratingArrayList(); // Haswell - async chat and plugins iterate it off the main thread while logins add to it; mods cast it to ArrayList
++    public final List playerEntityList = new SnapshotIteratingArrayList(); // HaswellCore - async chat and plugins iterate it off the main thread while logins add to it; mods cast it to ArrayList
      private final UserListBans bannedPlayers;
      private final BanList bannedIPs;
      private final UserListOps ops;
@@ -230,7 +230,7 @@
 +            }
 +        }
 +
-+        // Haswell: the dead onPlayerJoin hook (dl.bukkit.org updater warnings) was removed
++        // HaswellCore: the dead onPlayerJoin hook (dl.bukkit.org updater warnings) was removed
          ChunkIOExecutor.adjustPoolSize(this.getCurrentPlayerCount());
 -        worldserver.spawnEntityInWorld(p_72377_1_);
 -        this.func_72375_a(p_72377_1_, (WorldServer)null);
@@ -1028,7 +1028,7 @@
 -        if (++this.playerPingIndex > 600)
 +        // One cycle per interval; each tick resends the players whose index falls on it, so every
 +        // player is covered once per cycle however many are online
-+        int cycleTicks = HaswellConfigs.configs.haswell_tabListPingInterval * 20;
++        int cycleTicks = HaswellCoreConfigs.configs.haswell_tabListPingInterval * 20;
 +
 +        if (cycleTicks <= 0)
          {
@@ -1111,7 +1111,7 @@
      }
  
 +    public int getMaxVisiblePlayers() {
-+            int max = HaswellConfigs.configs.cauldron_settings_maxPlayersVisible;
++            int max = HaswellCoreConfigs.configs.cauldron_settings_maxPlayersVisible;
 +            return max > 0 ? max : maxPlayers;
 +    }
 +
@@ -1162,7 +1162,7 @@
          {
              File file1 = new File(this.mcServer.worldServerForDimension(0).getSaveHandler().getWorldDirectory(), "stats");
              File file2 = new File(file1, uuid.toString() + ".json");
-+            // Haswell - fix CVE-2021-35054: Minecraft before 1.17.1, when online-mode=false is configured, allows path traversal for deletion of arbitrary JSON files.
++            // HaswellCore - fix CVE-2021-35054: Minecraft before 1.17.1, when online-mode=false is configured, allows path traversal for deletion of arbitrary JSON files.
 +            // https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2021-35054
 +//            if (!file2.exists())
 +//            {

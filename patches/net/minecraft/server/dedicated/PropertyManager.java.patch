@@ -53,7 +53,7 @@
 +            }
 +
 +            // CraftBukkit end
-+            this.serverProperties.remove("snooper-enabled"); // Haswell - the stats endpoint the snooper POSTs to has been dead for years; keep the inert key out of freshly generated files
++            this.serverProperties.remove("snooper-enabled"); // HaswellCore - the stats endpoint the snooper POSTs to has been dead for years; keep the inert key out of freshly generated files
              fileoutputstream = new FileOutputStream(this.serverPropertiesFile);
              this.serverProperties.store(fileoutputstream, "Minecraft server properties");
          }

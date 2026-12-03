@@ -4,7 +4,7 @@
  import org.bukkit.GameMode;
  import org.bukkit.command.Command;
  import org.bukkit.command.CommandSender;
-+import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer; // Haswell
++import org.bukkit.craftbukkit.v1_7_R4.entity.CraftPlayer; // HaswellCore
  import org.bukkit.entity.Player;
  import org.bukkit.util.StringUtil;
  
@@ -12,7 +12,7 @@
  
  public class GameModeCommand extends VanillaCommand {
 -    private static final List<String> GAMEMODE_NAMES = ImmutableList.of("adventure", "creative", "survival");
-+    private static final List<String> GAMEMODE_NAMES = ImmutableList.of("adventure", "creative", "survival", "spectator"); // Haswell
++    private static final List<String> GAMEMODE_NAMES = ImmutableList.of("adventure", "creative", "survival", "spectator"); // HaswellCore
  
      public GameModeCommand() {
          super("gamemode");
@@ -26,22 +26,22 @@
                      mode = GameMode.CREATIVE;
                  } else if (modeArg.equalsIgnoreCase("adventure") || modeArg.equalsIgnoreCase("a")) {
                      mode = GameMode.ADVENTURE;
-+                // Haswell start
++                // HaswellCore start
 +                } else if (modeArg.equalsIgnoreCase("spectator") || modeArg.equalsIgnoreCase("sp")) {
 +                    mode = GameMode.SPECTATOR;
-+                // Haswell end
++                // HaswellCore end
                  } else {
                      mode = GameMode.SURVIVAL;
                  }
              }
  
-+            // Haswell start
++            // HaswellCore start
 +            if (!CraftPlayer.isGameModeAvailable(mode)) {
 +                sender.sendMessage(ChatColor.RED + "Game mode " + mode + " is not available on this server: no installed mod adds it. "
 +                        + "Install a mod that does (suggestion: Et Futurum Requiem) to use it.");
 +                return true;
 +            }
-+            // Haswell end
++            // HaswellCore end
 +
              if (mode != player.getGameMode()) {
                  player.setGameMode(mode);

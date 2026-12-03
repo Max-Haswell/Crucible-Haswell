@@ -4,7 +4,7 @@
  import java.util.Collections;
  import java.util.List;
  
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
  import org.apache.commons.lang.Validate;
  import org.bukkit.Bukkit;
  import org.bukkit.ChatColor;
@@ -16,7 +16,7 @@
  
 -        Command.broadcastCommandMessage(sender, "Opped " + args[0]);
 -        return true;
-+        if(HaswellConfigs.configs.thermos_opConsoleOnly) {
++        if(HaswellCoreConfigs.configs.thermos_opConsoleOnly) {
 +
 +            if(!(sender instanceof Player)) {
 +                player.setOp(true);

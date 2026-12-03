@@ -63,10 +63,10 @@ public class CauldronConfig extends ConfigBase {
     public final BoolSetting remapPluginFile = new BoolSetting(this, "plugin-settings.default.remap-plugin-file", false, "Remap the plugin file (dev)");
     private final String HEADER = "This is the main configuration file for Cauldron.\n"
             + "\n"
-            + "Most settings live in Haswell.yml now; this file only keeps the legacy keys\n"
+            + "Most settings live in HaswellCore.yml now; this file only keeps the legacy keys\n"
             + "that have not moved over yet.\n"
             + "\n"
-            + "If you need help with the configuration or have any questions related to Haswell,\n"
+            + "If you need help with the configuration or have any questions related to HaswellCore,\n"
             + "\n"
             + "GitHub: https://github.com/Max-Haswell/Crucible-Haswell\n";
 
@@ -104,10 +104,10 @@ public class CauldronConfig extends ConfigBase {
     public void load() {
         try {
             config = YamlConfiguration.loadConfiguration(configFile);
-            String header = io.github.haswell.util.HaswellLang.translateComment(HEADER) + "\n";
+            String header = io.github.haswellcore.util.HaswellCoreLang.translateComment(HEADER) + "\n";
             for (Setting toggle : settings.values()) {
                 if (!toggle.description.equals(""))
-                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + io.github.haswell.util.HaswellLang.translateComment(toggle.description) + "\n";
+                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + io.github.haswellcore.util.HaswellCoreLang.translateComment(toggle.description) + "\n";
 
                 config.addDefault(toggle.path, toggle.def);
                 settings.get(toggle.path).setValue(config.getString(toggle.path));

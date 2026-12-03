@@ -7,7 +7,7 @@
 +import com.gtnewhorizons.retrofuturabootstrap.Main;
 +import com.gtnewhorizons.retrofuturabootstrap.URLClassLoaderBase;
 +import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
-+import io.github.haswell.api.HaswellPluginTransform;
++import io.github.haswellcore.api.HaswellCorePluginTransform;
 +import net.md_5.specialsource.provider.ClassLoaderProvider;
 +import net.md_5.specialsource.transformer.MavenShade;
 +//import org.bouncycastle.util.io.Streams;
@@ -509,7 +509,7 @@
 +                        remappedBytecode = (byte[]) runTransformersMH.invoke(launchClassLoader, name, name, remappedBytecode);
 +                    }
 +                    if(runPluginTransformers) {
-+                        remappedBytecode = HaswellPluginTransform.transform(name, name, remappedBytecode, plugin);
++                        remappedBytecode = HaswellCorePluginTransform.transform(name, name, remappedBytecode, plugin);
 +                    }
 +                    if(runRfbTransformers) {
 +                        remappedBytecode = launchClassLoader.runRfbTransformers(

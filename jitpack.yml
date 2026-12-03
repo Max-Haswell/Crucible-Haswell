@@ -1,5 +1,5 @@
 before_install:
   - ./gradlew clean
-  - ./gradlew setupHaswell
+  - ./gradlew setupHaswellCore
 install:
-  - ./gradlew packageApi publishHaswellPublicationToMavenLocal
+  - ./gradlew packageApi publishHaswellCorePublicationToMavenLocal

@@ -5,9 +5,9 @@
       */
      public boolean useTimings();
 +
-+    //Haswell start
++    //HaswellCore start
 +
 +    public Plugin injectModPlugin(Plugin plugin); //Add a way to inject a mod plugin into the loaded plugins list.
 +
-+    //Haswell end
++    //HaswellCore end
  }

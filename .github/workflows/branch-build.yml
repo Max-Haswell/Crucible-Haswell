@@ -2,8 +2,8 @@ name: Branch build
 
 # Automatic build for every change pushed outside of staging (dev/feature branches).
 # Every build gets the next sequential version number (v1, v2, v3, ...) and publishes a
-# full GitHub release "Haswell vN" whose server jar is renamed to
-# Haswell-1.7.10-server-vN.jar. Mirrors what "Pre-release build" does for staging.
+# full GitHub release "HaswellCore vN" whose server jar is renamed to
+# HaswellCore-1.7.10-server-vN.jar. Mirrors what "Pre-release build" does for staging.
 
 on:
   push:
@@ -35,18 +35,20 @@ jobs:
       id: version
       run: |
         # Sequential build number taken from the git tags alone (no API auth involved on the
-        # runner, where a GitHub API call proved unreliable): the next free haswell-vN tag
+        # runner, where a GitHub API call proved unreliable): the next free haswellcore-vN tag
         # wins, so versions stay unique and sequential even if two branches race or an old
-        # release/tag is deleted from the repo. The number is also passed to Gradle
-        # (-PhaswellReleaseTag) so the jar's Implementation-Version matches the release.
-        last=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
-          | sed -n 's|.*refs/tags/haswell-v\([0-9][0-9]*\)$|\1|p' | sort -n | tail -n 1)
+        # release/tag is deleted from the repo. Releases up to v17 used the pre-rename
+        # haswell-vN prefix, so both prefixes are scanned and the count continues from them.
+        # The number is also passed to Gradle (-PhaswellcoreReleaseTag) so the jar's
+        # Implementation-Version matches the release.
+        last=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
+          | sed -n 's|.*refs/tags/haswell\(core\)\?-v\([0-9][0-9]*\)$|\2|p' | sort -n | tail -n 1)
         n=$(( ${last:-0} + 1 ))
-        while git ls-remote --tags origin "refs/tags/haswell-v$n" | grep -q .; do
+        while { git ls-remote --tags origin "refs/tags/haswellcore-v$n"; git ls-remote --tags origin "refs/tags/haswell-v$n"; } | grep -q .; do
           n=$((n + 1))
         done
         echo "v=$n" >> "$GITHUB_OUTPUT"
-        echo "Next free build number: v$n (highest existing haswell tag: ${last:-none})"
+        echo "Next free build number: v$n (highest existing haswell/haswellcore tag: ${last:-none})"
 
     - name: Set up JDK 8
       uses: actions/setup-java@v5
@@ -66,20 +68,20 @@ jobs:
     - name: Show Gradle version
       run: ./gradlew --version
 
-    - name: Setup Haswell
+    - name: Setup HaswellCore
       run: |
-        ./gradlew cleanCache clean setupHaswell --refresh-dependencies > setup.log 2>&1 || {
-          echo "::error::setupHaswell failed; last lines of the Gradle output: $(tail -60 setup.log | tr '\n' '|' | cut -c1-6000)"
+        ./gradlew cleanCache clean setupHaswellCore --refresh-dependencies > setup.log 2>&1 || {
+          echo "::error::setupHaswellCore failed; last lines of the Gradle output: $(tail -60 setup.log | tr '\n' '|' | cut -c1-6000)"
           exit 1
         }
 
-    - name: Build Haswell distribution packages
+    - name: Build HaswellCore distribution packages
       run: |
         # packageLibraries produces the offline libraries archive (libraries.zip): every
         # runtime library plus its .md5 checksum, so a server with no working download
         # source can be set up by extracting it next to the jar - like the original
         # Tiger/GravitLauncher distributions shipped core + libraries separately.
-        ./gradlew buildPackages packageLibraries -PhaswellReleaseTag=haswell-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
+        ./gradlew buildPackages packageLibraries -PhaswellcoreReleaseTag=haswellcore-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
           echo "::error::buildPackages failed; last lines of the Gradle output: $(tail -60 packages.log | tr '\n' '|' | cut -c1-6000)"
           exit 1
         }
@@ -103,9 +105,9 @@ jobs:
         # source tree must end up inside the jar.
         missing=0
         for entry in assets/fml/lang/ru_RU.lang assets/forge/lang/ru_RU.lang \
-                     assets/haswell-core/server-icon.png \
-                     assets/haswell-core/lang/ru_RU.properties assets/haswell-core/lang/en_US.properties \
-                     assets/haswell-core/lang/comments.properties; do
+                     assets/haswellcore/server-icon.png \
+                     assets/haswellcore/lang/ru_RU.properties assets/haswellcore/lang/en_US.properties \
+                     assets/haswellcore/lang/comments.properties; do
           if ! unzip -l "$jar" 2>/dev/null | grep -qF "$entry"; then
             echo "::error::server jar is missing $entry"
             missing=1
@@ -128,7 +130,7 @@ jobs:
 
     - name: Rename JAR with version
       run: |
-        target="build/distributions/Haswell-1.7.10-server-v${{ steps.version.outputs.v }}.jar"
+        target="build/distributions/HaswellCore-1.7.10-server-v${{ steps.version.outputs.v }}.jar"
         # build.gradle.kts embeds the raw git branch in the project version, so a branch
         # named "feature/x" makes Gradle write the jar into a nested
         # build/distributions/feature/x/ directory and a flat glob misses it.
@@ -145,7 +147,7 @@ jobs:
           mv -f "$file" "$target"
         done
         # The offline libraries archive gets the same versioned name as the server jar.
-        libzip="build/distributions/Haswell-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip"
+        libzip="build/distributions/HaswellCore-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip"
         if [ -f build/distributions/libraries.zip ]; then
           echo "Renaming build/distributions/libraries.zip -> $libzip"
           mv -f build/distributions/libraries.zip "$libzip"
@@ -160,7 +162,7 @@ jobs:
         # Start the shipped jar headless in a scratch dir: the first run materializes the
         # runtime libraries next to the jar, the second one must reach the Done banner.
         # A green gate here means the bootstrap (manifest, classpath, FML) actually boots.
-        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'Haswell-1.7.10-server-v*.jar' | head -n 1)
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-server-v*.jar' | head -n 1)
         if [ -z "$jar" ]; then
           echo "::error::smoke test: renamed server jar not found in build/distributions"
           ls -la "$GITHUB_WORKSPACE/build/distributions" || true
@@ -178,9 +180,9 @@ jobs:
         mkdir -p "$GITHUB_WORKSPACE/smoke-logs"
         cp boot-1.log boot-2.log "$GITHUB_WORKSPACE/smoke-logs/" 2>/dev/null || true
         if grep -qE 'Done \(' boot-2.log; then
-          # The boot banner must carry the Haswell name and the CI-assigned version;
+          # The boot banner must carry the HaswellCore name and the CI-assigned version;
           # this gates both the branding and the releaseTag wiring in one grep.
-          if ! grep -q "This server is running Haswell version 1.7.10-haswell-v${{ steps.version.outputs.v }}" boot-2.log; then
+          if ! grep -q "This server is running HaswellCore version 1.7.10-haswellcore-v${{ steps.version.outputs.v }}" boot-2.log; then
             banner=$(grep -m1 'This server is running' boot-2.log || true)
             echo "::error::smoke test: boot banner missing or wrong: ${banner:-(line not found)}"
             exit 1
@@ -211,7 +213,7 @@ jobs:
     - name: Collect release metadata
       id: meta
       run: |
-        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'Haswell-1.7.10-server-v*.jar' | head -n 1)
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-server-v*.jar' | head -n 1)
         if [ -z "$jar" ]; then
           echo "::error::metadata: renamed server jar not found in build/distributions"
           exit 1
@@ -219,7 +221,7 @@ jobs:
         name=$(basename "$jar")
         sha256=$(sha256sum "$jar" | awk '{print $1}')
         echo "$sha256  $name" > "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
-        libzip=$(find "$GITHUB_WORKSPACE/build/distributions" -maxdepth 1 -name 'Haswell-1.7.10-libraries-v*.zip' | head -n 1)
+        libzip=$(find "$GITHUB_WORKSPACE/build/distributions" -maxdepth 1 -name 'HaswellCore-1.7.10-libraries-v*.zip' | head -n 1)
         if [ -n "$libzip" ]; then
           sha256sum "$libzip" >> "$GITHUB_WORKSPACE/build/distributions/sha256sums.txt"
         fi
@@ -227,16 +229,22 @@ jobs:
         # Ship the second boot log with the release so bug reports can quote it without
         # digging through workflow artifacts.
         if [ -f "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" ]; then
-          cp "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" "$GITHUB_WORKSPACE/build/distributions/Haswell-v${n}-boot.log"
+          cp "$GITHUB_WORKSPACE/smoke-logs/boot-2.log" "$GITHUB_WORKSPACE/build/distributions/HaswellCore-v${n}-boot.log"
         fi
         # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
         # and fetch just that one tag so the log range resolves; fall back to recent commits.
-        prev=$(git ls-remote --tags origin 'refs/tags/haswell-v*' \
-          | sed -n 's|.*refs/tags/haswell-v\([0-9][0-9]*\)$|\1|p' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
+        prev=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
+          | sed -n 's|.*refs/tags/haswell\(core\)\?-v\([0-9][0-9]*\)$|\2|p' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
         changelog=""
         if [ -n "$prev" ]; then
-          git fetch --quiet origin "refs/tags/haswell-v${prev}:refs/tags/haswell-v${prev}" 2>/dev/null || true
-          changelog=$(git log --oneline --no-decorate "haswell-v${prev}..HEAD" 2>/dev/null | head -n 30)
+          # The previous release can carry either tag prefix (haswell-v17 was pre-rename).
+          if git ls-remote --tags origin "refs/tags/haswellcore-v${prev}" | grep -q .; then
+            prevTag="haswellcore-v${prev}"
+          else
+            prevTag="haswell-v${prev}"
+          fi
+          git fetch --quiet origin "refs/tags/${prevTag}:refs/tags/${prevTag}" 2>/dev/null || true
+          changelog=$(git log --oneline --no-decorate "${prevTag}..HEAD" 2>/dev/null | head -n 30)
         fi
         if [ -z "$changelog" ]; then
           changelog=$(git log --oneline --no-decorate -15)
@@ -251,28 +259,28 @@ jobs:
     - name: Create GitHub release
       uses: softprops/action-gh-release@v1
       with:
-        tag_name: haswell-v${{ steps.version.outputs.v }}
+        tag_name: haswellcore-v${{ steps.version.outputs.v }}
         # Without this the action tags the release at the default branch head, which detaches
         # the tag (and the changelog range) from the commit that was actually built.
         target_commitish: ${{ github.sha }}
-        name: Haswell v${{ steps.version.outputs.v }}
+        name: HaswellCore v${{ steps.version.outputs.v }}
         prerelease: false
         body: |
-          Автоматическая сборка ядра Haswell.
+          Автоматическая сборка ядра HaswellCore.
 
           Версия: v${{ steps.version.outputs.v }}
           Ветка: ${{ github.ref_name }}
           Коммит: ${{ github.sha }}
-          Jar сервера: Haswell-1.7.10-server-v${{ steps.version.outputs.v }}.jar
+          Jar сервера: HaswellCore-1.7.10-server-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
-          Лог смоук-теста: Haswell-v${{ steps.version.outputs.v }}-boot.log
-          Архив библиотек (офлайн): Haswell-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip
+          Лог смоук-теста: HaswellCore-v${{ steps.version.outputs.v }}-boot.log
+          Архив библиотек (офлайн): HaswellCore-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip
 
           Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
           Смоук-тест (headless-запуск сервера до баннера «Done») прошёл для этого артефакта.
 
           ## Офлайн-запуск без скачивания библиотек
-          Скачайте `Haswell-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip` и распакуйте его
+          Скачайте `HaswellCore-1.7.10-libraries-v${{ steps.version.outputs.v }}.zip` и распакуйте его
           рядом с jar сервера: внутри папка `libraries` со всеми библиотеками и их контрольными
           суммами (.md5). Сервер найдёт их на месте и не будет обращаться к репозиториям.
           Свой `server-icon.png` рядом с jar всегда имеет приоритет над встроенной иконкой по умолчанию.

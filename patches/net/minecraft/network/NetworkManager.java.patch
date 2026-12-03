@@ -4,9 +4,9 @@
  import cpw.mods.fml.common.network.internal.FMLProxyPacket;
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
-+import io.github.haswell.HaswellConfigs;
-+import io.github.haswell.HaswellModContainer;
-+import io.github.haswell.util.Stringify;
++import io.github.haswellcore.HaswellCoreConfigs;
++import io.github.haswellcore.HaswellCoreModContainer;
++import io.github.haswellcore.util.Stringify;
  import io.netty.bootstrap.Bootstrap;
  import io.netty.channel.Channel;
  import io.netty.channel.ChannelException;
@@ -95,11 +95,11 @@
  
          if (this.netHandler != null)
          {
-+            // Haswell start - track player for watchdog
++            // HaswellCore start - track player for watchdog
 +            if (netHandler instanceof NetHandlerPlayServer) {
 +                WatchdogThread.currentPlayer.set(((NetHandlerPlayServer) netHandler).playerEntity);
 +            }
-+            // Haswell end
++            // HaswellCore end
              for (int i = 1000; !this.receivedPacketsQueue.isEmpty() && i >= 0; --i)
              {
 -                Packet packet = (Packet)this.receivedPacketsQueue.poll();
@@ -113,29 +113,29 @@
 +                }
 +
 +                // CraftBukkit end
-+                // Haswell start - add packet timeout and logging
++                // HaswellCore start - add packet timeout and logging
 +                long start = System.currentTimeMillis();
 +                WatchdogThread.currentPacket.set(packet);
 +
 +                packet.processPacket(this.netHandler); // Original code
 +
-+                if (HaswellConfigs.configs.haswell_logging_packetTimeout) {
++                if (HaswellCoreConfigs.configs.haswell_logging_packetTimeout) {
 +                    long end = (System.currentTimeMillis() - start);
-+                    if (end > HaswellConfigs.configs.haswell_logging_packetTimeoutMs) {
-+                        HaswellModContainer.logger.warn("Packet processing took too long!!!");
++                    if (end > HaswellCoreConfigs.configs.haswell_logging_packetTimeoutMs) {
++                        HaswellCoreModContainer.logger.warn("Packet processing took too long!!!");
 +                        if (netHandler instanceof NetHandlerPlayServer) {
 +                            NetHandlerPlayServer server = (NetHandlerPlayServer) netHandler;
-+                            HaswellModContainer.logger.warn("Player: {}", server.playerEntity);
++                            HaswellCoreModContainer.logger.warn("Player: {}", server.playerEntity);
 +                        }
-+                        HaswellModContainer.logger.warn("packet: {}", Stringify.describePacket(packet));
++                        HaswellCoreModContainer.logger.warn("packet: {}", Stringify.describePacket(packet));
 +                    }
 +                }
 +                WatchdogThread.currentPacket.set(null);
-+                // Haswell end
++                // HaswellCore end
              }
  
              this.netHandler.onNetworkTick();
-+            WatchdogThread.currentPlayer.set(null); // Haswell - track player
++            WatchdogThread.currentPlayer.set(null); // HaswellCore - track player
          }
  
          this.channel.flush();

@@ -6,7 +6,7 @@
  
 +import co.aikar.timings.Timing;
 +import co.aikar.timings.Timings;
-+import io.github.haswell.HaswellTimings;
++import io.github.haswellcore.HaswellCoreTimings;
 +import net.minecraft.server.MinecraftServer;
  import org.apache.logging.log4j.Level;
  
@@ -43,7 +43,7 @@
 -        {
 -            for (; index < listeners.length; index++)
 +        if (MinecraftServer.serverStarted && Timings.isTimingsEnabled()) { //Only use timings after the startup and if Timings is Enabled.
-+            Timing eventTiming = HaswellTimings.getEventTiming(event);
++            Timing eventTiming = HaswellCoreTimings.getEventTiming(event);
 +            eventTiming.startTiming();
 +            IEventListener[] listeners = event.getListenerList().getListeners(busID);
 +            int index = 0;
@@ -52,7 +52,7 @@
 -                listeners[index].invoke(event);
 +                for (; index < listeners.length; index++)
 +                {
-+                    Timing listenerTimings = HaswellTimings.getListenerTiming(listeners[index],eventTiming); //Haswell
++                    Timing listenerTimings = HaswellCoreTimings.getListenerTiming(listeners[index],eventTiming); //HaswellCore
 +                    listenerTimings.startTiming();
 +                    listeners[index].invoke(event);
 +                    listenerTimings.stopTiming();

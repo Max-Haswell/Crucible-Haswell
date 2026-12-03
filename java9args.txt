@@ -1,7 +1,7 @@
 --illegal-access=warn
 -Djava.security.manager=allow
 -Dfile.encoding=UTF-8
--Dhaswell.weAreJava9=true
+-Dhaswellcore.weAreJava9=true
 --add-opens
 java.base/jdk.internal.loader=ALL-UNNAMED
 --add-opens

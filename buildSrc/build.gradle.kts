@@ -4,7 +4,7 @@ plugins {
     `maven-publish`
 }
 
-group = "io.github.haswell"
+group = "io.github.haswellcore"
 version = "1.2-SNAPSHOT"
 
 repositories {
@@ -66,9 +66,9 @@ tasks.named("compileJava").configure {
 
 gradlePlugin {
     plugins {
-        create("haswell") {
-            id = "haswell"
-            implementationClass = "io.github.haswell.forgegradle.HaswellDevPlugin"
+        create("haswellcore") {
+            id = "haswellcore"
+            implementationClass = "io.github.haswellcore.forgegradle.HaswellCoreDevPlugin"
         }
     }
 }
@@ -81,7 +81,7 @@ publishing {
 
             pom {
                 name.set(project.base.archivesName.get())
-                description.set("Gradle plugin for Haswell")
+                description.set("Gradle plugin for HaswellCore")
                 url.set("https://github.com/CrucibleMC/CrucibleGradle")
 
                 scm {

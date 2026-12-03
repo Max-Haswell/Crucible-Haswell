@@ -24,7 +24,7 @@
 package co.aikar.timings;
 
 import co.aikar.util.LoadingIntMap;
-import io.github.haswell.HaswellConfigs;
+import io.github.haswellcore.HaswellCoreConfigs;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
 import java.util.ArrayDeque;
@@ -129,7 +129,7 @@ public class TimingHandler implements Timing {
             last.timingDepth = 0;
             String reportTo;
             if ("Minecraft".equalsIgnoreCase(last.identifier.group)) {
-                reportTo = "Haswell! This is a potential bug in Haswell";
+                reportTo = "HaswellCore! This is a potential bug in HaswellCore";
             } else {
                 reportTo = "the plugin " + last.identifier.group + "(Look for errors above this in the logs)";
             }
@@ -214,7 +214,7 @@ public class TimingHandler implements Timing {
 
     public boolean shouldBeSkiped(){
         double result = this.record.getTotalTime() / (double) this.record.getCount();
-        return result < HaswellConfigs.configs.timings_ultraverbose_limiar;
+        return result < HaswellCoreConfigs.configs.timings_ultraverbose_limiar;
     }
 
     public boolean isEnabled() {

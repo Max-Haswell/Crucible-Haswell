@@ -19,7 +19,7 @@ public class TerminalConsoleWriterThread implements Runnable {
     public TerminalConsoleWriterThread(OutputStream output, ConsoleReader reader) {
         this.output = output;
         this.reader = reader;
-        // Haswell start - drain the logger since it will have duplicated content
+        // HaswellCore start - drain the logger since it will have duplicated content
         try {
             Field queues = QueueLogAppender.class.getDeclaredField("QUEUES");
             queues.setAccessible(true);
@@ -29,7 +29,7 @@ public class TerminalConsoleWriterThread implements Runnable {
         } catch (ReflectiveOperationException | NullPointerException e) {
             e.printStackTrace();
         }
-        // Haswell end
+        // HaswellCore end
     }
 
     public void run() {

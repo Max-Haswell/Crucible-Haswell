@@ -4,7 +4,7 @@
  import java.util.Map;
  import java.util.regex.Pattern;
  
-+import io.github.haswell.command.CommandRegistrationFilter;
++import io.github.haswellcore.command.CommandRegistrationFilter;
  import org.apache.commons.lang.Validate;
  import org.bukkit.Server;
  import org.bukkit.command.defaults.*;
@@ -29,11 +29,11 @@
       */
      private synchronized boolean register(String label, Command command, boolean isAlias, String fallbackPrefix) {
          knownCommands.put(fallbackPrefix + ":" + label, command);
-+        // Haswell start - leave the bare name free when the config asks for it, keeping owner:label reachable
++        // HaswellCore start - leave the bare name free when the config asks for it, keeping owner:label reachable
 +        if (CommandRegistrationFilter.isBlocked(fallbackPrefix, label, command)) {
 +            return false;
 +        }
-+        // Haswell end
++        // HaswellCore end
          if ((command instanceof VanillaCommand || isAlias) && knownCommands.containsKey(label)) {
              // Request is for an alias/fallback command and it conflicts with
              // a existing command or previous alias ignore it

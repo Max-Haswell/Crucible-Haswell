@@ -62,7 +62,7 @@
 +        {
 +            return;
 +        }
-+        //Haswell start - Fix ClassCastException (see https://github.com/Funwayguy/BetterQuesting/issues/605)
++        //HaswellCore start - Fix ClassCastException (see https://github.com/Funwayguy/BetterQuesting/issues/605)
 +        if (super.crafters.get(0) instanceof EntityPlayerMP){
 +            EntityPlayerMP player = (EntityPlayerMP) super.crafters.get(0);
 +            player.playerNetServerHandler.sendPacket(new S2FPacketSetSlot(player.openContainer.windowId, 0, craftResult));

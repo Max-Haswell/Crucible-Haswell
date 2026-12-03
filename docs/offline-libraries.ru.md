@@ -1,11 +1,11 @@
 # Офлайн-запуск: архив библиотек и иконка по умолчанию
 
-Начиная с релизов `haswell-v15` каждое опубликование содержит два файла:
+Начиная с релизов `haswell-v15` (теги до переименования v18 - `haswell-vN`, далее `haswellcore-vN`) каждое опубликование содержит два файла:
 
 | артефакт | что это |
 |---|---|
-| `Haswell-1.7.10-server-vN.jar` | само ядро |
-| `Haswell-1.7.10-libraries-vN.zip` | все библиотеки ядра + их контрольные суммы `.md5` |
+| `HaswellCore-1.7.10-server-vN.jar` | само ядро |
+| `HaswellCore-1.7.10-libraries-vN.zip` | все библиотеки ядра + их контрольные суммы `.md5` |
 
 Это тот же набор, что ядро скачивает само при первом запуске, только заранее: если место,
 куда ядро ходит за библиотеками (GitHub/maven-зеркала), недоступно с сервера, архив
@@ -35,9 +35,9 @@
 
 | ключ | значения | что делает |
 |---|---|---|
-| `haswell.libraryIntegrity` | `strict` (по умолчанию) / `warn` | `strict` перекачивает всё, что не совпало по `.md5`; `warn` оставляет локальные изменённые копии с предупреждением (нужно для GravitLauncher ServerWrapper, который патчит authlib на месте) |
-| `haswell.libraryRepos` | список URL через пробел | свои зеркала репозиториев в дополнение к встроенным |
-| `haswell.skipLibraryVerification` | `true`/`false` | полностью пропускает проверку целостности |
+| `haswellcore.libraryIntegrity` | `strict` (по умолчанию) / `warn` | `strict` перекачивает всё, что не совпало по `.md5`; `warn` оставляет локальные изменённые копии с предупреждением (нужно для GravitLauncher ServerWrapper, который патчит authlib на месте) |
+| `haswellcore.libraryRepos` | список URL через пробел | свои зеркала репозиториев в дополнение к встроенным |
+| `haswellcore.skipLibraryVerification` | `true`/`false` | полностью пропускает проверку целостности |
 
 ## Иконка сервера по умолчанию
 
@@ -55,8 +55,8 @@
 
 ```
 sha256sums.txt
-<sha>  Haswell-1.7.10-server-vN.jar
-<sha>  Haswell-1.7.10-libraries-vN.zip
+<sha>  HaswellCore-1.7.10-server-vN.jar
+<sha>  HaswellCore-1.7.10-libraries-vN.zip
 ```
 
 Сверять можно так: Windows `certutil -hashfile <файл> SHA256`, Linux/macOS `sha256sum -c sha256sums.txt`.

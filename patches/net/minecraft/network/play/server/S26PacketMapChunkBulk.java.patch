@@ -12,7 +12,7 @@
  import net.minecraft.network.play.INetHandlerPlayClient;
  import net.minecraft.world.chunk.Chunk;
  
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
 +
  public class S26PacketMapChunkBulk extends Packet
  {
@@ -22,7 +22,7 @@
      private int[] field_149262_d;
      private byte[] field_149263_e;
 -    private byte[][] field_149260_f;
-+    private byte[][] field_149260_f; // Haswell - the server fills it only when a mixin may read it
++    private byte[][] field_149260_f; // HaswellCore - the server fills it only when a mixin may read it
 +    private int[] chunkDataLengths;
      private int field_149261_g;
      private boolean field_149267_h;
@@ -37,9 +37,9 @@
 +        @Override
 +        protected Deflater initialValue()
 +        {
-+            // Haswell - read once per thread: the level is a restart-time decision, not a per
++            // HaswellCore - read once per thread: the level is a restart-time decision, not a per
 +            // packet one, and reapplying it on a pooled deflater costs a wasted deflate() call
-+            return new Deflater(clampCompressionLevel(HaswellConfigs.configs.haswell_optimization_chunkCompressionLevel));
++            return new Deflater(clampCompressionLevel(HaswellCoreConfigs.configs.haswell_optimization_chunkCompressionLevel));
 +        }
 +    };
 +    // CraftBukkit end
@@ -54,7 +54,7 @@
 +        this.chunkDataLengths = new int[i];
          this.field_149267_h = !p_i45197_1_.isEmpty() && !((Chunk)p_i45197_1_.get(0)).worldObj.provider.hasNoSky;
 -        int j = 0;
-+        // Haswell start - id-extending mods hook S21PacketChunkData.func_149269_a to send their own
++        // HaswellCore start - id-extending mods hook S21PacketChunkData.func_149269_a to send their own
 +        // block storage, and may replace writePacketData with one that reads the per chunk arrays.
 +        // So with one mixed in, each chunk is copied through that method and its array is kept.
 +        // Otherwise measure every chunk first so the raw buffer is allocated once, at its exact
@@ -119,7 +119,7 @@
 +        {
 +            j = S21PacketChunkData.writeChunkData((Chunk)p_i45197_1_.get(k), true, layouts[k], this.field_149268_i, j);
 +        }
-+        // Haswell end
++        // HaswellCore end
      }
  
 -    private void deflate()
@@ -162,7 +162,7 @@
 -        finally
 +    }
 +
-+    // Haswell start
++    // HaswellCore start
 +    // new Deflater accepts -1..9 and throws outside it, so a typo in the config must not become an
 +    // exception on the netty thread. -1 is zlib's own default level rather than a value under the
 +    // floor, so it passes through: clamping it to NO_COMPRESSION would ship chunks uncompressed.
@@ -182,7 +182,7 @@
 +        return level > Deflater.BEST_COMPRESSION ? Deflater.BEST_COMPRESSION : level;
      }
  
-+    // Haswell end
++    // HaswellCore end
 +    // CraftBukkit end
 +
      public static int func_149258_c()

@@ -1,7 +1,7 @@
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.bundling.Zip
 import org.gradle.api.publish.maven.MavenPublication
-import io.github.haswell.forgegradle.tasks.DelayedJar
+import io.github.haswellcore.forgegradle.tasks.DelayedJar
 import org.gradle.api.artifacts.ModuleVersionIdentifier
 import java.io.ByteArrayOutputStream
 // Imported, not referenced as java.security.*: in a build script `java` resolves to the
@@ -12,7 +12,7 @@ plugins {
     base
     id("maven-publish")
     id("java-library")
-    id("haswell") // Assuming this is a custom plugin still available
+    id("haswellcore") // Assuming this is a custom plugin still available
 }
 
 buildscript {
@@ -56,7 +56,7 @@ repositories {
     }
 }
 
-configure<io.github.haswell.forgegradle.DevExtension> {
+configure<io.github.haswellcore.forgegradle.DevExtension> {
     version = "1.7.10"
     mcpVersion = "9.08"
     mainClass = "cpw.mods.fml.relauncher.ServerLaunchWrapper"
@@ -78,16 +78,16 @@ extensions.configure<ExtraPropertiesExtension>("ext") {
     set("revision", "1.0.7")
 }
 
-group = "io.github.haswell"
+group = "io.github.haswellcore"
 
 // Last-resort version for builds with no git metadata at all (no branch, no tag).
-val haswellVersion = "5.4"
-// Release tag (haswell-vN) for the build. CI passes the tag it is about to publish
-// (-PhaswellReleaseTag=haswell-vN) so the jar's Implementation-Version - and therefore
+val haswellCoreVersion = "5.4"
+// Release tag (haswellcore-vN) for the build. CI passes the tag it is about to publish
+// (-PhaswellcoreReleaseTag=haswellcore-vN) so the jar's Implementation-Version - and therefore
 // the boot banner - matches the release name; locally a real git tag on HEAD is used.
-val releaseTag: String? = (findProperty("haswellReleaseTag") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+val releaseTag: String? = (findProperty("haswellcoreReleaseTag") as String?)?.trim()?.takeIf { it.isNotEmpty() }
     ?: try {
-        runGit("tag", "--points-at", "HEAD", "--list", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
+        runGit("tag", "--points-at", "HEAD", "--list", "haswellcore-v*", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
     } catch (e: Exception) {
         null
     }
@@ -97,7 +97,7 @@ version = releaseTag?.let { "${extra["mcVersion"]}-$it" }
         // Sanitize the branch: a '/' in it would leak into the jar path as a nested directory.
         "${extra["mcVersion"]}-${gitInfo("branch").replace('/', '-')}-${gitInfo("hash")}"
     } else {
-        "${extra["mcVersion"]}-$haswellVersion"
+        "${extra["mcVersion"]}-$haswellCoreVersion"
     }
 
 val libraries by configurations.creating {
@@ -184,8 +184,8 @@ tasks.named<Jar>("jar").configure {
                 "TweakClass" to "cpw.mods.fml.common.launcher.FMLTweaker",
                 "Main-Class" to "cpw.mods.fml.relauncher.ServerLaunchWrapper",
                 "Class-Path" to generateClasspath(),
-                "Haswell-Libs" to generateMavenLibs(),
-                "Haswell-Deferred-Libs" to generateDeferredLibs()
+                "HaswellCore-Libs" to generateMavenLibs(),
+                "HaswellCore-Deferred-Libs" to generateDeferredLibs()
             )
         )
     }
@@ -212,8 +212,8 @@ tasks.named<DelayedJar>("packageServer").configure {
                     "TweakClass" to "cpw.mods.fml.common.launcher.FMLTweaker",
                     "Main-Class" to "cpw.mods.fml.relauncher.ServerLaunchWrapper",
                     "Class-Path" to generateClasspath(),
-                    "Haswell-Libs" to generateMavenLibs(),
-                    "Haswell-Deferred-Libs" to generateDeferredLibs()
+                    "HaswellCore-Libs" to generateMavenLibs(),
+                    "HaswellCore-Deferred-Libs" to generateDeferredLibs()
                 )
             )
         }
@@ -266,13 +266,13 @@ tasks.register<Zip>("packageLibraries") {
     }
     from(checksumRoot)
 
-    group = "haswell"
-    description = "Package all necessary libraries to run Haswell, in case the server cannot download them at runtime"
+    group = "haswellcore"
+    description = "Package all necessary libraries to run HaswellCore, in case the server cannot download them at runtime"
 }
 
 publishing {
     publications {
-        create<MavenPublication>("haswell") {
+        create<MavenPublication>("haswellcore") {
             artifact(tasks.named("packageApi"))
             artifact(tasks.named("packageJavadoc"))
         }
@@ -334,7 +334,7 @@ fun generateMavenLibs(): String =
     }
 
 // Deferred libraries are downloaded and verified like the rest, only the Class-Path skips them -
-// unless the running JVM is too old to load them at all, in which case HaswellMetadata leaves them
+// unless the running JVM is too old to load them at all, in which case HaswellCoreMetadata leaves them
 // out of the download list too and a JVM swap fetches them on the first start.
 fun generateDeferredLibs(): String =
     configurations["libraries"].resolvedConfiguration.resolvedArtifacts

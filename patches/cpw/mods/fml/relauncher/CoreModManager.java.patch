@@ -23,9 +23,9 @@
  import java.util.jar.Attributes;
  import java.util.jar.JarFile;
  
-+import io.github.haswell.HaswellModContainer;
-+import io.github.haswell.bootstrap.HaswellCoremodHook;
-+import io.github.haswell.bootstrap.HaswellServerMainHook;
++import io.github.haswellcore.HaswellCoreModContainer;
++import io.github.haswellcore.bootstrap.HaswellCoremodHook;
++import io.github.haswellcore.bootstrap.HaswellCoreServerMainHook;
  import net.minecraft.launchwrapper.ITweaker;
  import net.minecraft.launchwrapper.Launch;
  import net.minecraft.launchwrapper.LaunchClassLoader;
@@ -85,9 +85,9 @@
          }
  
          FMLRelaunchLog.fine("All fundamental core mods are successfully located");
-+        // Haswell start - too lazy for creating a coremod
++        // HaswellCore start - too lazy for creating a coremod
 +        HaswellCoremodHook.coremodHandleLaunch(mcDir, classLoader, tweaker);
-+        // Haswell end
++        // HaswellCore end
          // Now that we have the root plugins loaded - lets see what else might
          // be around
          String commandLineCoremods = System.getProperty("fml.coreMods.load", "");

@@ -1,6 +1,6 @@
 package org.spigotmc;
 
-import io.github.haswell.HaswellConfigs;
+import io.github.haswellcore.HaswellCoreConfigs;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -241,7 +241,7 @@ public class SpigotWorldConfig {
         maxBulkChunk = getInt("max-bulk-chunks", 5);
         log("Sending up to " + maxBulkChunk + " chunks per packet");
 
-        int perTick = HaswellConfigs.configs.haswell_optimization_maxChunkSendsPerTick;
+        int perTick = HaswellCoreConfigs.configs.haswell_optimization_maxChunkSendsPerTick;
 
         if (maxBulkChunk > perTick) {
             // Not log(): that one is gated behind spigot.yml's 'verbose', which is off by default,
@@ -249,7 +249,7 @@ public class SpigotWorldConfig {
             // needs to hear it now sizes the packet and no longer the tick.
             Bukkit.getLogger().warning("max-bulk-chunks is " + maxBulkChunk + " but only " + perTick
                     + " chunks leave per tick: that setting now sizes the packet, so raise"
-                    + " haswell.optimization.maxChunkSendsPerTick to stream more than " + perTick);
+                    + " haswellcore.optimization.maxChunkSendsPerTick to stream more than " + perTick);
         }
     }
 

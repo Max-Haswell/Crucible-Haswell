@@ -1,12 +1,12 @@
-# Haswell за GravitLauncher (ServerWrapper)
+# HaswellCore за GravitLauncher (ServerWrapper)
 
 Русская версия [gravitlauncher.md](gravitlauncher.md).
 
 GravitLauncher [LaunchServer](https://github.com/GravitLauncher/Launcher) умеет запускать сервер
-Haswell как обычный сервер Minecraft, а `ServerWrapper.jar` привязывает сервер к авторизации
+HaswellCore как обычный сервер Minecraft, а `ServerWrapper.jar` привязывает сервер к авторизации
 GravitLauncher, чтобы могли заходить непремийные игроки, вошедшие через лаунчер.
 
-Здесь описано, как это настроить с Haswell, и что ядро делает для совместимости с ServerWrapper
+Здесь описано, как это настроить с HaswellCore, и что ядро делает для совместимости с ServerWrapper
 (проверено на GravitLauncher **v5.4.5**).
 
 ## Требования
@@ -14,7 +14,7 @@ GravitLauncher, чтобы могли заходить непремийные и
 * GravitLauncher v5.4.5 или новее (LaunchServer + `ServerWrapper.jar` из релизных артефактов).
   Внимание: лаунчер 5.6.0+ требует Java 17+ для itself; ServerWrapper работает на Java 8+.
   Версия 5.7.13 для игроков не подходит — она потянет за собой Java 17 у клиентов.
-* Релизный jar Haswell (`Haswell-1.7.10-<версия>.jar`) с папкой `libraries/`.
+* Релизный jar HaswellCore (`HaswellCore-1.7.10-<версия>.jar`) с папкой `libraries/`.
 * `online-mode=true` в `server.properties` — AuthLib от GravitLauncher проверяет сессии игроков
   по auth-серверу лаунчера, поэтому проверка сессий должна оставаться включённой.
 
@@ -26,16 +26,16 @@ GravitLauncher, чтобы могли заходить непремийные и
    token server <имя-сервера> std true
    ```
 
-2. В каталоге сервера (рядом с jar Haswell) скопируйте `ServerWrapper.jar` и запустите:
+2. В каталоге сервера (рядом с jar HaswellCore) скопируйте `ServerWrapper.jar` и запустите:
 
    ```
    java -jar ServerWrapper.jar setup
    ```
 
    Ответьте на вопросы:
-   * *имя файла jar сервера* — `Haswell-1.7.10-<версия>.jar`. ServerWrapper читает `Main-Class`
+   * *имя файла jar сервера* — `HaswellCore-1.7.10-<версия>.jar`. ServerWrapper читает `Main-Class`
      из манифеста jar (`cpw.mods.fml.relauncher.ServerLaunchWrapper`) и проверяет, что класс
-     загружается, — это так: манифест Haswell выбирается правильно, даже если `ServerWrapper.jar`
+     загружается, — это так: манифест HaswellCore выбирается правильно, даже если `ServerWrapper.jar`
      стоит перед ним в classpath.
    * *имя сервера* — имя профиля сервера в LaunchServer.
    * *адрес websocket* — `ws://<хост-launchserver>:<порт>/api`.
@@ -44,11 +44,11 @@ GravitLauncher, чтобы могли заходить непремийные и
    Будут записаны `ServerWrapperConfig.json` и `start.sh`/`start.bat`, которые запускают:
 
    ```
-   java -cp ServerWrapper.jar:Haswell-1.7.10-<версия>.jar pro.gravit.launcher.server.ServerWrapper
+   java -cp ServerWrapper.jar:HaswellCore-1.7.10-<версия>.jar pro.gravit.launcher.server.ServerWrapper
    ```
 
-3. Запустите сервер. При самом первом запуске Haswell скачает свои `libraries/` и завершится с
-   сообщением `Haswell installed! A restart is required to be able to boot.` — запустите ещё раз
+3. Запустите сервер. При самом первом запуске HaswellCore скачает свои `libraries/` и завершится с
+   сообщением `HaswellCore installed! A restart is required to be able to boot.` — запустите ещё раз
    (LaunchServer сам перезапускает управляемые процессы).
 
 ## Авторизация игроков (AuthLib)
@@ -62,10 +62,10 @@ GravitLauncher, чтобы могли заходить непремийные и
 стартового скрипта:
 
 ```
-java -cp authlib-<версия>.jar:ServerWrapper.jar:Haswell-1.7.10-<версия>.jar pro.gravit.launcher.server.ServerWrapper
+java -cp authlib-<версия>.jar:ServerWrapper.jar:HaswellCore-1.7.10-<версия>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
-Ничего на диске не меняется, поэтому строгая проверка библиотек Haswell по умолчанию продолжает
+Ничего на диске не меняется, поэтому строгая проверка библиотек HaswellCore по умолчанию продолжает
 работать.
 
 ### Вариант B — `ServerWrapper installAuthlib`
@@ -75,44 +75,44 @@ java -jar ServerWrapper.jar installAuthlib authlib.jar
 ```
 
 Это перезаписывает authlib из лаунчера во всех jar серверного каталога, которые содержат
-`com/mojang/authlib`. В установке Haswell это `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
+`com/mojang/authlib`. В установке HaswellCore это `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
 (ванильный серверный jar несёт authlib внутри себя).
 
-Haswell сверяет библиотеки с записанными MD5-контрольными суммами и при следующем запуске
-скачает файл заново, молча отменяя патч лаунчера. Чтобы сохранить пропатченный файл,кажите Haswell
+HaswellCore сверяет библиотеки с записанными MD5-контрольными суммами и при следующем запуске
+скачает файл заново, молча отменяя патч лаунчера. Чтобы сохранить пропатченный файл,кажите HaswellCore
 хранить изменённые библиотеки вместо замены — либо в стартовом скрипте:
 
 ```
-java -Dhaswell.libraryIntegrity=warn -cp ServerWrapper.jar:Haswell-1.7.10-<версия>.jar pro.gravit.launcher.server.ServerWrapper
+java -Dhaswellcore.libraryIntegrity=warn -cp ServerWrapper.jar:HaswellCore-1.7.10-<версия>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
 либо в `inject.properties` (создаётся рядом с jar при первом запуске):
 
 ```
-haswell.libraryIntegrity=warn
+haswellcore.libraryIntegrity=warn
 ```
 
 Как альтернатива свойству, впишите `skip` в файл контрольной суммы пропатченного jar
-(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — Haswell пропускает проверку любой
+(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — HaswellCore пропускает проверку любой
 библиотеки, у которой в файле суммы стоит `skip`.
 
-С `haswell.libraryIntegrity=warn` Haswell по-прежнему скачивает *отсутствующие* библиотеки, но
+С `haswellcore.libraryIntegrity=warn` HaswellCore по-прежнему скачивает *отсутствующие* библиотеки, но
 *изменённые* оставляет с предупреждением, так что патчи лаунчера переживают перезапуски.
 По умолчанию (`strict`) старое поведение: любое расхождение контрольной суммы считается
 повреждением, и файл скачивается заново.
 
 ## Что ядро делает ради совместимости с ServerWrapper
 
-* **Выбор манифеста** — Haswell читает свою версию/метаданные из того `META-INF/MANIFEST.MF`
+* **Выбор манифеста** — HaswellCore читает свою версию/метаданные из того `META-INF/MANIFEST.MF`
   в classpath, который несёт `Forge-Version`, а не из первого jar (первым идёт ServerWrapper.jar).
 * **Починка свойства classpath** — записи манифеста `Class-Path` разрешаются относительно папки
   самого серверного jar и дописываются в `java.class.path`, поэтому бутстрап и FML находят все
   библиотеки независимо от рабочего каталога и обёртки.
-* **Сторонние загрузчики классов** — когда обёртка грузит jar Haswell своим `URLClassLoader`
+* **Сторонние загрузчики классов** — когда обёртка грузит jar HaswellCore своим `URLClassLoader`
   (режим `LAUNCHER`-загрузчика ServerWrapper), манифестный `Class-Path` этим загрузчиком не
   разрешается. Бутстрап-классы (RetroFuturaBootstrap, ASM) тогда резвятся через резервный
   загрузчик, собранный из расположения серверного jar и исправленного `java.class.path`.
-* **Политика целостности библиотек** — `haswell.libraryIntegrity` (`strict`/`warn`), описана выше,
+* **Политика целостности библиотек** — `haswellcore.libraryIntegrity` (`strict`/`warn`), описана выше,
   чтобы внешне пропатченные библиотеки не откатывались при каждом перезапуске.
 
 ## Диагностика запуска и переключатель RFB
@@ -121,7 +121,7 @@ haswell.libraryIntegrity=warn
 чувствительные к безопасности бутстрап-классы:
 
 ```
-[Haswell] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from Haswell-1.7.10-<версия>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
+[HaswellCore] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from HaswellCore-1.7.10-<версия>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
 ```
 
 Начните читать её при проблемах с авторизацией или загрузкой классов под обёрткой: она показывает,
@@ -136,7 +136,7 @@ haswell.libraryIntegrity=warn
 с ванильным launchwrapper. Флаг отказа:
 
 ```
-haswell.rfb.enabled=false
+haswellcore.rfb.enabled=false
 ```
 
 (в `inject.properties` или как `-D`-флаг). С набором библиотек по умолчанию он честно падает
@@ -158,32 +158,32 @@ JANSI на Windows, который переводит консоль в режи
 
 ## Язык консоли
 
-Сообщения консоли переводятся на русский: язык выбирается property `haswell.language`
+Сообщения консоли переводятся на русский: язык выбирается property `haswellcore.language`
 (`ru`/`en`, в `inject.properties` или `-D`). Без явного флага консоль и комментарии
 конфигов остаются английскими — системная локаль JVM не учитывается.
-Словари лежат в jar в `assets/haswell-core/lang/` и перезаписываются файлами из папки
-`haswell-core-lang/` рядом с jar; формат и правила — в [localization.md](localization.md).
+Словари лежат в jar в `assets/haswellcore/lang/` и перезаписываются файлами из папки
+`haswellcore-lang/` рядом с jar; формат и правила — в [localization.md](localization.md).
 
 ## Устранение неполадок
 
 * `We appear to be missing one or more essential library files.` — папка `libraries/` неполная или
-  кто-то отключил установку библиотек. Уберите переопределения `-Dhaswell.skipLibraryVerification` /
-  `-Dhaswell.skipFixClasspath` и запустите снова.
+  кто-то отключил установку библиотек. Уберите переопределения `-Dhaswellcore.skipLibraryVerification` /
+  `-Dhaswellcore.skipFixClasspath` и запустите снова.
 * Игроков выкидывает с `Failed to verify username!` при `online-mode=true` — замена AuthLib не
-  действует: проверьте порядок classpath (вариант A) либо что `haswell.libraryIntegrity=warn`
+  действует: проверьте порядок classpath (вариант A) либо что `haswellcore.libraryIntegrity=warn`
   выставлен и патч пережил перезапуск (вариант B). Начните со строки `Boot diagnostics` в логе
   сервера (выше): если `authlib from ...` указывает на jar обёртки вместо серверного/AuthLib-jar,
   поменяйте порядок classpath так, чтобы нужная AuthLib побеждала.
 * Ошибка сессии/авторизации появляется только при RetroFuturaBootstrap в цепочке запуска —
   поставленный launchwrapper не может стартовать без RFB, поэтому изоляционный тест: подмените
-  jar на ванильный `launchwrapper` и запустите с `haswell.rfb.enabled=false`; если ошибка
+  jar на ванильный `launchwrapper` и запустите с `haswellcore.rfb.enabled=false`; если ошибка
   исчезла, виновник (или переменная, которую надо отлаживать) — RFB или вытекающий из него
   classpath.
-* Сервер завершается сразу после `Haswell installed! A restart is required...` — это нормально
+* Сервер завершается сразу после `HaswellCore installed! A restart is required...` — это нормально
   при первом запуске после скачивания библиотек; запустите ещё раз.
 * Мод сообщает `NoSuchMethodError`/`NoClassDefFoundError` в `com.google.gson` — `ServerWrapper.jar`
-  это shaded-jar со своим (нереелоцированным) gson 2.10.1, и он стоит перед jar Haswell в
-  classpath, поэтому игровой код может взять gson из обёртки, а не из библиотек Haswell.
+  это shaded-jar со своим (нереелоцированным) gson 2.10.1, и он стоит перед jar HaswellCore в
+  classpath, поэтому игровой код может взять gson из обёртки, а не из библиотек HaswellCore.
   Постановка серверного jar первой чинит порядок, не ломая обёртку:
-  `-cp Haswell-1.7.10-<версия>.jar:ServerWrapper.jar` (с вариантом A держите `authlib-<версия>.jar`
+  `-cp HaswellCore-1.7.10-<версия>.jar:ServerWrapper.jar` (с вариантом A держите `authlib-<версия>.jar`
   перед обоими).

@@ -8,7 +8,7 @@
 +import java.io.FileNotFoundException;
  import java.io.IOException;
 +
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
  import net.minecraft.server.MinecraftServer;
  import net.minecraft.server.management.ServerConfigurationManager;
  import org.apache.logging.log4j.LogManager;
@@ -18,7 +18,7 @@
          {
 +            if (ioexception instanceof FileNotFoundException)
 +            {
-+                if (!HaswellConfigs.configs.haswell_logging_reduceSpam)
++                if (!HaswellCoreConfigs.configs.haswell_logging_reduceSpam)
 +                    field_164439_d.warn("Failed to load ip banlist: file not found, using an empty list");
 +                return;
 +            }
@@ -31,7 +31,7 @@
          {
 +            if (ioexception instanceof FileNotFoundException)
 +            {
-+                if (!HaswellConfigs.configs.haswell_logging_reduceSpam)
++                if (!HaswellCoreConfigs.configs.haswell_logging_reduceSpam)
 +                    field_164439_d.warn("Failed to load user banlist: file not found, using an empty list");
 +                return;
 +            }
@@ -44,7 +44,7 @@
          {
 +            if (exception instanceof FileNotFoundException)
 +            {
-+                if (!HaswellConfigs.configs.haswell_logging_reduceSpam)
++                if (!HaswellCoreConfigs.configs.haswell_logging_reduceSpam)
 +                    field_164439_d.warn("Failed to load operators list: file not found, using an empty list");
 +                return;
 +            }
@@ -57,7 +57,7 @@
          {
 +            if (exception instanceof FileNotFoundException)
 +            {
-+                if (!HaswellConfigs.configs.haswell_logging_reduceSpam)
++                if (!HaswellCoreConfigs.configs.haswell_logging_reduceSpam)
 +                    field_164439_d.warn("Failed to load white-list: file not found, using an empty list");
 +                return;
 +            }

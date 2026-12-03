@@ -14,7 +14,7 @@
  import java.util.Set;
 -import java.util.concurrent.ConcurrentHashMap;
 +
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
  import net.minecraft.crash.CrashReport;
  import net.minecraft.crash.CrashReportCategory;
  import net.minecraft.entity.EnumCreatureType;
@@ -80,7 +80,7 @@
 +    public Chunk defaultEmptyChunk;
 +    public IChunkProvider currentChunkProvider;
 +    public IChunkLoader currentChunkLoader;
-+    public boolean loadChunkOnProvideRequest = HaswellConfigs.configs.cauldron_settings_loadChunkOnRequest; // Cauldron - if true, allows mods to force load chunks. to disable, set load-chunk-on-request in cauldron.yml to false
++    public boolean loadChunkOnProvideRequest = HaswellCoreConfigs.configs.cauldron_settings_loadChunkOnRequest; // Cauldron - if true, allows mods to force load chunks. to disable, set load-chunk-on-request in cauldron.yml to false
 +    public int initialTick; // Cauldron counter to keep track of when this loader was created
 +    public List loadedChunks = new ArrayList(); // Cauldron - vanilla compatibility
 +    public WorldServer worldObj;
@@ -396,7 +396,7 @@
  
              if (this.currentChunkProvider != null)
              {
-+                try (co.aikar.timings.Timing ignored = this.worldObj.timings.syncChunkLoadPopulateTimer.startTiming()) { // Paper //Haswell - Is this right? I think so
++                try (co.aikar.timings.Timing ignored = this.worldObj.timings.syncChunkLoadPopulateTimer.startTiming()) { // Paper //HaswellCore - Is this right? I think so
                  this.currentChunkProvider.populate(p_73153_1_, p_73153_2_, p_73153_3_);
 +                // CraftBukkit start
 +                BlockSand.fallInstantly = true;
@@ -436,7 +436,7 @@
  
      public boolean saveChunks(boolean p_73151_1_, IProgressUpdate p_73151_2_)
      {
-+        try (co.aikar.timings.Timing timed = worldObj.timings.chunkSaveData.startTiming()) { // Paper - Timings //Haswell - Is this right? I think so
++        try (co.aikar.timings.Timing timed = worldObj.timings.chunkSaveData.startTiming()) { // Paper - Timings //HaswellCore - Is this right? I think so
          int i = 0;
 -        ArrayList arraylist = Lists.newArrayList(this.loadedChunks);
 +        // Cauldron start - use thread-safe method for iterating loaded chunks
@@ -578,7 +578,7 @@
 +    {
 +        return this.worldObj.findingSpawnPoint ||
 +                this.loadChunkOnProvideRequest ||
-+                (MinecraftServer.callingForgeTick && HaswellConfigs.configs.cauldron_settings_loadChunkOnForgeTick) ||
++                (MinecraftServer.callingForgeTick && HaswellCoreConfigs.configs.cauldron_settings_loadChunkOnForgeTick) ||
 +                (MinecraftServer.currentTick - initialTick <= 100);
 +    }
 +
@@ -592,7 +592,7 @@
 +    private boolean shouldUnloadChunk(Chunk chunk)
 +    {
 +        if (chunk == null) return false;
-+        return MinecraftServer.getServer().getTickCounter() - chunk.lastAccessedTick > HaswellConfigs.configs.cauldron_settings_chunkGCGracePeriod;
++        return MinecraftServer.getServer().getTickCounter() - chunk.lastAccessedTick > HaswellCoreConfigs.configs.cauldron_settings_chunkGCGracePeriod;
 +    }
 +
 +

@@ -99,7 +99,7 @@
 -
 -        if (flag)
 +        ItemStack.currentPlayer = player; // Cauldron
-+        // Haswell start - remember whether we were proxying; the capture flags are reset in the finally below so an
++        // HaswellCore start - remember whether we were proxying; the capture flags are reset in the finally below so an
 +        // exception thrown by onItemUse can never leave the world stuck in capture mode.
 +        boolean proxying = world.captureAndProxyBlocks;
 +        boolean flag;
@@ -123,7 +123,7 @@
 +                world.captureItemDrops = false;
 +            world.worldChangeHolder.discardChanges();
 +        }
-+        // Haswell end
++        // HaswellCore end
 +        // Cauldron start
 +        if (flag && proxying && !world.capturedBlockSnapshots.isEmpty())
 +        {

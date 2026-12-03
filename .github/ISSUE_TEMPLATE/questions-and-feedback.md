@@ -8,5 +8,5 @@ assignees: ''
 ---
 
 <!---
-For simple questions and feedback, you may ask any question related to haswell, non-relevant questions may be closed. We recommend joining our discord for general modding and server questions.
+For simple questions and feedback, you may ask any question related to haswellcore, non-relevant questions may be closed. We recommend joining our discord for general modding and server questions.
 --->

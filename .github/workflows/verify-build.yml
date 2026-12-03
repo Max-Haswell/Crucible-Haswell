@@ -23,8 +23,8 @@ jobs:
       - name: Show debug info
         run: ./gradlew --version
 
-      - name: Setup Haswell
-        run: ./gradlew cleanCache clean setupHaswell --refresh-dependencies
+      - name: Setup HaswellCore
+        run: ./gradlew cleanCache clean setupHaswellCore --refresh-dependencies
 
-      - name: Build Haswell distribution packages
+      - name: Build HaswellCore distribution packages
         run: ./gradlew buildPackages

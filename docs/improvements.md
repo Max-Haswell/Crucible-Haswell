@@ -1,4 +1,4 @@
-# Haswell — предложения по улучшению и модернизации
+# HaswellCore — предложения по улучшению и модернизации
 
 Аудит кодовой базы: декабрь 2025 (сборка v9). Ограничения, которые соблюдаем всегда:
 Java 8 у игроков, GravitLauncher v5.4.5, сценарий «скачал лаунчер — играешь».
@@ -15,11 +15,11 @@ Java 8 у игроков, GravitLauncher v5.4.5, сценарий «скачал
 5.3, 6.1, 6.2, 6.3, 7.1, 7.2, 7.3 (проверено). Частично: 1.1. Отложено: 5.2, всё из раздела 4.
 
 * 1.1 — частично: последний живой ключ `cauldron.yml` (`plugin-settings.allow-reload`)
-  перенесён в `Haswell.yml` как `plugin-settings.allowReload` со старым fallback;
+  перенесён в `HaswellCore.yml` как `plugin-settings.allowReload` со старым fallback;
   `spigot.yml`/`entities.yml`/`tileentities.yml` оставлены — это живой legacy-слой и
   данные маппинга id для существующих миров, а не настройки; полная миграция — отдельный
   релиз с миграцией и смоук-тестами на старых мирах. Карта файлов: `docs/config-files.md`.
-* 1.3 — при старте `Haswell.yml` печатает `[Haswell] Unknown key(s) ...` для ключей,
+* 1.3 — при старте `HaswellCore.yml` печатает `[HaswellCore] Unknown key(s) ...` для ключей,
   которые не читает ни один параметр (опечатки больше не молчат).
 * 2.4 — deferred-библиотеки (nashorn) не скачиваются на JVM, которая их не запустит;
   при смене JVM на Java 11+ догрузка произойдёт сама (цикл «скачал — перезапусти»).
@@ -36,15 +36,15 @@ Java 8 у игроков, GravitLauncher v5.4.5, сценарий «скачал
 * 7.3 — проверено: `WatchdogThread` в сборке никогда не запускается — спамить нечему.
 
 Сверх плана в v11: цветная консоль только по уровню (`[поток/УРОВЕНЬ]`), локализация
-консольных строк и комментариев `Haswell.yml` (`assets/haswell-core/lang`, `haswell.language`) —
+консольных строк и комментариев `HaswellCore.yml` (`assets/haswellcore/lang`, `haswellcore.language`) —
 см. `docs/localization.md`.
 
 ## 1. Конфигурации: объединить и почистить
 
-1.1 **Один файл вместо зоопарка.** Сейчас живут `Haswell.yml` (новый фреймворк
-`io.github.haswell.util.config`), `cauldron.yml` (легаси `CauldronConfig` + `Setting`),
+1.1 **Один файл вместо зоопарка.** Сейчас живут `HaswellCore.yml` (новый фреймворк
+`io.github.haswellcore.util.config`), `cauldron.yml` (легаси `CauldronConfig` + `Setting`),
 `spigot.yml`, а поверх старых настроек — `SushchestvoConfig` (сущности),
-`TileEntityConfig`, `CauldronWorldConfig`. Предложение: всё переносить в `Haswell.yml`;
+`TileEntityConfig`, `CauldronWorldConfig`. Предложение: всё переносить в `HaswellCore.yml`;
 при первом старте читать старые ключи из легаси-файлов и записывать в новый с предупреждением;
 через 2–3 релиза легаси-чтение удалить.
 Effort: M · Risk: низкий (есть миграция и fallback).
@@ -54,7 +54,7 @@ IRC `#cauldron @ esper.net` и форум `cauldron.minecraftforge.net` (оба 
 легаси — ссылки spigotmc. Заменить на актуальные адреса проекта.
 Effort: S · Risk: нет.
 
-1.3 **Валидация при старте.** Писать предупреждение о неизвестных ключах в `Haswell.yml`
+1.3 **Валидация при старте.** Писать предупреждение о неизвестных ключах в `HaswellCore.yml`
 (опечатки админа сейчас молча игнорируются) и о значениях вне допустимого диапазона.
 Effort: S · Risk: нет.
 
@@ -64,7 +64,7 @@ Effort: S · Risk: нет.
 `scala-reflect`, `scala-swing`, `scala-actors`, `scala-continuations`, `scala-parser-combinators`
 (2.11.x), `akka-actor_2.11`, `com.typesafe:config`. `scala-swing` на headless-сервере вообще
 лишний. Это десятки мегабайт в `libraries/` и при первом скачивании. Удалить из `libraries`
-(проверить смоук-тестом; при необходимости перевести в `Haswell-Deferred-Libs`).
+(проверить смоук-тестом; при необходимости перевести в `HaswellCore-Deferred-Libs`).
 Effort: S · Risk: низкий.
 
 2.2 **`jetty-servlet 9.0.3.v20130506` (2013 год) + `javax.servlet-api`** — ноль использований.
@@ -91,7 +91,7 @@ Effort: S · Risk: нет.
 dl.bukkit.org» в `CraftServer`.
 Effort: S · Risk: нет.
 
-3.2 **`Metrics` (`org.spigotmc.Metrics`, id 6555)** в `HaswellModContainer` шлёт статистику на
+3.2 **`Metrics` (`org.spigotmc.Metrics`, id 6555)** в `HaswellCoreModContainer` шлёт статистику на
 мёртвый бэкенд. Удалить или заменить на bStats, если статистика нужна.
 Effort: S · Risk: нет.
 
@@ -135,7 +135,7 @@ Effort: XS · Risk: нет.
 Effort: S.
 
 6.2 **`docs/performance.md`**: профили JVM для Java 8 (флаги в духе Aikar'а, адаптированные под
-1.7.10), что даёт affinity locking из `Haswell.yml`.
+1.7.10), что даёт affinity locking из `HaswellCore.yml`.
 Effort: S.
 
 6.3 **Скрипт бэкапа мира с ротацией** (`world`, `DIM-1`, `level.dat`) — bash + bat в репозитории.
@@ -147,11 +147,11 @@ Effort: M.
 
 ## 7. Мелочи кода
 
-7.1 Вынести таблицу переименований modId в `FMLContainer` (Crucible → Haswell) из хардкода в
+7.1 Вынести таблицу переименований modId в `FMLContainer` (Crucible → HaswellCore) из хардкода в
 конфиг/константы — будущие переименования не будут требовать патча FML.
 Effort: XS.
 
-7.2 `HaswellCommand`: строка «(Thermos fork by CrucibleMC Team)» — атрибуция корректна, но её
+7.2 `HaswellCoreCommand`: строка «(Thermos fork by CrucibleMC Team)» — атрибуция корректна, но её
 можно вынести в конфиг или убрать, если не нужна.
 Effort: XS.
 

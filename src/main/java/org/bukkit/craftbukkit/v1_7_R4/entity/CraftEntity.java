@@ -1,9 +1,9 @@
 package org.bukkit.craftbukkit.v1_7_R4.entity;
 
 import net.minecraft.entity.Entity;
-import io.github.haswell.entity.CraftCustomEntity;
+import io.github.haswellcore.entity.CraftCustomEntity;
 import net.minecraftforge.common.DimensionManager;
-import io.github.haswell.util.BukkitEnumHelper;
+import io.github.haswellcore.util.BukkitEnumHelper;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import org.bukkit.EntityEffect;
 import org.bukkit.Location;
@@ -260,7 +260,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         // Cauldron - used for custom entities that extend Entity directly
         else if (entity instanceof net.minecraft.entity.Entity) {
             if (entity instanceof net.minecraft.entity.IProjectile)
-                return new io.github.haswell.entity.CustomProjectileEntity(server, entity); // Thermos
+                return new io.github.haswellcore.entity.CustomProjectileEntity(server, entity); // Thermos
             return new CraftCustomEntity(server, entity);
         } else {
             return null;
@@ -789,7 +789,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
     }
     // Spigot end
 
-    //Haswell start
+    //HaswellCore start
     @Override
     public void sendMessage(String message) { }
 
@@ -885,5 +885,5 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         }
         return perm;
     }
-    //haswell end
+    //haswellcore end
 }

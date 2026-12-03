@@ -133,7 +133,7 @@
 +        else if(object instanceof ChunkCoordinates) rt = 6;
 +        if(rt != -1 && type != rt)
          {
-+        	System.out.println("[Haswell] Watchable object type is incorrect! Appying correct type! ( " +type+" -> " +rt+")");
++        	System.out.println("[HaswellCore] Watchable object type is incorrect! Appying correct type! ( " +type+" -> " +rt+")");
 +        	type = rt;
 +        }
 +        switch (type)
@@ -150,7 +150,7 @@
 +            	if(str.getBytes().length < 32767) 
 +            		p_151510_0_.writeStringToBuffer((String)p_151510_1_.getObject());
 +            	else
-+            		System.out.println("[Haswell] Warning! Skipped data watcher string larger than 32767 bytes ( "+str.getBytes().length+")!");
++            		System.out.println("[HaswellCore] Warning! Skipped data watcher string larger than 32767 bytes ( "+str.getBytes().length+")!");
                  break;
              case 5:
                  ItemStack itemstack = (ItemStack)p_151510_1_.getObject();

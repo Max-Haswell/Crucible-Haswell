@@ -1,17 +1,17 @@
-# Running Haswell behind GravitLauncher (ServerWrapper)
+# Running HaswellCore behind GravitLauncher (ServerWrapper)
 
-GravitLauncher's [LaunchServer](https://github.com/GravitLauncher/Launcher) can manage a Haswell
+GravitLauncher's [LaunchServer](https://github.com/GravitLauncher/Launcher) can manage a HaswellCore
 server like any other Minecraft server, and its `ServerWrapper.jar` binds the server to GravitLauncher
 authentication so that non-premium players logged in through the launcher can join.
 
-This page documents how to set that up with Haswell, and what the core does to stay compatible with
+This page documents how to set that up with HaswellCore, and what the core does to stay compatible with
 ServerWrapper (validated against GravitLauncher **v5.4.5**).
 
 ## Requirements
 
 * GravitLauncher v5.4.5 or newer (LaunchServer + `ServerWrapper.jar` from the release artifacts).
   Note: launcher 5.6.0+ requires Java 17+ to run; ServerWrapper itself works on Java 8+.
-* A Haswell distribution jar (`Haswell-1.7.10-<version>.jar`) with its `libraries/` folder.
+* A HaswellCore distribution jar (`HaswellCore-1.7.10-<version>.jar`) with its `libraries/` folder.
 * `online-mode=true` in `server.properties` — GravitLauncher's AuthLib validates player sessions
   against the launcher's auth server, so the server must keep session verification enabled.
 
@@ -23,16 +23,16 @@ ServerWrapper (validated against GravitLauncher **v5.4.5**).
    token server <server-name> std true
    ```
 
-2. In the server directory (next to the Haswell jar), copy `ServerWrapper.jar` and run:
+2. In the server directory (next to the HaswellCore jar), copy `ServerWrapper.jar` and run:
 
    ```
    java -jar ServerWrapper.jar setup
    ```
 
    Answer the prompts:
-   * *server jar filename* — `Haswell-1.7.10-<version>.jar`. ServerWrapper reads `Main-Class` from
+   * *server jar filename* — `HaswellCore-1.7.10-<version>.jar`. ServerWrapper reads `Main-Class` from
      the jar manifest (`cpw.mods.fml.relauncher.ServerLaunchWrapper`) and checks that the class is
-     loadable, which it is — Haswell's manifest is picked correctly even though `ServerWrapper.jar`
+     loadable, which it is — HaswellCore's manifest is picked correctly even though `ServerWrapper.jar`
      sits in front of it on the classpath.
    * *server name* — the name the server profile has in LaunchServer.
    * *websocket address* — `ws://<launchserver-host>:<port>/api`.
@@ -41,11 +41,11 @@ ServerWrapper (validated against GravitLauncher **v5.4.5**).
    This writes `ServerWrapperConfig.json` and a `start.sh`/`start.bat` that runs:
 
    ```
-   java -cp ServerWrapper.jar:Haswell-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+   java -cp ServerWrapper.jar:HaswellCore-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
    ```
 
-3. Start the server. On the very first start Haswell downloads its `libraries/` and exits with
-   `Haswell installed! A restart is required to be able to boot.` — start it once more (LaunchServer
+3. Start the server. On the very first start HaswellCore downloads its `libraries/` and exits with
+   `HaswellCore installed! A restart is required to be able to boot.` — start it once more (LaunchServer
    restarts managed processes on its own).
 
 ## Player authentication (AuthLib)
@@ -59,10 +59,10 @@ Copy the launcher's authlib jar next to `ServerWrapper.jar` and put it **first**
 the start script:
 
 ```
-java -cp authlib-<version>.jar:ServerWrapper.jar:Haswell-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+java -cp authlib-<version>.jar:ServerWrapper.jar:HaswellCore-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
-Nothing on disk is modified, so Haswell's default strict library verification keeps working.
+Nothing on disk is modified, so HaswellCore's default strict library verification keeps working.
 
 ### Option B — `ServerWrapper installAuthlib`
 
@@ -71,43 +71,43 @@ java -jar ServerWrapper.jar installAuthlib authlib.jar
 ```
 
 This rewrites every jar in the server directory that embeds `com/mojang/authlib` with the launcher's
-AuthLib. In a Haswell installation that is `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
+AuthLib. In a HaswellCore installation that is `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`
 (the vanilla server jar ships the authlib inside it).
 
-Haswell verifies its libraries against recorded MD5 checksums and would re-download the file on the
-next start, silently undoing the launcher's patch. To keep the patched file, tell Haswell to keep
+HaswellCore verifies its libraries against recorded MD5 checksums and would re-download the file on the
+next start, silently undoing the launcher's patch. To keep the patched file, tell HaswellCore to keep
 modified libraries instead of replacing them, either in the start script:
 
 ```
-java -Dhaswell.libraryIntegrity=warn -cp ServerWrapper.jar:Haswell-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+java -Dhaswellcore.libraryIntegrity=warn -cp ServerWrapper.jar:HaswellCore-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
 or in `inject.properties` (created next to the jar on first start):
 
 ```
-haswell.libraryIntegrity=warn
+haswellcore.libraryIntegrity=warn
 ```
 
 As an alternative to the property, write `skip` into the checksum file of the patched jar
-(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — Haswell skips verification of any
+(`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — HaswellCore skips verification of any
 library whose checksum file says `skip`.
 
-With `haswell.libraryIntegrity=warn`, Haswell still downloads libraries that are *missing*, but keeps
+With `haswellcore.libraryIntegrity=warn`, HaswellCore still downloads libraries that are *missing*, but keeps
 *modified* ones with a warning, so launcher patches survive restarts. The default (`strict`) keeps the
 old behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
 
 ## What the core does for ServerWrapper compatibility
 
-* **Manifest selection** — Haswell reads its version/metadata from whichever `META-INF/MANIFEST.MF`
+* **Manifest selection** — HaswellCore reads its version/metadata from whichever `META-INF/MANIFEST.MF`
   on the classpath carries `Forge-Version`, not from the first jar (ServerWrapper.jar is first).
 * **Classpath property fix** — the manifest `Class-Path` entries are resolved against the server jar's
   own folder and appended to `java.class.path`, so the bootstrap and FML find every library no matter
   what the working directory or wrapper is.
-* **Foreign classloaders** — when a wrapper loads the Haswell jar into its own `URLClassLoader`
+* **Foreign classloaders** — when a wrapper loads the HaswellCore jar into its own `URLClassLoader`
   (ServerWrapper's `LAUNCHER` classloader mode), the manifest `Class-Path` is not resolved by that
   loader. The bootstrap classes (RetroFuturaBootstrap, ASM) are then resolved through a fallback
   loader built from the server jar location plus the corrected `java.class.path`.
-* **Library integrity policy** — `haswell.libraryIntegrity` (`strict`/`warn`) as described above, so
+* **Library integrity policy** — `haswellcore.libraryIntegrity` (`strict`/`warn`) as described above, so
   externally patched libraries are not reverted on every restart.
 
 ## Boot diagnostics and the RFB toggle
@@ -116,7 +116,7 @@ Every boot prints one diagnostics line naming the jars that actually provide the
 bootstrap classes:
 
 ```
-[Haswell] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from Haswell-1.7.10-<version>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
+[HaswellCore] Boot diagnostics: Java 1.8.0_482 (amd64), authlib from server-1.7.10.jar, gson from HaswellCore-1.7.10-<version>.jar, RFB from RetroFuturaBootstrap-1.1.0.jar
 ```
 
 Read it first when authentication or classloading misbehaves under a wrapper: it shows which jar on
@@ -130,7 +130,7 @@ RFB-patched build whose `Launch.main` refuses to run without RFB, so a purely
 legacy boot is only possible with a vanilla launchwrapper jar. The opt-out flag:
 
 ```
-haswell.rfb.enabled=false
+haswellcore.rfb.enabled=false
 ```
 
 (in `inject.properties` or as a `-D` flag). With the default library set it
@@ -156,22 +156,22 @@ Windows JANSI wrapper if it ever misbehaves.
 ## Troubleshooting
 
 * `We appear to be missing one or more essential library files.` — the `libraries/` folder is
-  incomplete or something disabled library setup. Remove `-Dhaswell.skipLibraryVerification` /
-  `-Dhaswell.skipFixClasspath` overrides and start again.
+  incomplete or something disabled library setup. Remove `-Dhaswellcore.skipLibraryVerification` /
+  `-Dhaswellcore.skipFixClasspath` overrides and start again.
 * Players kicked with `Failed to verify username!` while `online-mode=true` — the AuthLib replacement
-  is not in effect: check the classpath order (option A) or that `haswell.libraryIntegrity=warn`
+  is not in effect: check the classpath order (option A) or that `haswellcore.libraryIntegrity=warn`
   is set and the patch survived (option B). Start with the `Boot diagnostics` line in the server log
   (see above): if `authlib from ...` names a wrapper jar instead of the server/AuthLib jar, reorder
   the classpath so the intended AuthLib wins.
 * A session/auth error appears only with RetroFuturaBootstrap in the boot chain — the shipped
   launchwrapper cannot boot without RFB, so the isolation test is to swap in a vanilla
-  `launchwrapper` jar and start with `haswell.rfb.enabled=false`; if the error disappears, RFB
+  `launchwrapper` jar and start with `haswellcore.rfb.enabled=false`; if the error disappears, RFB
   (or the classpath it implies) is the variable to debug.
-* The server exits right after printing `Haswell installed! A restart is required...` — expected on
+* The server exits right after printing `HaswellCore installed! A restart is required...` — expected on
   the first start after libraries were downloaded; start it again.
 * A mod reports `NoSuchMethodError`/`NoClassDefFoundError` in `com.google.gson` — `ServerWrapper.jar`
-  is a shaded jar that carries its own (unrelocated) gson 2.10.1, and it sits in front of the Haswell
-  jar on the classpath, so game-side code can resolve gson from the wrapper instead of from Haswell's
+  is a shaded jar that carries its own (unrelocated) gson 2.10.1, and it sits in front of the HaswellCore
+  jar on the classpath, so game-side code can resolve gson from the wrapper instead of from HaswellCore's
   libraries. Putting the server jar first fixes the order without breaking the wrapper:
-  `-cp Haswell-1.7.10-<version>.jar:ServerWrapper.jar` (with option A, keep `authlib-<version>.jar`
+  `-cp HaswellCore-1.7.10-<version>.jar:ServerWrapper.jar` (with option A, keep `authlib-<version>.jar`
   in front of both).

@@ -3,7 +3,7 @@
 @@ -1,79 +1,153 @@
  package net.minecraft.world.chunk.storage;
  
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
 +import net.minecraft.nbt.CompressedStreamTools;
 +import net.minecraft.nbt.NBTTagCompound;
 +
@@ -20,7 +20,7 @@
  {
 -    private static final Map regionsByFilename = new HashMap();
 -    private static final String __OBFID = "CL_00000383";
-+	public static final Map<File, RegionFile> REGIONS_BY_FILE = new LinkedHashMap<File, RegionFile>(HaswellConfigs.configs.haswell_chunkCacheSize, 0.75f, true); // Spigot - private -> public, Paper - HashMap -> LinkedHashMap
++	public static final Map<File, RegionFile> REGIONS_BY_FILE = new LinkedHashMap<File, RegionFile>(HaswellCoreConfigs.configs.haswell_chunkCacheSize, 0.75f, true); // Spigot - private -> public, Paper - HashMap -> LinkedHashMap
 +	private static final String __OBFID = "CL_00000383";
  
 -    public static synchronized RegionFile createOrLoadRegionFile(File p_76550_0_, int p_76550_1_, int p_76550_2_)
@@ -64,7 +64,7 @@
 -            {
 -                clearRegionFileReferences();
 -            }
-+			if (REGIONS_BY_FILE.size() >= HaswellConfigs.configs.haswell_chunkCacheSize)
++			if (REGIONS_BY_FILE.size() >= HaswellCoreConfigs.configs.haswell_chunkCacheSize)
 +			{
 +				deleteOldestReference();
 +			}
@@ -169,7 +169,7 @@
 +		}
 +		else if (file1.exists() && file2.exists())
 +		{
-+			if (REGIONS_BY_FILE.size() >= HaswellConfigs.configs.haswell_chunkCacheSize)
++			if (REGIONS_BY_FILE.size() >= HaswellCoreConfigs.configs.haswell_chunkCacheSize)
 +			{
 +				deleteOldestReference();
 +			}

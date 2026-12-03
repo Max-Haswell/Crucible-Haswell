@@ -1,2 +1,2 @@
-rootProject.name = "HaswellGradle"
+rootProject.name = "HaswellCoreGradle"
 

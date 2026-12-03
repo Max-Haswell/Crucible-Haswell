@@ -25,7 +25,7 @@
 +        		}
 +        		catch(Exception e)
 +        		{
-+        			throw new RuntimeException("[Haswell] GenLayerRareBiome.parent.getInts(): " + e.getMessage());
++        			throw new RuntimeException("[HaswellCore] GenLayerRareBiome.parent.getInts(): " + e.getMessage());
 +        		}
 +        	}
 +        }

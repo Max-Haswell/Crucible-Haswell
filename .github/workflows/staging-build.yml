@@ -30,10 +30,10 @@ jobs:
     - name: Show Gradle version
       run: ./gradlew --version
 
-    - name: Setup Haswell
-      run: ./gradlew cleanCache clean setupHaswell --refresh-dependencies
+    - name: Setup HaswellCore
+      run: ./gradlew cleanCache clean setupHaswellCore --refresh-dependencies
 
-    - name: Build Haswell distribution packages
+    - name: Build HaswellCore distribution packages
       run: ./gradlew buildPackages
 
     - name: Get commit count
@@ -49,7 +49,7 @@ jobs:
     - name: Rename JAR with dev version
       run: |
         for file in build/distributions/*-server.jar; do
-          mv "$file" "build/distributions/Haswell-1.7.10-staging-${{ steps.short_sha.outputs.sha }}-dev-${{ steps.commit_count.outputs.count }}-server.jar"
+          mv "$file" "build/distributions/HaswellCore-1.7.10-staging-${{ steps.short_sha.outputs.sha }}-dev-${{ steps.commit_count.outputs.count }}-server.jar"
         done
 
     - name: Create GitHub pre-release

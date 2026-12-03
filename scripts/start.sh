@@ -1,21 +1,21 @@
 #!/usr/bin/env sh
-# Haswell startup script (Linux/macOS; Windows users: scripts/start.bat).
+# HaswellCore startup script (Linux/macOS; Windows users: scripts/start.bat).
 # Run it from the server folder. Edit the variables below.
 # GravitLauncher (ServerWrapper) mode: see docs/gravitlauncher.ru.md -
 # authlib jar first, then ServerWrapper.jar, then the server jar.
 
 # Current release jar; auto-detect the highest numbered one when present.
-SERVER_JAR=$(ls -1 Haswell-1.7.10-server-v*.jar 2>/dev/null | sort -V | tail -n 1)
+SERVER_JAR=$(ls -1 HaswellCore-1.7.10-server-v*.jar 2>/dev/null | sort -V | tail -n 1)
 if [ -z "$SERVER_JAR" ]; then
-    echo "No Haswell-1.7.10-server-v*.jar found in $(pwd)" >&2
+    echo "No HaswellCore-1.7.10-server-v*.jar found in $(pwd)" >&2
     exit 1
 fi
 
 # Heap and GC profile, see docs/performance.md.
 JAVA_OPTS="-Xms2G -Xmx2G -XX:MaxMetaspaceSize=256m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
 
-# Uncomment to switch console messages and Haswell.yml comments to Russian.
-# LANG_OPTS="-Dhaswell.language=ru"
+# Uncomment to switch console messages and HaswellCore.yml comments to Russian.
+# LANG_OPTS="-Dhaswellcore.language=ru"
 
 # GravitLauncher mode: uncomment the exec line below and comment the last one.
 # WRAPPER_CP="authlib-5.4.5.jar:ServerWrapper.jar:$SERVER_JAR"

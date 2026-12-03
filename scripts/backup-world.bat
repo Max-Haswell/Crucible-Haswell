@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-rem Бэкап мира Haswell/Minecraft 1.7.10 с ротацией (Windows 10+, tar из поставки).
+rem Бэкап мира HaswellCore/Minecraft 1.7.10 с ротацией (Windows 10+, tar из поставки).
 rem
 rem   scripts\backup-world.bat [каталог-сервера] [сколько-хранить]
 rem

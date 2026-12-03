@@ -38,7 +38,7 @@
 +                        destinationInventory = new CraftInventoryDoubleChest((InventoryLargeChest) iinventory);
 +                    }
 +                    else {
-+                        // Haswell start - support mod inventories, with no owners
++                        // HaswellCore start - support mod inventories, with no owners
 +                        try {
 +
 +                            if (iinventory.getOwner().getInventory() != null) {
@@ -59,7 +59,7 @@
 +                                destinationInventory = null;
 +                            }
 +                        }
-+                        // Haswell end
++                        // HaswellCore end
 +                    }
 +
 +                    InventoryMoveItemEvent event = new InventoryMoveItemEvent(tileentitydispenser.getOwner().getInventory(), oitemstack.clone(), destinationInventory, true);

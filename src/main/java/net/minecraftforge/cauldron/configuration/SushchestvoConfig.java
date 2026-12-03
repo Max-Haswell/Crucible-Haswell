@@ -13,7 +13,7 @@ public class SushchestvoConfig extends ConfigBase {
     public final BoolSetting preventInvalidEntityUpdates = new BoolSetting(this, "settings.prevent-invalid-entity-updates", true, "Used to determine if an entity should tick and if not the TE is added to a ban list. Note: This should help improve performance.");
     private final String HEADER = "This is the main configuration file for Entities aka Sushchestvos (in Russian).\n"
             + "\n"
-            + "If you need help with the configuration or have any questions related to Haswell,\n"
+            + "If you need help with the configuration or have any questions related to HaswellCore,\n"
             + "\n"
             + "GitHub: https://github.com/Max-Haswell/Crucible-Haswell\n";
     /* ======================================================================== */
@@ -37,10 +37,10 @@ public class SushchestvoConfig extends ConfigBase {
     public void load() {
         try {
             config = YamlConfiguration.loadConfiguration(configFile);
-            String header = io.github.haswell.util.HaswellLang.translateComment(HEADER) + "\n";
+            String header = io.github.haswellcore.util.HaswellCoreLang.translateComment(HEADER) + "\n";
             for (Setting toggle : settings.values()) {
                 if (!toggle.description.equals(""))
-                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + io.github.haswell.util.HaswellLang.translateComment(toggle.description) + "\n";
+                    header += "Setting: " + toggle.path + " Default: " + toggle.def + "   # " + io.github.haswellcore.util.HaswellCoreLang.translateComment(toggle.description) + "\n";
 
                 config.addDefault(toggle.path, toggle.def);
                 settings.get(toggle.path).setValue(config.getString(toggle.path));

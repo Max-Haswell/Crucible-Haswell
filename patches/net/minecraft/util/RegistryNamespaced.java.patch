@@ -6,7 +6,7 @@
  
 +// Cauldron start
 +import cpw.mods.fml.common.FMLLog;
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
 +import net.minecraft.block.Block;
 +// Cauldron end
 +
@@ -20,7 +20,7 @@
 +        // Cauldron start - register item/block materials for Bukkit
 +        boolean isForgeBlock = p_148756_3_ instanceof Block && (p_148756_3_.getClass().getName().length() > 3 && !p_148756_3_.getClass().getName().startsWith("net.minecraft.block")) ? true : false;
 +        org.bukkit.Material material = org.bukkit.Material.addMaterial(p_148756_1_, p_148756_2_, isForgeBlock);
-+        if (material != null && HaswellConfigs.configs.thermos_logging_materialInjection)
++        if (material != null && HaswellCoreConfigs.configs.thermos_logging_materialInjection)
 +        {
 +            if (isForgeBlock)
 +            {

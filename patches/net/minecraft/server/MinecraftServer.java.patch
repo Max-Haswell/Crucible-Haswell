@@ -12,9 +12,9 @@
  import cpw.mods.fml.common.StartupQuery;
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
-+import io.github.haswell.HaswellConfigs;
-+import io.github.haswell.bootstrap.HaswellServerMainHook;
-+import io.github.haswell.HaswellTimings;
++import io.github.haswellcore.HaswellCoreConfigs;
++import io.github.haswellcore.bootstrap.HaswellCoreServerMainHook;
++import io.github.haswellcore.HaswellCoreTimings;
  import io.netty.buffer.ByteBuf;
  import io.netty.buffer.ByteBufOutputStream;
  import io.netty.buffer.Unpooled;
@@ -131,7 +131,7 @@
 +    // Spigot end
 +    // Cauldron start
 +    public static CauldronConfig cauldronConfig;
-+    //public static ThermosConfig thermosConfig; //Haswell - Merge both configs inside one.
++    //public static ThermosConfig thermosConfig; //HaswellCore - Merge both configs inside one.
 +    public static TileEntityConfig tileEntityConfig;
 +    public static SushchestvoConfig sushchestvoConfig;
 +    public static YamlConfiguration configuration;
@@ -404,7 +404,7 @@
  
                  if (worldserver != null)
                  {
-+                    worldserver.timings.worldSave.startTiming(); //Haswell
++                    worldserver.timings.worldSave.startTiming(); //HaswellCore
                      if (!p_71267_1_)
                      {
                          logger.info("Saving chunks for level \'" + worldserver.getWorldInfo().getWorldName() + "\'/" + worldserver.provider.getDimensionName());
@@ -431,7 +431,7 @@
 +                    	worldserver.sushchestvoConfig.save();
 +                    }
 +                    // Cauldron end
-+                    worldserver.timings.worldSave.stopTiming(); //Haswell
++                    worldserver.timings.worldSave.stopTiming(); //HaswellCore
                  }
              }
 +
@@ -497,19 +497,19 @@
 +                Arrays.fill(recentTps, 20);
 +                long lastTick = 0, catchupTime = 0, curTime, wait;
 +                AffinityLock al = null;
-+                if(HaswellConfigs.configs.cauldron_optimization_affinityLocking)
++                if(HaswellCoreConfigs.configs.cauldron_optimization_affinityLocking)
 +                {
 +                	al = AffinityLock.acquireCore();
 +                	if(al.isAllocated())
-+                		logger.log(org.apache.logging.log4j.Level.INFO, "[Haswell] We're locked in! " + AffinityLock.dumpLocks());
-+                	else logger.log(org.apache.logging.log4j.Level.WARN, "[Haswell] Couldn't bind to a CPU core!");
++                		logger.log(org.apache.logging.log4j.Level.INFO, "[HaswellCore] We're locked in! " + AffinityLock.dumpLocks());
++                	else logger.log(org.apache.logging.log4j.Level.WARN, "[HaswellCore] Couldn't bind to a CPU core!");
 +                }
 +                else
 +                {
-+                	logger.log(org.apache.logging.log4j.Level.INFO, "[Haswell] Refusing to lock affinity, disabled in Haswell.yml");
++                	logger.log(org.apache.logging.log4j.Level.INFO, "[HaswellCore] Refusing to lock affinity, disabled in HaswellCore.yml");
 +                }
 +                try {
-+                    serverStarted = true; //Haswell
++                    serverStarted = true; //HaswellCore
                  while (this.serverRunning)
                  {
 -                    long j = getSystemTimeMillis();
@@ -518,7 +518,7 @@
 -                    if (k > 2000L && i - this.timeOfLastWarning >= 15000L)
 +                    curTime = System.nanoTime();
 +                    //wait = TICK_TIME - (curTime - lastTick) - catchupTime;
-+                    wait = HaswellConfigs.configs.getTickTime() - (curTime - lastTick) - catchupTime;
++                    wait = HaswellCoreConfigs.configs.getTickTime() - (curTime - lastTick) - catchupTime;
 +                    if (wait > 0)
                      {
 -                        logger.warn("Can\'t keep up! Did the system time change, or is the server overloaded? Running {}ms behind, skipping {} tick(s)", new Object[] {Long.valueOf(k), Long.valueOf(k / 50L)});
@@ -617,7 +617,7 @@
  
 +        if (!file1.isFile())
 +        {
-+            io.github.haswell.util.HaswellFiles.saveDefaultServerIcon(file1); // Haswell: built-in default icon
++            io.github.haswellcore.util.HaswellCoreFiles.saveDefaultServerIcon(file1); // HaswellCore: built-in default icon
 +        }
 +
          if (file1.isFile())
@@ -631,9 +631,9 @@
 +        WatchdogThread.tick(); // Thermos - be a good little WatchDog and actually restart if there's a problem!
          long i = System.nanoTime();
 +        callingForgeTick = true; // Cauldron start - handle loadOnProviderRequests during forge tick event
-+        HaswellTimings.forgePreTick.startTiming();
++        HaswellCoreTimings.forgePreTick.startTiming();
          FMLCommonHandler.instance().onPreServerTick();
-+        HaswellTimings.forgePreTick.stopTiming();
++        HaswellCoreTimings.forgePreTick.stopTiming();
 +        callingForgeTick = false; // Cauldron end
          ++this.tickCounter;
  
@@ -664,13 +664,13 @@
          this.theProfiler.startSection("snooper");
  
 -        if (!this.usageSnooper.isSnooperRunning() && this.tickCounter > 100)
-+        if (false) // Haswell: PlayerUsageSnooper removed - the stats endpoint it POSTs to has been dead for years, so the snooper-enabled key is inert
++        if (false) // HaswellCore: PlayerUsageSnooper removed - the stats endpoint it POSTs to has been dead for years, so the snooper-enabled key is inert
          {
              this.usageSnooper.startSnooper();
          }
  
 -        if (this.tickCounter % 6000 == 0)
-+        if (false) // Haswell: snooper removed, see above
++        if (false) // HaswellCore: snooper removed, see above
          {
              this.usageSnooper.addMemoryStatsToSnooper();
          }
@@ -678,9 +678,9 @@
          this.theProfiler.endSection();
          this.theProfiler.endSection();
 +        callingForgeTick = true; // Cauldron start - handle loadOnProviderRequests during forge tick event
-+        HaswellTimings.forgePostTick.startTiming();
++        HaswellCoreTimings.forgePostTick.startTiming();
          FMLCommonHandler.instance().onPostServerTick();
-+        HaswellTimings.forgePostTick.stopTiming();
++        HaswellCoreTimings.forgePostTick.stopTiming();
 +        callingForgeTick = false; // Cauldron end
 +        TimingsManager.FULL_SERVER_TICK.stopTiming();
      }
@@ -691,21 +691,21 @@
 +        // CraftBukkit start
 +        MinecraftTimings.bukkitSchedulerTimer.startTiming();
 +        this.server.getScheduler().mainThreadHeartbeat(this.tickCounter);
-+        MinecraftTimings.bukkitSchedulerTimer.stopTiming(); // Haswell
++        MinecraftTimings.bukkitSchedulerTimer.stopTiming(); // HaswellCore
 +
 +        // Run tasks that are waiting on processing
-+        MinecraftTimings.processQueueTimer.startTiming(); //Haswell
++        MinecraftTimings.processQueueTimer.startTiming(); //HaswellCore
 +        while (!processQueue.isEmpty())
 +        {
 +            processQueue.remove().run();
 +        }
-+        MinecraftTimings.processQueueTimer.stopTiming(); //Haswell
++        MinecraftTimings.processQueueTimer.stopTiming(); //HaswellCore
 +
-+        MinecraftTimings.chunkIOTickTimer.startTiming(); //Haswell
++        MinecraftTimings.chunkIOTickTimer.startTiming(); //HaswellCore
          net.minecraftforge.common.chunkio.ChunkIOExecutor.tick();
-+        MinecraftTimings.chunkIOTickTimer.stopTiming(); //Haswell
++        MinecraftTimings.chunkIOTickTimer.stopTiming(); //HaswellCore
 +
-+        MinecraftTimings.timeUpdateTimer.startTiming(); //Haswell
++        MinecraftTimings.timeUpdateTimer.startTiming(); //HaswellCore
 +        // Send time updates to everyone, it will get the right time from the world the player is in.
 +        if (this.tickCounter % 20 == 0)
 +        {
@@ -715,7 +715,7 @@
 +                entityplayermp.playerNetServerHandler.sendPacket(new S03PacketTimeUpdate(entityplayermp.worldObj.getTotalWorldTime(), entityplayermp.getPlayerTime(), entityplayermp.worldObj.getGameRules().getGameRuleBooleanValue("doDaylightCycle"))); // for per player time
 +            }
 +        }
-+        MinecraftTimings.timeUpdateTimer.stopTiming(); //Haswell
++        MinecraftTimings.timeUpdateTimer.stopTiming(); //HaswellCore
 +
          int i;
  
@@ -812,21 +812,21 @@
          this.theProfiler.endStartSection("dim_unloading");
          DimensionManager.unloadWorlds(worldTickTimes);
          this.theProfiler.endStartSection("connection");
-+        MinecraftTimings.connectionTimer.startTiming(); //Haswell
++        MinecraftTimings.connectionTimer.startTiming(); //HaswellCore
          this.func_147137_ag().networkTick();
-+        MinecraftTimings.connectionTimer.stopTiming(); //Haswell
++        MinecraftTimings.connectionTimer.stopTiming(); //HaswellCore
          this.theProfiler.endStartSection("players");
-+        MinecraftTimings.playerListTimer.startTiming(); //Haswell
++        MinecraftTimings.playerListTimer.startTiming(); //HaswellCore
          this.serverConfigManager.sendPlayerInfoToAllPlayers();
-+        MinecraftTimings.playerListTimer.stopTiming(); //Haswell
++        MinecraftTimings.playerListTimer.stopTiming(); //HaswellCore
          this.theProfiler.endStartSection("tickables");
  
-+        MinecraftTimings.tickablesTimer.startTiming(); //Haswell
++        MinecraftTimings.tickablesTimer.startTiming(); //HaswellCore
          for (i = 0; i < this.tickables.size(); ++i)
          {
              ((IUpdatePlayerListBox)this.tickables.get(i)).update();
          }
-+        MinecraftTimings.tickablesTimer.stopTiming(); //Haswell
++        MinecraftTimings.tickablesTimer.stopTiming(); //HaswellCore
  
          this.theProfiler.endSection();
      }
@@ -934,7 +934,7 @@
      @SideOnly(Side.SERVER)
      public static void main(String[] p_main_0_)
      {
-+        HaswellServerMainHook.serverMain(p_main_0_);
++        HaswellCoreServerMainHook.serverMain(p_main_0_);
          Bootstrap.func_151354_b();
  
 +        OptionSet options = loadOptions(p_main_0_);
@@ -1206,7 +1206,7 @@
 +                configFile = (File) options.valueOf("bukkit-settings");
 +                commandFile = (File)options.valueOf("commands-settings");
 +                if (!configFile.isFile()) {
-+                    io.github.haswell.util.HaswellFiles.copyConfigResource("bukkit.yml", configFile);
++                    io.github.haswellcore.util.HaswellCoreFiles.copyConfigResource("bukkit.yml", configFile);
 +                }
 +                configuration = YamlConfiguration.loadConfiguration(configFile);
 +                configuration.options().copyDefaults(true);
@@ -1225,7 +1225,7 @@
 +                    legacyAlias = null;
 +                }
 +                if (!commandFile.isFile()) {
-+                    io.github.haswell.util.HaswellFiles.copyConfigResource("commands.yml", commandFile);
++                    io.github.haswellcore.util.HaswellCoreFiles.copyConfigResource("commands.yml", commandFile);
 +                }
 +                commandsConfiguration = YamlConfiguration.loadConfiguration(commandFile);
 +                commandsConfiguration.options().copyDefaults(true);

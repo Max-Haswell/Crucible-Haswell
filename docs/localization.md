@@ -1,13 +1,14 @@
-# Локализация Haswell
+# Локализация HaswellCore
 
-Язык консольных сообщений и описаний параметров `Haswell.yml` переключается без пересборки jar.
+Язык консольных сообщений и описаний параметров `HaswellCore.yml` переключается без пересборки jar.
 
 ## Выбор языка
 
 Приоритет такой:
 
-1. свойство `haswell.language` — в `inject.properties` рядом с jar или как `-Dhaswell.language=ru|en`;
-2. без флага — всегда английский.
+1. свойство `haswellcore.language` — в `inject.properties` рядом с jar или как `-Dhaswellcore.language=ru|en`;
+2. legacy-ключ `haswell.language` (до переименования v18) — принимается как запасной;
+3. без флага — всегда английский.
 
 Значения `ru*` дают русский, всё остальное — английский. Системная локаль JVM
 **намеренно не учитывается**: на русском Windows-десктопе локаль JVM — ru, и без
@@ -15,29 +16,30 @@
 (`start.bat`):
 
 ```
-java -Dhaswell.language=ru -cp ServerWrapper.jar:Haswell-1.7.10-server-v11.jar pro.gravit.launcher.server.ServerWrapper
+java -Dhaswellcore.language=ru -cp ServerWrapper.jar:HaswellCore-1.7.10-server-v11.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
 или в `inject.properties`:
 
 ```
-haswell.language=ru
+haswellcore.language=ru
 ```
 
 ## Файлы словарей
 
-Внутри jar словари лежат в `assets/haswell-core/lang/`:
+Внутри jar словари лежат в `assets/haswellcore/lang/`:
 
 | файл | что содержит |
 |---|---|
 | `ru_RU.properties` | правила перевода консольных строк на русский |
 | `en_US.properties` | те же правила «английский в английский» (тождественные) |
-| `comments.properties` | русские описания параметров `Haswell.yml` (`comment.N.src` — английский оригинал, `comment.N.ru` — перевод) |
+| `comments.properties` | русские описания параметров `HaswellCore.yml` (`comment.N.src` — английский оригинал, `comment.N.ru` — перевод) |
 
 Любой из них можно переопределить или дополнить, не пересобирая jar: положите файл с тем же
-именем в папку `haswell-core-lang/` рядом с jar (или укажите другую папку через
-`-Dhaswell.console.langdir=...`). Внешние файлы **объединяются** с вкладенными: записи из внешнего
-побеждают при совпадении ключей, остальные берутся из jar.
+именем в папку `haswellcore-lang/` рядом с jar (или укажите другую папку через
+`-Dhaswellcore.console.langdir=...`). Внешние файлы **объединяются** с вкладенными: записи из внешнего
+побеждают при совпадении ключей, остальные берутся из jar. Папка до переименования
+`haswell-core-lang/` тоже подхватывается, если новая `haswellcore-lang/` не создана.
 
 ## Формат строки: консоль и файл
 
@@ -55,18 +57,18 @@ haswell.language=ru
 поэтому такие строки переводятся наравне с остальными. Сообщение ищется после головки
 короткого консольного формата `[время] [уровень] ` (уровень может быть обёрнут ANSI-цветом —
 это учитывает регулярка головки); если такой головки нет — после legacy-разделителя `"]: "`.
-Строки бутстрапа `[Haswell] ...` головки не имеют и доходят до правил целиком.
+Строки бутстрапа `[HaswellCore] ...` головки не имеют и доходят до правил целиком.
 
-## Строки бутстрапа `[Haswell] ...`
+## Строки бутстрапа `[HaswellCore] ...`
 
-До инициализации log4j2 все служебные строки ядра печатаются с префиксом `[Haswell]` и
+До инициализации log4j2 все служебные строки ядра печатаются с префиксом `[HaswellCore]` и
 переводятся теми же правилами (префикс входит в регулярку): подготовка библиотек
 (`Setting up server libraries...`, счётчик `N out of M files downloaded`), результат установки
-(`Haswell installed! A restart is required...`, `Everything in check...`), диагностика
+(`HaswellCore installed! A restart is required...`, `Everything in check...`), диагностика
 загрузки (`Boot diagnostics: Java ...`), предупреждения контрольных суммой библиотек,
 отложенные библиотеки (lwjgl3ify/nashorn) и подсказка про офлайн-архив библиотек, если
 скачать их не удалось. В каталогах лежит по 77 правил (RU и тождественный EN); полный
-список — в `assets/haswell-core/lang/ru_RU.properties`.
+список — в `assets/haswellcore/lang/ru_RU.properties`.
 
 ## Формат правил консольных строк
 
@@ -89,25 +91,25 @@ starting.server.text = Запуск выделенного сервера Minecr
 (`banned-players.json`, `banned-ips.json`, `ops.json`, `whitelist.json`): раньше каждая
 такая строка шла с полным стеком `FileNotFoundException`, теперь ядро печатает одну короткую
 строку («file not found, using an empty list»), которая переводится; `haswell_logging_reduceSpam: true`
-в `Haswell.yml` убирает их полностью.
+в `HaswellCore.yml` убирает их полностью.
 
 Порядок применения: первое подошедшее правило побеждает; id правил сортируются по алфавиту,
 поэтому для приоритета используйте различающиеся регулярки, а не порядок в файле.
 
 Некорректная регулярка игнорируется с сообщением в stderr — запуск сервера она не ломает.
 
-## Комментарии Haswell.yml
+## Комментарии HaswellCore.yml
 
-При `haswell.language=ru` описания параметров в `Haswell.yml` записываются по-русски: `save()`
+При `haswellcore.language=ru` описания параметров в `HaswellCore.yml` записываются по-русски: `save()`
 вызывается при каждом старте, поэтому смена языка видна после перезапуска. Если перевода для
 какого-то комментария нет, останется английский оригинал. Пропавший перевод можно добавить, дописав пару
-`comment.N.src` / `comment.N.ru` в `haswell-core-lang/comments.properties` (где `src` — точный
+`comment.N.src` / `comment.N.ru` в `haswellcore-lang/comments.properties` (где `src` — точный
 английский текст из `@Comment` в исходниках).
 
 ## Как добавить свой перевод
 
-1. Скопируйте `assets/haswell-core/lang/ru_RU.properties` из jar (или создайте
-   `haswell-core-lang/ru_RU.properties` с нуля).
+1. Скопируйте `assets/haswellcore/lang/ru_RU.properties` из jar (или создайте
+   `haswellcore-lang/ru_RU.properties` с нуля).
 2. Найдите нужную строку в логе, скопируйте её сообщение (часть после `"]: "`).
 3. Подставьте регулярку с группами вместо меняющихся значений и шаблон с `{0}...`.
 4. Проверьте перевод перезапуском сервера.

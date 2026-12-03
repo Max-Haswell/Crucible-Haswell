@@ -52,15 +52,16 @@ import cpw.mods.fml.relauncher.Side;
  */
 public class FMLContainer extends DummyModContainer implements WorldAccessContainer
 {
-    // Haswell: mod IDs that were renamed in a previous release. Worlds store the ID that
+    // HaswellCore: mod IDs that were renamed in a previous release. Worlds store the ID that
     // was current when they were saved, so a renamed core would otherwise report every
     // existing world as "saved with a missing mod" on every start.
     private static final Map<String, String> RENAMED_MOD_IDS = Maps.newHashMap();
 
     static
     {
-        RENAMED_MOD_IDS.put("Crucible", "Haswell");
-        // Haswell: further renames can be added without rebuilding - drop a
+        RENAMED_MOD_IDS.put("Crucible", "HaswellCore");
+        RENAMED_MOD_IDS.put("Haswell", "HaswellCore"); // v18 rename: Haswell -> HaswellCore
+        // HaswellCore: further renames can be added without rebuilding - drop a
         // renamed-mods.properties file next to the server jar, one "oldId=newId" per line.
         // Entries in the file win over the built-in ones.
         try

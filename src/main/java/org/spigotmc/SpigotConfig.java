@@ -1,7 +1,7 @@
 package org.spigotmc;
 
 import com.google.common.base.Throwables;
-import io.github.haswell.util.HaswellLang;
+import io.github.haswellcore.util.HaswellCoreLang;
 import gnu.trove.map.hash.TObjectIntHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -26,7 +26,7 @@ public class SpigotConfig {
             + "As you can see, there's tons to configure. Some options may impact gameplay, so use\n"
             + "with caution, and make sure you know what each option does before configuring.\n"
             + "\n"
-            + "If you need help with the configuration or have any questions related to Haswell,\n"
+            + "If you need help with the configuration or have any questions related to HaswellCore,\n"
             + "\n"
             + "GitHub: https://github.com/Max-Haswell/Crucible-Haswell\n";
     public static boolean logCommands;
@@ -34,16 +34,16 @@ public class SpigotConfig {
     public static String whitelistMessage;
     public static String unknownCommandMessage;
     public static String serverFullMessage;
-    public static String outdatedClientMessage = HaswellLang.pick(
+    public static String outdatedClientMessage = HaswellCoreLang.pick(
         "Outdated client! Please use {}", "Устаревший клиент! Пожалуйста, используйте {}");
-    public static String outdatedServerMessage = HaswellLang.pick(
+    public static String outdatedServerMessage = HaswellCoreLang.pick(
         "Outdated server! I'm still on {}", "Устаревший сервер! Всё ещё на {}");
     public static int timeoutTime = 90; // Cauldron - raise to 90
     public static boolean restartOnCrash = true;
     public static String restartScript = "./start.sh";
     public static String restartMessage;
     public static boolean bungee;
-    //Haswell note: removed unused config
+    //HaswellCore note: removed unused config
     //public static boolean lateBind;
     //public static boolean disableStatSaving;
     //public static TObjectIntHashMap<String> forcedStats = new TObjectIntHashMap<String>();
@@ -58,7 +58,7 @@ public class SpigotConfig {
 
     public static void init() {
         config = YamlConfiguration.loadConfiguration(CONFIG_FILE);
-        config.options().header(io.github.haswell.util.HaswellLang.translateComment(HEADER));
+        config.options().header(io.github.haswellcore.util.HaswellCoreLang.translateComment(HEADER));
         config.options().copyDefaults(true);
 
         commands = new HashMap<String, Command>();
@@ -154,15 +154,15 @@ public class SpigotConfig {
             set("messages.outdated-server", outdatedServerMessage);
         }
 
-        // Haswell: player-facing message defaults follow haswell.language, so a Russian
+        // HaswellCore: player-facing message defaults follow haswellcore.language, so a Russian
         // install generates Russian kick/join messages instead of English ones. Values an
         // admin already has in spigot.yml always win - only fresh defaults are localized.
         whitelistMessage = transform(getString("messages.whitelist",
-            HaswellLang.pick("You are not whitelisted on this server!", "Вы не в белом списке этого сервера!")));
+            HaswellCoreLang.pick("You are not whitelisted on this server!", "Вы не в белом списке этого сервера!")));
         unknownCommandMessage = transform(getString("messages.unknown-command",
-            HaswellLang.pick("Unknown command. Type \"/help\" for help.", "Неизвестная команда. Введите \"/help\" для справки.")));
+            HaswellCoreLang.pick("Unknown command. Type \"/help\" for help.", "Неизвестная команда. Введите \"/help\" для справки.")));
         serverFullMessage = transform(getString("messages.server-full",
-            HaswellLang.pick("The server is full!", "Сервер заполнен!")));
+            HaswellCoreLang.pick("The server is full!", "Сервер заполнен!")));
         outdatedClientMessage = transform(getString("messages.outdated-client", outdatedClientMessage));
         outdatedServerMessage = transform(getString("messages.outdated-server", outdatedServerMessage));
     }
@@ -172,7 +172,7 @@ public class SpigotConfig {
         restartOnCrash = getBoolean("settings.restart-on-crash", restartOnCrash);
         restartScript = getString("settings.restart-script", restartScript);
         restartMessage = transform(getString("messages.restart",
-            HaswellLang.pick("Server is restarting", "Сервер перезапускается")));
+            HaswellCoreLang.pick("Server is restarting", "Сервер перезапускается")));
         commands.put("restart", new RestartCommand("restart"));
         WatchdogThread.doStart(timeoutTime, restartOnCrash);
     }
@@ -196,12 +196,12 @@ public class SpigotConfig {
         Bukkit.getLogger().log(Level.INFO, "Using " + count + " threads for Netty based IO");
     }
 
-    //Haswell note: removed unused config
+    //HaswellCore note: removed unused config
 //    private static void lateBind() {
 //        lateBind = getBoolean("settings.late-bind", false);
 //    }
 
-    //Haswell note: removed unused config
+    //HaswellCore note: removed unused config
 //    private static void stats() {
 //        disableStatSaving = getBoolean("stats.disable-saving", false);
 //
@@ -227,7 +227,7 @@ public class SpigotConfig {
         commands.put("tps", new TicksPerSecondCommand("tps"));
     }
 
-    //Haswell note: removed unused config
+    //HaswellCore note: removed unused config
 //    private static void playerSample() {
 //        playerSample = getInt("settings.sample-count", 12);
 //        System.out.println("Server Ping Player Sample Count: " + playerSample);

@@ -2,7 +2,7 @@ package org.bukkit.craftbukkit.v1_7_R4.entity;
 
 import com.google.common.collect.ImmutableSet;
 import com.mojang.authlib.GameProfile;
-import io.github.haswell.bootstrap.HaswellMetadata;
+import io.github.haswellcore.bootstrap.HaswellCoreMetadata;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.minecraft.entity.EntityTracker;
@@ -114,7 +114,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         }
         // Paper end
 
-        //Haswell start
+        //HaswellCore start
         /**
          * Sends the component to the specified screen position of this player
          *
@@ -126,7 +126,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
                 sendMessage(component);
                 return;
             }
-            throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
+            throw new UnsupportedOperationException(HaswellCoreMetadata.NECRO_TEMPUS_REQUIRED);
         }
 
         /**
@@ -140,9 +140,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
                 sendMessage(components);
                 return;
             }
-            throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
+            throw new UnsupportedOperationException(HaswellCoreMetadata.NECRO_TEMPUS_REQUIRED);
         }
-        //Haswell end
+        //HaswellCore end
 
 
     };
@@ -1397,21 +1397,21 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
     }
 
     // Spigot end
-    // Haswell start
+    // HaswellCore start
 
     @Override
     public void sendTitle(String title, String subtitle) {
-        throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
+        throw new UnsupportedOperationException(HaswellCoreMetadata.NECRO_TEMPUS_REQUIRED);
     }
 
     @Override
     public void sendTitle(String title, String subtitle, int fadeIn, int stay, int fadeOut) {
-        throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
+        throw new UnsupportedOperationException(HaswellCoreMetadata.NECRO_TEMPUS_REQUIRED);
     }
 
     @Override
     public void resetTitle() {
-        throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
+        throw new UnsupportedOperationException(HaswellCoreMetadata.NECRO_TEMPUS_REQUIRED);
     }
 
     @Override
@@ -1536,8 +1536,8 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public void setPlayerListHeaderFooter(String header, String footer) {
-        throw new UnsupportedOperationException(HaswellMetadata.NECRO_TEMPUS_REQUIRED);
+        throw new UnsupportedOperationException(HaswellCoreMetadata.NECRO_TEMPUS_REQUIRED);
     }
 
-    // Haswell end
+    // HaswellCore end
 }

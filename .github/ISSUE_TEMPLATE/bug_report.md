@@ -9,7 +9,7 @@ assignees: ''
 
 <!---
 For logs and command outputs, we recommend using a paste service. Like https://gist.github.com/
-Always try to find the minimum required mods and mods to reproduce the bug, and be sure the bug only happens on haswell and not on a plain forge server.
+Always try to find the minimum required mods and mods to reproduce the bug, and be sure the bug only happens on haswellcore and not on a plain forge server.
 --->
 **Describe the bug**
 A clear and concise description of what the bug is.
@@ -33,8 +33,8 @@ If applicable, add screenshots to help explain your problem.
 Add any other context about the problem here.
 
 **Environment (please complete the following information):**
-- Haswell Version: [e.g. v5.3, dev-<commit hash>]
-- Plugins: [paste the output of `/haswell plugins` here, if it's too big please use a paste service]
-- Mods: [paste the output of `/haswell mods` here, if it's too big please use a paste service]
+- HaswellCore Version: [e.g. v5.3, dev-<commit hash>]
+- Plugins: [paste the output of `/haswellcore plugins` here, if it's too big please use a paste service]
+- Mods: [paste the output of `/haswellcore mods` here, if it's too big please use a paste service]
 - Java Version: [paste the output of `java -version` here]
 - OS: [e.g. Windows 10, Ubuntu 20.04.4 LTS]

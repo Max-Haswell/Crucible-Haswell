@@ -12,8 +12,8 @@
 -import java.io.IOException;
 -import java.io.RandomAccessFile;
 +import cpw.mods.fml.common.FMLLog;
-+import io.github.haswell.HaswellConfigs;
-+import io.github.haswell.HaswellModContainer;
++import io.github.haswellcore.HaswellCoreConfigs;
++import io.github.haswellcore.HaswellCoreModContainer;
 +import net.minecraft.server.MinecraftServer;
 +
 +import java.io.*;
@@ -31,8 +31,8 @@
 +public class RegionFile {
 +    // Minecraft is limited to 256 sections per chunk. So 1MB. This can easily be override.
 +    // So we extend this to use the REAL size when the count is maxed by seeking to that section and reading the length.
-+    private static final boolean FORGE_ENABLE_EXTENDED_SAVE = HaswellConfigs.configs.haswell_enableOversizedChunk;
-+    private static final boolean FORGE_ENABLE_EXTENDED_WARNING = HaswellConfigs.configs.haswell_warnOversizedChunk;
++    private static final boolean FORGE_ENABLE_EXTENDED_SAVE = HaswellCoreConfigs.configs.haswell_enableOversizedChunk;
++    private static final boolean FORGE_ENABLE_EXTENDED_WARNING = HaswellCoreConfigs.configs.haswell_warnOversizedChunk;
 +    private static final long SECTOR_LENGTH = 4096L;
 +    private static final byte[] EMPTY_SECTOR = new byte[(int) SECTOR_LENGTH];
      private final File fileName;
@@ -79,8 +79,8 @@
 +            //int i;
 +            if (this.dataFile.length() < SECTOR_LENGTH) {
 +                // Spigot - more efficient chunk zero'ing
-+                this.dataFile.write(RegionFile.EMPTY_SECTOR); // Spigot // Haswell - info:this sector is the chunk offset table
-+                this.dataFile.write(RegionFile.EMPTY_SECTOR); // Spigot // Haswell - info:this sector is the timestamp info
++                this.dataFile.write(RegionFile.EMPTY_SECTOR); // Spigot // HaswellCore - info:this sector is the chunk offset table
++                this.dataFile.write(RegionFile.EMPTY_SECTOR); // Spigot // HaswellCore - info:this sector is the timestamp info
  
 -                for (i = 0; i < 1024; ++i)
 -                {
@@ -364,9 +364,9 @@
 -            if (i1 != 0 && j1 == k1)
 -            {
 -                this.write(i1, p_76706_3_, p_76706_4_);
-+            if (sectorsNeeded >= 256) { //haswell - info: chunk has a limit of 255 sectors
++            if (sectorsNeeded >= 256) { //haswellcore - info: chunk has a limit of 255 sectors
 +                if (FORGE_ENABLE_EXTENDED_WARNING){
-+                    HaswellModContainer.logger.warn("[Haswell] Found Oversized Chunk to be saved at [{}] in Chunk ({}, {})! Its recommended to not overload a chunk with too much data!", getFilePathName(), x, z);
++                    HaswellCoreModContainer.logger.warn("[HaswellCore] Found Oversized Chunk to be saved at [{}] in Chunk ({}, {})! Its recommended to not overload a chunk with too much data!", getFilePathName(), x, z);
 +                }
 +                if (!FORGE_ENABLE_EXTENDED_SAVE) {
 +                    return;
@@ -380,7 +380,7 @@
 -                {
 -                    this.sectorFree.set(i1 + l1, Boolean.valueOf(true));
 +            if (sector != 0 && sectorCount == sectorsNeeded) {
-+            	//haswell - info: this part just overwrite the current old sectors.
++            	//haswellcore - info: this part just overwrite the current old sectors.
 +                this.write(sector, data, length);
 +            } else {
 +
@@ -403,7 +403,7 @@
 -                            if (((Boolean)this.sectorFree.get(j2)).booleanValue())
 -                            {
 -                                ++i2;
-+				//haswell - info: search for an area with enough free space
++				//haswellcore - info: search for an area with enough free space
 +                if (sectorStart != -1) {
 +                    for (int i = sectorStart; i < this.sectorFree.size(); ++i) {
 +                        if (sectorLength != 0) {
@@ -439,7 +439,7 @@
 -                    i1 = l1;
 -                    this.setOffset(p_76706_1_, p_76706_2_, l1 << 8 | k1);
 +                if (sectorLength >= sectorsNeeded) {
-+					//haswell - info: space found.
++					//haswellcore - info: space found.
 +                    sector = sectorStart;
 +                    this.setOffset(x, z, sector << 8 | (sectorsNeeded > 255 ? 255 : sectorsNeeded)); // Spigot
  
@@ -456,7 +456,7 @@
 -                {
 +                    this.write(sector, data, length);
 +                } else {
-+					//haswell - info: space nof found, grow the file.
++					//haswellcore - info: space nof found, grow the file.
                      this.dataFile.seek(this.dataFile.length());
 -                    i1 = this.sectorFree.size();
 +                    sector = this.sectorFree.size();

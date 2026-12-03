@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Бэкап мира Haswell/Minecraft 1.7.10 с ротацией.
+# Бэкап мира HaswellCore/Minecraft 1.7.10 с ротацией.
 #
 #   ./scripts/backup-world.sh [каталог-сервера] [сколько-хранить]
 #

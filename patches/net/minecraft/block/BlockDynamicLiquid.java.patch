@@ -5,7 +5,7 @@
  
  import java.util.Random;
 +
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
  import net.minecraft.block.material.Material;
  import net.minecraft.init.Blocks;
  import net.minecraft.world.World;
@@ -37,7 +37,7 @@
  
 -            if (this.field_149815_a >= 2 && this.blockMaterial == Material.water)
 +            // Cauldron start - allow disabling infinite water sources
-+            if(HaswellConfigs.configs.cauldron_settings_infiniteWaterSource)
++            if(HaswellCoreConfigs.configs.cauldron_settings_infiniteWaterSource)
              {
 -                if (p_149674_1_.getBlock(p_149674_2_, p_149674_3_ - 1, p_149674_4_).getMaterial().isSolid())
 +                if (this.field_149815_a >= 2 && this.blockMaterial == Material.water)
@@ -66,7 +66,7 @@
                      this.func_149811_n(p_149674_1_, p_149674_2_, p_149674_3_, p_149674_4_);
                  }
 +                // Cauldron start - allow lava decaying at a 'natural' rate - see https://mojang.atlassian.net/browse/MC-4631 Lava decay fails to schedule block update
-+                else if (HaswellConfigs.configs.cauldron_settings_flowingLavaDecay)
++                else if (HaswellCoreConfigs.configs.cauldron_settings_flowingLavaDecay)
 +                {
 +                    // Ensure that even if the flow decay was skipped, it will retry at the material's natural flow period.
 +                    p_149674_1_.scheduleBlockUpdate(p_149674_2_, p_149674_3_, p_149674_4_, this, this.tickRate(p_149674_1_));

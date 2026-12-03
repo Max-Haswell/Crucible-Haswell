@@ -3,7 +3,7 @@
 @@ -1,5 +1,6 @@
  package cpw.mods.fml.common.network.handshake;
  
-+import io.github.haswell.HaswellConfigs;
++import io.github.haswellcore.HaswellCoreConfigs;
  import io.netty.channel.ChannelFutureListener;
  import io.netty.channel.ChannelHandlerContext;
  import cpw.mods.fml.common.FMLLog;
@@ -23,7 +23,7 @@
  
              FMLHandshakeMessage.ModList client = (FMLHandshakeMessage.ModList)msg;
 -            FMLLog.info("Client attempting to join with %d mods : %s", client.modListSize(), client.modListAsString());
-+            if (HaswellConfigs.configs.thermos_logging_clientModList) {
++            if (HaswellCoreConfigs.configs.thermos_logging_clientModList) {
 +                FMLLog.info("Client attempting to join with %d mods : %s", client.modListSize(), client.modListAsString());
 +            } else {
 +                FMLLog.info("Client attempting to join with %d mods", client.modListSize());
