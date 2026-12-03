@@ -94,6 +94,15 @@ public class HaswellCoreServerMainHook {
             System.setProperty("rfb.skipClassLoaderCheck", "true");
         }
         System.setProperty("java.util.logging.manager", "io.github.haswellcore.JulLogManager");
+        // The property is read once, when java.util.logging.LogManager is first touched.
+        // Wrappers such as GravitLauncher's ServerWrapper initialize JUL before this hook runs,
+        // so the property arrives too late and every Logger.getLogger(...) keeps handing out
+        // default-tree loggers that publish through the root ConsoleHandler - SimpleFormatter's
+        // two-line, locale-dependent records on stderr ("дек 03, 2026 8:30:43 PM
+        // org.bukkit.Bukkit setServer" + "INFO: ..."), interleaving badly with the
+        // [HH:mm:ss] [LEVEL] console. Reroute the existing default tree to log4j2 when the
+        // property-based bridge did not win the race.
+        ensureJulBridgeFallback();
         // Console localization (haswellcore.language / assets/haswellcore/lang) must be in
         // place before log4j2 captures System.out for its console appenders - and before
         // the first bootstrap line is printed, so even "Running pre-launch tweaks" is
@@ -183,6 +192,54 @@ public class HaswellCoreServerMainHook {
     }
 
     /**
+     * JUL-to-log4j2 bridge fallback. {@code java.util.logging.manager} is only honored while
+     * java.util.logging.LogManager has not been initialized yet; when a wrapper initialized it
+     * first, the default logistics won and its root ConsoleHandler prints every JUL record in
+     * SimpleFormatter's raw two-line form on stderr. This replaces that handler - and only that
+     * handler, so a wrapper's own root handlers are never silenced - with a single
+     * {@link io.github.haswellcore.JulLogManager.JulToLog4jHandler}, which forwards every record
+     * to log4j2: the one console format, and logs/latest.log as well. Loggers created before the
+     * swap keep working: JUL walks the parent chain and reads the root's handler list at publish
+     * time. Never throws - console cosmetics must not break the boot.
+     */
+    private static void ensureJulBridgeFallback() {
+        try {
+            java.util.logging.LogManager active = java.util.logging.LogManager.getLogManager();
+            if (active instanceof io.github.haswellcore.JulLogManager) {
+                return; // the property won - every JUL logger already forwards to log4j2
+            }
+            java.util.logging.Logger root = java.util.logging.Logger.getLogger("");
+            java.util.logging.Handler[] handlers = root.getHandlers();
+            for (java.util.logging.Handler handler : handlers) {
+                if (handler instanceof io.github.haswellcore.JulLogManager.JulToLog4jHandler) {
+                    return; // already rerouted, or relaunchMain re-ran - leave it alone
+                }
+            }
+            int replaced = 0;
+            for (java.util.logging.Handler handler : handlers) {
+                // Only the default console handlers print the raw two-line records; anything a
+                // wrapper installed itself stays, so its own logging keeps working.
+                if (handler instanceof java.util.logging.ConsoleHandler
+                        && (handler.getFormatter() == null
+                            || handler.getFormatter() instanceof java.util.logging.SimpleFormatter)) {
+                    root.removeHandler(handler);
+                    try {
+                        handler.close();
+                    } catch (Throwable alreadyClosed) {
+                        // nothing to clean up
+                    }
+                    replaced++;
+                }
+            }
+            if (replaced > 0) {
+                root.addHandler(new io.github.haswellcore.JulLogManager.JulToLog4jHandler());
+            }
+        } catch (Throwable fallbackFailed) {
+            // The raw lines stay raw; the server must still boot.
+        }
+    }
+
+    /**
      * Prints where the security-sensitive bootstrap classes come from. Wrappers such as
      * GravitLauncher's ServerWrapper put their own jars - and an unrelocated gson/authlib - ahead of
      * the server's on the classpath, so knowing which jar actually provides authlib, gson and RFB
@@ -201,7 +258,11 @@ public class HaswellCoreServerMainHook {
                 JarEntry jarEntry;
                 while ((jarEntry = jar.getNextJarEntry()) != null) {
                     String name = jarEntry.getName();
-                    if (name.equals("com/mojang/authlib/Yggdrasil.class") && authlib.equals("not found")) {
+                    if (authlib.equals("not found") && name.startsWith("com/mojang/authlib/")) {
+                        // Any entry of the authlib package counts: wrapper jars ship partial
+                        // bundles (GameProfile without Yggdrasil), and for the auth debugging
+                        // this line exists for it matters which jar wins the classpath race,
+                        // not which authlib classes it carries.
                         authlib = file.getName();
                     } else if (name.equals("com/google/gson/Gson.class") && gson.equals("not found")) {
                         gson = file.getName();
@@ -217,8 +278,15 @@ public class HaswellCoreServerMainHook {
             }
         }
         System.out.println("[HaswellCore] Boot diagnostics: Java " + System.getProperty("java.version", "?")
-            + " (" + System.getProperty("os.arch", "?") + "), authlib from " + authlib
-            + ", gson from " + gson + ", RFB from " + rfb);
+            + " (" + System.getProperty("os.arch", "?") + "), "
+            + describeProvider("authlib", authlib) + ", "
+            + describeProvider("gson", gson) + ", "
+            + describeProvider("RFB", rfb));
+    }
+
+    /** "authlib from X.jar" when a jar provides the class, "authlib not found" when none does. */
+    private static String describeProvider(String what, String jar) {
+        return jar.equals("not found") ? what + " not found" : what + " from " + jar;
     }
 
     private static List<String> bootstrapClasspath() {
