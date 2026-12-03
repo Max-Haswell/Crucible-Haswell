@@ -1,8 +1,8 @@
 --- ../src-base/minecraft/org/bukkit/plugin/java/JavaPluginLoader.java
 +++ ../src-work/minecraft/org/bukkit/plugin/java/JavaPluginLoader.java
-@@ -1,5 +1,15 @@
+@@ -1,4 +1,14 @@
  package org.bukkit.plugin.java;
- 
++
 +// Cauldron start
 +import java.io.BufferedReader;
 +import java.io.InputStreamReader;
@@ -12,10 +12,9 @@
 +import net.md_5.specialsource.JarMapping;
 +import net.md_5.specialsource.transformer.MavenShade;
 +// Cauldron end
-+
+ 
  import java.io.File;
  import java.io.FileNotFoundException;
- import java.io.IOException;
 @@ -10,6 +20,7 @@
  import java.util.HashMap;
  import java.util.HashSet;
@@ -24,18 +23,17 @@
  import java.util.Map;
  import java.util.Set;
  import java.util.jar.JarEntry;
-@@ -39,8 +50,11 @@
+@@ -39,7 +50,10 @@
  import org.bukkit.plugin.RegisteredListener;
  import org.bukkit.plugin.TimedRegisteredListener;
  import org.bukkit.plugin.UnknownDependencyException;
 +import org.spigotmc.CustomTimingsHandler; // Spigot
  import org.yaml.snakeyaml.error.YAMLException;
- 
-+import com.google.common.collect.ImmutableList;
 +
++import com.google.common.collect.ImmutableList;
+ 
  /**
   * Represents a Java plugin loader, allowing plugins in the form of .jar
-  */
 @@ -59,43 +73,41 @@
          server = instance;
      }
@@ -122,10 +120,12 @@
          try {
              loader = new PluginClassLoader(this, getClass().getClassLoader(), description, dataFolder, file);
          } catch (InvalidPluginException ex) {
-@@ -136,6 +153,26 @@
-         return loader.plugin;
-     }
+@@ -134,6 +151,26 @@
+         loaders.put(description.getName(), loader);
  
+         return loader.plugin;
++    }
++
 +    private File getDataFolder(File file) {
 +        File dataFolder = null;
 +
@@ -144,11 +144,9 @@
 +        }
 +
 +        return dataFolder;
-+    }
-+
-     public PluginDescriptionFile getPluginDescription(File file) throws InvalidDescriptionException {
-         Validate.notNull(file, "File cannot be null");
+     }
  
+     public PluginDescriptionFile getPluginDescription(File file) throws InvalidDescriptionException {
 @@ -178,7 +215,7 @@
          return fileFilters.clone();
      }
@@ -170,17 +168,22 @@
                      try {
                          if (!eventClass.isAssignableFrom(event.getClass())) {
                              return;
-@@ -296,8 +334,8 @@
+@@ -296,11 +334,11 @@
                          throw new EventException(t);
                      }
                  }
 -            };
 -            if (useTimings) {
+-                eventSet.add(new TimedRegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
 +            }, plugin, method, eventClass);
 +            if (false) { // Spigot - RL handles useTimings check now
-                 eventSet.add(new TimedRegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
++                eventSet.add(new TimedRegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled(), eventClass)); // HaswellCore (HC-09)
              } else {
-                 eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
+-                eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
++                eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled(), eventClass)); // HaswellCore (HC-09)
+             }
+         }
+         return ret;
 @@ -362,4 +400,44 @@
              }
          }

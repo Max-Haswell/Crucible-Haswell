@@ -11,8 +11,21 @@
      private Class<? extends Event> eventClass;
      private boolean multiple = false;
  
-@@ -20,6 +24,13 @@
+@@ -18,8 +22,26 @@
+         super(pluginListener, eventExecutor, eventPriority, registeredPlugin, listenCancelled);
+     }
  
++    // HaswellCore start (HC-09)
++    /**
++     * HaswellCore (HC-09): registration with the event class, forwarded to the base
++     * RegisteredListener so external callers can filter via {@code accepts(Event)};
++     * the subclass' own timing bookkeeping is unaffected.
++     */
++    public TimedRegisteredListener(final Listener pluginListener, final EventExecutor eventExecutor, final EventPriority eventPriority, final Plugin registeredPlugin, final boolean listenCancelled, final Class<? extends Event> eventClass) {
++        super(pluginListener, eventExecutor, eventPriority, registeredPlugin, listenCancelled, eventClass);
++    }
++    // HaswellCore end (HC-09)
++
      @Override
      public void callEvent(Event event) throws EventException {
 +        // Spigot start
@@ -25,7 +38,7 @@
          if (event.isAsynchronous()) {
              super.callEvent(event);
              return;
-@@ -34,7 +45,11 @@
+@@ -34,7 +56,11 @@
          }
          long start = System.nanoTime();
          super.callEvent(event);
@@ -38,7 +51,7 @@
      }
  
      private static Class<?> getCommonSuperclass(Class<?> class1, Class<?> class2) {
-@@ -50,6 +65,10 @@
+@@ -50,6 +76,10 @@
      public void reset() {
          count = 0;
          totalTime = 0;

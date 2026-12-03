@@ -1,6 +1,32 @@
 --- ../src-base/minecraft/org/bukkit/plugin/RegisteredListener.java
 +++ ../src-work/minecraft/org/bukkit/plugin/RegisteredListener.java
-@@ -54,6 +54,11 @@
+@@ -11,13 +11,25 @@
+     private final Plugin plugin;
+     private final EventExecutor executor;
+     private final boolean ignoreCancelled;
++    private final Class<? extends Event> eventClass; // HaswellCore (HC-09) - event class this registration was made for; null when unknown (manual registration)
+ 
+     public RegisteredListener(final Listener listener, final EventExecutor executor, final EventPriority priority, final Plugin plugin, final boolean ignoreCancelled) {
++        this(listener, executor, priority, plugin, ignoreCancelled, null); // HaswellCore (HC-09)
++    }
++
++    /**
++     * HaswellCore (HC-09): full registration with the event class this listener is
++     * registered for, so external callers (mods) can filter cheaply via
++     * {@link #accepts(Event)} instead of invoking every executor. Pass null when the
++     * class is unknown - manual registrations keep the old behaviour.
++     */
++    public RegisteredListener(final Listener listener, final EventExecutor executor, final EventPriority priority, final Plugin plugin, final boolean ignoreCancelled, final Class<? extends Event> eventClass) {
+         this.listener = listener;
+         this.priority = priority;
+         this.plugin = plugin;
+         this.executor = executor;
+         this.ignoreCancelled = ignoreCancelled;
++        this.eventClass = eventClass;
+     }
+ 
+     /**
+@@ -54,6 +66,11 @@
       * @throws EventException If an event handler throws an exception.
       */
      public void callEvent(final Event event) throws EventException {
@@ -12,3 +38,26 @@
          if (event instanceof Cancellable){
              if (((Cancellable) event).isCancelled() && isIgnoringCancelled()){
                  return;
+@@ -70,4 +87,22 @@
+     public boolean isIgnoringCancelled() {
+         return ignoreCancelled;
+     }
++
++    /**
++     * HaswellCore (HC-09): cheap type filter for external callers (mods) iterating
++     * listeners - true when this registration can handle the given event without
++     * invoking its executor. Uses the event class captured at registration; when it
++     * is unknown (null - e.g. a manual registration) the listener is accepted,
++     * because filtering it out could drop a legitimate handler - the executor still
++     * performs the authoritative check.
++     *
++     * @param event the event to test; a null event is never accepted
++     * @return true when this registration should be invoked for the event
++     */
++    public boolean accepts(Event event) {
++        if (event == null) {
++            return false;
++        }
++        return eventClass == null || eventClass.isAssignableFrom(event.getClass());
++    }
+ }

@@ -415,9 +415,9 @@ public class HaswellCoreModPlugin implements Plugin {
                     }
                 };
                 if (useTimings) {
-                    eventSet.add(new TimedRegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
+                    eventSet.add(new TimedRegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled(), eventClass)); // HaswellCore (HC-09)
                 } else {
-                    eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled()));
+                    eventSet.add(new RegisteredListener(listener, executor, eh.priority(), plugin, eh.ignoreCancelled(), eventClass)); // HaswellCore (HC-09)
                 }
             }
             return ret;
