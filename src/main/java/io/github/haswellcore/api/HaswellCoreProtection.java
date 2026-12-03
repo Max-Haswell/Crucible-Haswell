@@ -1,5 +1,6 @@
 package io.github.haswellcore.api;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.Map;
@@ -213,11 +214,13 @@ public final class HaswellCoreProtection {
     private static volatile HandlerList mDamageList;
 
     /** Cached internal-event constructors, all {@code (Event original, Cause cause, ...)}-shaped. */
-    private static volatile Method mBreakCtor;      // (Event, Cause, Block)
-    private static volatile Method mPlaceCtor;      // (Event, Cause, Location, Material)
-    private static volatile Method mUseBlockCtor;   // (Event, Cause, Block)
-    private static volatile Method mDamageCtor;     // (Event, Cause, Entity)
+    private static volatile Constructor<?> mBreakCtor;      // (Event, Cause, Block)
+    private static volatile Constructor<?> mPlaceCtor;      // (Event, Cause, Location, Material)
+    private static volatile Constructor<?> mUseBlockCtor;   // (Event, Cause, Block)
+    private static volatile Constructor<?> mDamageCtor;     // (Event, Cause, Entity)
     private static volatile Method mCauseCreate;    // Cause.create(Object...)
+    private static volatile Method mSetSilent;     // DelegateEvent.setSilent(boolean) - suppress deny messages
+    private static volatile Method mIsCancelled;   // DelegateEvent.isCancelled() - the DENY verdict
 
     private static volatile boolean bridgeFailed;
     private static volatile boolean errorLogged;
@@ -275,6 +278,12 @@ public final class HaswellCoreProtection {
                 mDamageCtor = damageEventClass.getConstructor(Event.class, causeClass, Entity.class);
                 mCauseCreate = causeClass.getMethod("create", Object[].class);
 
+                // DelegateEvent carries the silent flag and the verdict (isCancelled == DENY).
+                // Resolved before the handler lists, so mBreakList != null implies all fields are set.
+                Class<?> delegateEventClass = Class.forName("com.sk89q.worldguard.bukkit.event.DelegateEvent");
+                mSetSilent = delegateEventClass.getMethod("setSilent", boolean.class);
+                mIsCancelled = delegateEventClass.getMethod("isCancelled");
+
                 // Resolve the HandlerLists through the events' public static getHandlerList().
                 mBreakList = handlerListOf(breakEventClass);
                 mPlaceList = handlerListOf(placeEventClass);
@@ -290,6 +299,8 @@ public final class HaswellCoreProtection {
                 mPlaceList = null;
                 mInteractList = null;
                 mDamageList = null;
+                mSetSilent = null;
+                mIsCancelled = null;
                 Bukkit.getServer().getLogger().log(Level.WARNING,
                         "[HaswellCore] Protection API: WorldGuard is loaded but the internal event bridge "
                                 + "failed (" + t + "); protection checks will report 'allowed'. "
@@ -299,7 +310,8 @@ public final class HaswellCoreProtection {
         }
     }
 
-    private static HandlerList handlerListOf(Class<? extends Event> eventClass) throws Exception {
+    /** The internal event classes are loaded by name (Class.forName), so the parameter is Class<?>. */
+    private static HandlerList handlerListOf(Class<?> eventClass) throws Exception {
         Method getHandlers = eventClass.getMethod("getHandlerList");
         return (HandlerList) getHandlers.invoke(null);
     }
@@ -333,10 +345,14 @@ public final class HaswellCoreProtection {
      * Delivers a WG internal event straight to WorldGuard's own listeners - the
      * handlers from the PluginManager's list, invoked in-process, without
      * {@code callEvent} - then reads the verdict the way
-     * {@code Events.fireAndTestCancel} would. Silent (deny messages suppressed by
-     * WG itself). Returns true when the action is permitted.
+     * {@code Events.fireAndTestCancel} would. The event is marked silent exactly
+     * like {@code ProtectionQuery} does, so no deny message reaches the player.
+     * {@code ignoreCancelled} handlers are skipped once the event is cancelled,
+     * matching the real Bukkit dispatch order. Returns true when the action is
+     * permitted.
      */
     private static boolean query(Object internalEvent, HandlerList handlers) throws Exception {
+        mSetSilent.invoke(internalEvent, Boolean.TRUE);
         Class<?> eventClass = internalEvent.getClass();
         org.bukkit.plugin.RegisteredListener[] registered = handlers.getRegisteredListeners();
         for (org.bukkit.plugin.RegisteredListener rl : registered) {
@@ -347,15 +363,23 @@ public final class HaswellCoreProtection {
                         || !eventClass.isAssignableFrom(m.getParameterTypes()[0])) {
                     continue;
                 }
-                if (m.getAnnotation(org.bukkit.event.EventHandler.class) == null) {
+                org.bukkit.event.EventHandler eh = m.getAnnotation(org.bukkit.event.EventHandler.class);
+                if (eh == null) {
                     continue;
+                }
+                if (eh.ignoreCancelled() && isCancelled(internalEvent)) {
+                    continue; // Bukkit semantics: ignoreCancelled handlers skip cancelled events
                 }
                 m.invoke(listener, internalEvent);
             }
         }
         // DelegateEvent implements Cancellable: cancelled == Result.DENY.
-        boolean cancelled = (Boolean) eventClass.getMethod("isCancelled").invoke(internalEvent);
-        return !cancelled;
+        return !isCancelled(internalEvent);
+    }
+
+    /** The DENY verdict: virtual dispatch reaches AbstractBlockEvent's empty-blocks override. */
+    private static boolean isCancelled(Object internalEvent) throws Exception {
+        return (Boolean) mIsCancelled.invoke(internalEvent);
     }
 
     // ------------------------------------------------------------------
