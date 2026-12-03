@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * HaswellCore - LoaderFix, absorbed into the core (both parts).
@@ -381,10 +380,11 @@ public final class HaswellCoreLoaderFix {
         }
 
         /**
-         * Rebuilds {@code value} in the {@code to} classloader: null, UUIDs and com.sun types
-         * pass through; arrays, enums, maps and lists are rebuilt element-wise; anything else is
-         * copied field by field (instances made through {@link #alloc}). Mirrors LoaderFixCore
-         * $Bridge.conv.
+         * Rebuilds {@code value} in the {@code to} classloader: null and boot-loader types
+         * ({@code java.*}, {@code javax.*}, {@code sun.*}, {@code com.sun.*} - Strings, boxed
+         * primitives, UUIDs, ...) pass through; arrays, enums, maps and lists are rebuilt
+         * element-wise; anything else is copied field by field (instances made through
+         * {@link #alloc}). Mirrors LoaderFixCore $Bridge.conv.
          *
          * <p>Unlike the original mini-mod, this version is cycle-safe: response object graphs
          * can reference themselves (a wrapper service holds the request, the request holds the
@@ -399,11 +399,15 @@ public final class HaswellCoreLoaderFix {
                 return null;
             }
             Class<?> type = value.getClass();
-            if (type == UUID.class) {
-                return value;
-            }
             String name = type.getName();
-            if (name.startsWith("com.sun.")) {
+            // Boot-loader types are the very same class in every loader, so they must pass
+            // through untouched: Strings, boxed primitives (the v49 log showed a
+            // java.lang.Integer being field-copied until the depth limit, with "Can not set
+            // final int field java.lang.Integer.value to null" on every level), UUIDs, Class
+            // objects and friends. Field-copying any of these both mangles the value (a
+            // boxed Integer would arrive as 0) and wastes a whole recursion per field.
+            if (name.startsWith("java.") || name.startsWith("javax.")
+                || name.startsWith("sun.") || name.startsWith("com.sun.")) {
                 return value;
             }
             if (depth >= MAX_CONV_DEPTH) {
