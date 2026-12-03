@@ -638,6 +638,21 @@
          ++this.tickCounter;
  
          if (this.startProfiling)
+@@ -553,7 +848,11 @@
+-            GameProfile[] agameprofile = new GameProfile[Math.min(this.getCurrentPlayerCount(), 12)];
+-            int j = MathHelper.getRandomIntegerInRange(this.field_147146_q, 0, this.getCurrentPlayerCount() - agameprofile.length);
++            // HaswellCore (UltramineCore #149): the query ping used to show at most 12
++            // profiles picked from a random window, and a player leaving between the
++            // count and the lookup could throw the window off the end of the list (tick
++            // crash). Report every online player, clamped to the live player list.
++            int online = Math.min(this.serverConfigManager.playerEntityList.size(), this.getCurrentPlayerCount());
++            GameProfile[] agameprofile = new GameProfile[online];
+ 
+             for (int k = 0; k < agameprofile.length; ++k)
+             {
+-                agameprofile[k] = ((EntityPlayerMP)this.serverConfigManager.playerEntityList.get(j + k)).getGameProfile();
++                agameprofile[k] = ((EntityPlayerMP)this.serverConfigManager.playerEntityList.get(k)).getGameProfile();
+             }
 @@ -562,11 +857,18 @@
              this.field_147147_p.func_151318_b().func_151330_a(agameprofile);
          }

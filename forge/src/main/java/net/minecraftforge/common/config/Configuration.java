@@ -1072,7 +1072,12 @@ public class Configuration
 
             if (file.canWrite())
             {
-                FileOutputStream fos = new FileOutputStream(file);
+                // HaswellCore (UltramineCore #180): write the config to a .tmp file first and
+                // only swap it in once the write completed, so a crash or power loss mid-save
+                // cannot leave a truncated config behind - mods would silently fall back to
+                // their defaults on the next start.
+                File tmpFile = new File(file.getAbsolutePath() + ".tmp");
+                FileOutputStream fos = new FileOutputStream(tmpFile);
                 BufferedWriter buffer = new BufferedWriter(new OutputStreamWriter(fos, defaultEncoding));
 
                 buffer.write("# Configuration file" + NEW_LINE + NEW_LINE);
@@ -1096,6 +1101,18 @@ public class Configuration
 
                 buffer.close();
                 fos.close();
+
+                // HaswellCore (UltramineCore #180): atomically replace the config file with
+                // the freshly written .tmp copy. If the old file is locked (Windows), keep
+                // both and let the next save retry instead of losing the config entirely.
+                if (file.exists() && !file.delete())
+                {
+                    return;
+                }
+                if (!tmpFile.renameTo(file))
+                {
+                    FMLLog.warning("Failed to move the config file %s into place", file.getName());
+                }
             }
         }
         catch (IOException e)

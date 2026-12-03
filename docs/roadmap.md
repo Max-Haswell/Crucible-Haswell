@@ -131,10 +131,39 @@ Effort: L · Risk: средний (зависит от ключа).
 выгрузка чанков) - последний только после замеров (C.7). Отклонено: zstd-сеть (нужен мод на
 клиенте), FastUtils и обновления библиотек (frozen-политика), OptiFine (клиент). Решение владельца (2026-12-03): переносить список A+B+C. Партия 1 начата: пункт 161
 (спам «Fixed id mismatch» гейтится `haswell_logging_reduceSpam`, правка в committed-
-источнике `forge/fml/.../GameData.java`, релиз v19). Дальше: A-остальные и B — по
-доступности committed-источников; для vanilla-классов (net.minecraft) понадобится
-стратегия исходников (см. чат от 2026-12-03). Effort: по пунктам · Risk: низкий (A),
-средний (B/C).
+источнике `forge/fml/.../GameData.java`, релиз v19).
+
+### B.7.1. Партия 2 (v24): срез 1 списка A - портировано
+- **#183** `ItemStack#toString` NPE - хунк в `patches/net/minecraft/item/ItemStack.java.patch`:
+  стек из битого NBT с null-предметом больше не роняет toString (печатает `null` вместо
+  NullPointerException в краш-репортах и логах плагинов).
+- **#180** Атомарные сейвы - `forge/src/.../ForgeChunkManager.java` (forcedchunks.dat пишется
+  через `CompressedStreamTools.safeWrite`: tmp-файл + rename) и `forge/src/.../config/Configuration.java`
+  (все FML/модовые конфиги пишутся в `.tmp` и атомарно подменяются; если старый файл занят на
+  Windows - обе копии остаются до следующего сейва, конфиг не теряется).
+- **#149** Лимит query-пинга - хунк в `patches/net/minecraft/server/MinecraftServer.java.patch`:
+  список сервера в пинге показывает всех онлайн-игроков (лимита в 12 больше нет), и срезок
+  списка защищён от «игрок вышел между счётом и выборкой» - ванильный тик на этом мог упасть.
+- **#124** `EntityPlayerMP.getRenderDistance()` NPE - **не применимо**: геттера нет в ванильном
+  1.7.10 (сверено с декомпилированной базой MCP и с 1.8), NPE был в собственном
+  ChunkSendManager Ultramine; в нашем коде нет ни вызова, ни потребителя.
+
+Источники для патчей по vanilla-классам (отдельный CI-workflow не понадобился): публичное
+зеркало `BrutalCatW/ultramine_core_master_branch_brutalcat` (ветка master - UltramineCore с
+декомпилированными net.minecraft) и чистая база MCP `TheLethalHamster/Radium`
+(`src/minecraft/...`, без спигот-маркеров). Номера строк референсных файлов ItemStack /
+ForgeChunkManager / Configuration совпадают с нашей базой строка-в-строку (сверено по якорям
+существующих патчей). Workflow `dump-sources.yml` из v23 удалён как нерабочий (GitHub не
+регистрает workflow_dispatch-файлы вне дефолтной ветки; референсы надёжнее).
+
+Замечание по гигиене: `patches/net/minecraftforge/common/ForgeChunkManager.java.patch`
+(хунки Ticket/activity) - мёртвый файл: `forge/src` внедряется в дерево исходников уже
+после применения корневых патчей и перекрывает одноимённые классы (ProcessSrcJarTask,
+«overwrite duplicates»). Живые источники ForgeChunkManager и Configuration -
+`forge/src/main/java/...`; правки по ним вносим напрямую, без патч-файлов.
+
+Дальше: A-остальные (136, 177, 083, 133/138, 105, 144, 145, 100, 099) и B — по
+доступности якорей. Effort: по пунктам · Risk: низкий (A), средний (B/C).
 
 ## Блок C. Рантайм и производительность
 

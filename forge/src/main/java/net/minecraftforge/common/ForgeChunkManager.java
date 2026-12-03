@@ -873,7 +873,11 @@ public class ForgeChunkManager
         }
         try
         {
-            CompressedStreamTools.write(forcedChunkData, chunkLoaderData);
+            // HaswellCore (UltramineCore #180): save through the atomic path - the tag is
+            // written to forcedchunks.dat_tmp and renamed over the old file, so a crash or
+            // power loss mid-write can no longer leave a truncated forcedchunks.dat behind
+            // (the chunkload tickets would be silently lost on the next start).
+            CompressedStreamTools.safeWrite(forcedChunkData, chunkLoaderData);
         }
         catch (IOException e)
         {

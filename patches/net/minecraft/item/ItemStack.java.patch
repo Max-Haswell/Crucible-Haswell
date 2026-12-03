@@ -210,6 +210,15 @@
          ItemStack itemstack = new ItemStack(this.field_151002_e, this.stackSize, this.itemDamage);
  
          if (this.stackTagCompound != null)
+@@ -369,4 +439,7 @@
+     public String toString()
+     {
+-        return this.stackSize + "x" + this.field_151002_e.getUnlocalizedName() + "@" + this.itemDamage;
++        // HaswellCore (UltramineCore #183): a stack deserialized from corrupt or hand-edited
++        // NBT can carry a null Item; toString used to throw a NullPointerException on it
++        // (crash reports, plugin logging, /give feedback). Report the missing item instead.
++        return this.stackSize + "x" + (this.field_151002_e == null ? "null" : this.field_151002_e.getUnlocalizedName()) + "@" + this.itemDamage;
+     }
 @@ -419,6 +489,7 @@
  
      public void setTagCompound(NBTTagCompound p_77982_1_)
