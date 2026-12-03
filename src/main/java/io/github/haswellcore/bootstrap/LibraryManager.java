@@ -28,6 +28,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class LibraryManager {
@@ -79,7 +80,18 @@ public class LibraryManager {
 
         // HaswellCore (#133/#138): named daemon threads - thread dumps stay readable
         // while libraries are being fetched, and a hung download can no longer block JVM exit.
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(libraries.length, 16), new com.google.common.util.concurrent.ThreadFactoryBuilder().setNameFormat("HaswellCore Library Loader - %d").setDaemon(true).build());
+        // A hand-rolled ThreadFactory on purpose: this class runs on the bootstrap classpath
+        // BEFORE the server libraries (Guava included) are downloaded and loaded, so referencing
+        // com.google.common here throws NoClassDefFoundError at startup (broke the v28 smoke test).
+        final AtomicInteger loaderThreadCount = new AtomicInteger();
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(libraries.length, 16), new ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable runnable) {
+                Thread thread = new Thread(runnable, "HaswellCore Library Loader - " + loaderThreadCount.getAndIncrement());
+                thread.setDaemon(true);
+                return thread;
+            }
+        });
         List<DownloadTask<Boolean>> tasks = new ArrayList<>(libraries.length);
         for (String library : libraries) {
             tasks.add(makeMavenDownloadTask(baseDir, reposUri, library));

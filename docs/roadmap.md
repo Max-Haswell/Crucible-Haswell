@@ -188,6 +188,9 @@ ForgeChunkManager / Configuration совпадают с нашей базой с
   директивы (смоук v22+ это подтвердил).
 - **#133/138** Имена потокам: `HaswellCore Library Loader - %d` (daemon) в LibraryManager и
   `HaswellCore Restart Hook` в RestartCommand. Остальные потоки уже именованы.
+  Ограничение: LibraryManager работает на bootstrap-класспатче ДО загрузки libraries/ (включая
+  Guava), поэтому ThreadFactory там пишется вручную; ссылка на `com.google.common.*` в этом
+  классе уронила первый сборочный прогон v28 (NoClassDefFoundError на старте, smoke-тест).
 - **#144** не применим: `TileEntitySkull.canUpdate()=false` уже есть в базе (Cauldron-патч).
 - **#099** не применим: `Entity.isCreatureType` в базе уже классов-проверка (CraftBukkit-наследие),
   ванильный `countEntities(Class)` - `isInstance`; кешировать нечего.
