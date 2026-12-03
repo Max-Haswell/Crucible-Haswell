@@ -424,6 +424,20 @@ WorldGuard, 5.2с), но лог вскрыл четыре места - по ит
 - **Hodgepodge** - клиентский мод; в mods/ сервера роняет запуск (наблюдение владельца) -
   держать только на клиенте.
 
+### B.7.10. Клиентский authlib 1.5.21 против log4j2 2.0-beta9 - краш на старте
+Продолжение B.7.9. Проверка владельца: серверная установка (LaunchServer) authlib не
+содержит - он есть только в клиентской; формулировки в gravitlauncher.ru.md/.md
+исправлены. `installAuthlib` с клиентским authlib-1.5.21.jar роняет сервер:
+`NoSuchMethodError: org.apache.logging.log4j.Logger.debug(String, Object)` в
+`YggdrasilAuthenticationService.<init>` <- `MinecraftServer.<init>` - клиентская сборка
+скомпилирована против нового log4j2, ядро закрепляет 2.0-beta9. Проверенно рабочий
+authlib - из установки лаунчера 5.3.5 (с ним вход доходит до спавна, B.7.9). Заодно
+задокументировано: вариант A (authlib первым в `-cp`) в серверный classloader не
+попадает - ServerWrapper строит его из своей конфигурации и libraries/; рабочий путь -
+`installAuthlib` (вариант B) + склейка LoaderFix. **Кандидат в отдельный срез:**
+обновление log4j2 с 2.0-beta9 (риск: интеграция FML/RFB и наш vendored
+ConsoleAppender) - только с отдельной верификацией сборки.
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread

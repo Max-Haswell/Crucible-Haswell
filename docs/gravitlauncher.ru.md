@@ -104,12 +104,25 @@ haswellcore.libraryIntegrity=warn
 ## Откуда брать authlib.jar и почему одного authlib мало для входа
 
 * **Источник.** В релизных артефактах ServerWrapper отдельного authlib-джарника нет
-  (только `ServerWrapper.jar`, `LaunchServer.jar` и архивы с модулями). Замена лежит в
-  установке GravitLauncher той же версии, что и ServerWrapper, — в папке libraries
-  лаунчера (`authlib-<версия>.jar`). Версии должны совпадать: authlib 1.5.21 — это
-  лаунчер 5.3.5; для ServerWrapper 5.4.5 берите authlib из установки 5.4.5, иначе
-  запросы авторизации разойдутся протоколом. `installAuthlib` принимает вместо
-  локального пути и URL.
+  (только `ServerWrapper.jar`, `LaunchServer.jar` и архивы с модулями), и серверная
+  установка GravitLauncher (LaunchServer) authlib тоже не содержит. Замена берётся из
+  установки **клиентского** лаунчера — папка libraries, `authlib-<версия>.jar`.
+  `installAuthlib` принимает вместо локального пути и URL.
+* **Совместимость по log4j2.** Свежий клиентский authlib (1.5.21) собран против нового
+  log4j2: в `YggdrasilAuthenticationService.<init>` он зовёт
+  `org.apache.logging.log4j.Logger.debug(String, Object)`, которой в закреплённом
+  ядром log4j2 2.0-beta9 нет — сервер падает на `MinecraftServer.<init>` с
+  `NoSuchMethodError`. Проверенно рабочий серверный authlib — из установки лаунчера
+  5.3.5 (`authlib.jar`); с ним вход на HaswellCore проходит (см. «Статус»). Если
+  под рукой только новый клиентский authlib, путь один — обновление log4j2 (кандидат
+  в отдельный срез, см. roadmap B.7.10), а не этот релиз. Чтобы вернуть рабочую
+  конфигурацию, повторите `installAuthlib` с проверенным authlib.jar: в jar сервера
+  сейчас лежат классы 1.5.21.
+* **Почему вариант A сам по себе не чинит вход.** ServerWrapper строит classpath
+  сервера из своей конфигурации и `libraries/`, поэтому authlib-джарник первым в `-cp`
+  в серверный загрузчик не попадает. Работает вариант B: `installAuthlib`
+  перезапаковывает authlib в те jar, которые серверный загрузчик реально читает, — в
+  первую очередь `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`.
 * **Склейка.** Порядок classpath (вариант A) или патч (вариант B) сами по себе вход не
   чинят: серверный код authlib дергает пайплайн запросов Гравит
   (`pro.gravit.launcher.request.*`) и websocket-сервис к LaunchServer, а он живёт

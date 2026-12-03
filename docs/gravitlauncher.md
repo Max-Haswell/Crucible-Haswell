@@ -99,11 +99,25 @@ old behavior: any checksum mismatch is treated as corruption and the file is re-
 ## Where authlib.jar comes from, and why authlib alone is not enough to join
 
 * **Source.** ServerWrapper's release artifacts do not ship a separate authlib jar (only
-  `ServerWrapper.jar`, `LaunchServer.jar` and the module archives). The replacement lives in the
-  GravitLauncher installation of the same version as the ServerWrapper — in the launcher's
-  `libraries` folder (`authlib-<version>.jar`). Versions must match: authlib 1.5.21 belongs to
-  launcher 5.3.5; for ServerWrapper 5.4.5 take the authlib from a 5.4.5 installation, otherwise
-  the auth requests disagree on protocol. `installAuthlib` also accepts a URL instead of a path.
+  `ServerWrapper.jar`, `LaunchServer.jar` and the module archives), and the server-side
+  GravitLauncher installation (LaunchServer) does not carry authlib either. The replacement
+  comes from the **client** launcher installation — its `libraries` folder,
+  `authlib-<version>.jar`. `installAuthlib` also accepts a URL instead of a path.
+* **log4j2 compatibility.** The current client authlib (1.5.21) is compiled against a
+  newer log4j2: its `YggdrasilAuthenticationService.<init>` calls
+  `org.apache.logging.log4j.Logger.debug(String, Object)`, which does not exist in the
+  log4j2 2.0-beta9 the core pins — the server dies in `MinecraftServer.<init>` with
+  `NoSuchMethodError`. The verified-working server-side authlib is the one from the 5.3.5
+  launcher installation (`authlib.jar`); with it joining HaswellCore works (see "Status").
+  If only the newer client authlib is around, the only way out is updating log4j2 (a
+  candidate for a separate slice, roadmap B.7.10), not this release. To restore the working
+  configuration, run `installAuthlib` again with the verified authlib.jar: the server jar
+  currently holds the 1.5.21 classes.
+* **Why option A alone does not fix joining.** ServerWrapper builds the server's classpath
+  from its own configuration and `libraries/`, so an authlib jar placed first in `-cp` never
+  reaches the server's classloader. Option B is what works: `installAuthlib` repacks the
+  authlib into the jars the server classloader actually reads — first of all
+  `libraries/net/minecraft/server/1.7.10/server-1.7.10.jar`.
 * **Glue.** Classpath order (option A) or the patch (option B) alone do not fix joining: the
   server-side authlib code calls the Gravit request pipeline (`pro.gravit.launcher.request.*`)
   and the websocket service to the LaunchServer, and that lives inside ServerWrapper and is
