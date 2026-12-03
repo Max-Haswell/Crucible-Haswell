@@ -99,6 +99,37 @@ public class HaswellCoreServerMainHook {
         // the first bootstrap line is printed, so even "Running pre-launch tweaks" is
         // translated when the language comes from -D or from inject.properties above.
         HaswellCoreConsoleStream.install();
+        try {
+            // Configure log4j2 right now, while System.out is still this wrapper. The
+            // console appenders either capture this stream at configuration time
+            // (follow=false) or resolve the current System.out / the base stream of
+            // FML's TracingPrintStream at write time (follow=true) - and that base
+            // stream is this wrapper too. Leaving configuration to FML let some setups
+            // end up with appenders holding a stream from outside the wrapper, so every
+            // log4j2 line shipped untranslated (v20 Windows bug: decorated English
+            // console lines such as "[Class:method:line]: Unknown command...").
+            org.apache.logging.log4j.LogManager.getLogger("HaswellCore");
+        } catch (Throwable ignored) {
+            // No log4j2 loadable at this point - nothing to configure yet, FML will.
+        }
+        if ("ru".equals(io.github.haswellcore.util.HaswellCoreLang.language())) {
+            // One-line diagnostic in the admin's own log: proves the wrapper is
+            // installed, the catalog is loaded and the head split tolerates ANSI and
+            // strips FML decorations. If console translation ever regresses again,
+            // this line says at which stage.
+            String probeRu = "Подготовка уровня \"world\"";
+            String clean = io.github.haswellcore.util.HaswellCoreLang.translateConsoleLine(
+                "[00:00:00] [INFO] Preparing level \"world\"");
+            String ansi = io.github.haswellcore.util.HaswellCoreLang.translateConsoleLine(
+                "[00:00:00] [\033[39m\033[1;32mINFO\033[39m] Preparing level \"world\"");
+            String deco = io.github.haswellcore.util.HaswellCoreLang.translateConsoleLine(
+                "[00:00:00] [INFO] [a.b.C:m:1]: Preparing level \"world\"");
+            System.out.println("[HaswellCore] Console self-check (ru): plain="
+                + (clean.equals("[00:00:00] [INFO] " + probeRu) ? "ok" : "FAILED:" + clean)
+                + " ansi=" + (ansi.endsWith("] " + probeRu) ? "ok" : "FAILED:" + ansi)
+                + " decoration=" + (deco.equals("[00:00:00] [INFO] " + probeRu) ? "stripped" : "KEPT:" + deco)
+                + " stdout=" + System.out.getClass().getSimpleName());
+        }
         System.out.println("[HaswellCore] Running pre-launch tweaks");
         installDefaultServerIcon();
         if(!Boolean.getBoolean("haswellcore.skipFixClasspath")) {

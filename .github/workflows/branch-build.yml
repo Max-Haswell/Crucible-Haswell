@@ -258,6 +258,10 @@ jobs:
           echo "::error::RU smoke: server never printed the translated Done banner under -Dhaswellcore.language=ru"
           fail=1
         fi
+        if ! grep -q 'Console self-check (ru): plain=ok' boot-ru.log; then
+          echo "::error::RU smoke: bootstrap console self-check missing or failed - wrapper/catalog/head-split regressed"
+          fail=1
+        fi
         if [ "$fail" = 1 ]; then
           pack() { tr '\n' '|' | cut -c1-3000; }
           echo "::error::boot-ru head: $(head -15 boot-ru.log | pack)"
@@ -332,6 +336,18 @@ jobs:
           Jar сервера: HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
           Архив библиотек (офлайн): HaswellCore-libraries.zip
+
+          ## Русская консоль и русские конфиги
+
+          Добавьте в строку запуска (старый ключ -Dhaswell.language=ru тоже работает):
+
+          java -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar nogui
+
+          Консоль переключается сразу же. Описания конфигов (HaswellCore.yml, bukkit.yml,
+          commands.yml, spigot.yml) пишутся по-русски только при ПЕРВОЙ генерации файла:
+          для уже существующего конфига удалите его (или отложите в сторону) и перезапустите
+          сервер - ядро создаст новый с русскими комментариями. Правки существующего файла
+          администратор всегда сохраняет: ядро их никогда не перезаписывает.
 
           Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
           Смоук-тесты (headless-запуск сервера до баннера «Done», на английском и с русском
