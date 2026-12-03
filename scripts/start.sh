@@ -4,10 +4,15 @@
 # GravitLauncher (ServerWrapper) mode: see docs/gravitlauncher.ru.md -
 # authlib jar first, then ServerWrapper.jar, then the server jar.
 
-# Current release jar; auto-detect the highest numbered one when present.
-SERVER_JAR=$(ls -1 HaswellCore-1.7.10-server-v*.jar 2>/dev/null | sort -V | tail -n 1)
+# Current release jar; auto-detect the highest numbered one when present. Since v20 the
+# artifact name dropped the "-server-" infix (HaswellCore-1.7.10-vN.jar); the second glob
+# keeps working installs that still have a pre-v20 jar in the folder.
+SERVER_JAR=$(ls -1 HaswellCore-1.7.10-v*.jar 2>/dev/null | sort -V | tail -n 1)
 if [ -z "$SERVER_JAR" ]; then
-    echo "No HaswellCore-1.7.10-server-v*.jar found in $(pwd)" >&2
+    SERVER_JAR=$(ls -1 HaswellCore-1.7.10-server-v*.jar 2>/dev/null | sort -V | tail -n 1)
+fi
+if [ -z "$SERVER_JAR" ]; then
+    echo "No HaswellCore-1.7.10-v*.jar (or pre-v20 HaswellCore-1.7.10-server-v*.jar) found in $(pwd)" >&2
     exit 1
 fi
 

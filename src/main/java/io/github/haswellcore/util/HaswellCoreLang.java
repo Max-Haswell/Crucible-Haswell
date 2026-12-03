@@ -74,13 +74,17 @@ public final class HaswellCoreLang {
 
     /**
      * The head of a short console line: {@code "[HH:mm:ss] [LEVEL] "} with no colon before
-     * the message. The level token may be wrapped in ANSI colour codes (JANSI on Windows
-     * consoles), which is why both escape sequences are optional parts of the pattern.
+     * the message. The level token may be wrapped in ANSI colour codes, and log4j2's
+     * {@code %highlight} emits MORE THAN ONE escape around it (a reset plus the style
+     * sequence, e.g. {@code ESC[39m ESC[1;32mINFO ESC[39m}), so both sides allow any
+     * number of escapes, not just one. Tolerating a single escape was the v19 regression:
+     * every coloured log4j2 line missed the head split, fell through to the legacy
+     * {@code "]: "} search, found nothing and passed through untranslated.
      * Bootstrap lines like {@code "[HaswellCore] ..."} deliberately do NOT match: they carry
      * a single bracket group and must keep reaching the rules whole.
      */
     private static final Pattern SHORT_FORMAT_HEAD = Pattern.compile(
-        "^\\[[^\\]]*\\] \\[(?:\\u001B\\[[0-9;]*[A-Za-z])?[A-Z]+(?:\\u001B\\[[0-9;]*[A-Za-z])?\\] ");
+        "^\\[[^\\]]*\\] \\[(?:\\u001B\\[[0-9;]*[A-Za-z])*[A-Z]+(?:\\u001B\\[[0-9;]*[A-Za-z])*\\] ");
 
     private static final Map<String, List<Rule>> RULES_BY_LANGUAGE = new LinkedHashMap<String, List<Rule>>();
     private static final Map<String, String> COMMENTS_RU = new LinkedHashMap<String, String>();

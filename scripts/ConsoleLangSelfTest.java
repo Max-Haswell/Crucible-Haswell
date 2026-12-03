@@ -1,0 +1,87 @@
+import io.github.haswellcore.util.HaswellCoreLang;
+
+/**
+ * Console-localization contract test, run by CI against the built server jar
+ * (see the "Console localization self-test" step in .github/workflows/branch-build.yml):
+ * synthetic console lines go through {@link HaswellCoreLang#translateConsoleLine} and the
+ * output must match exactly. Covers the head-split path (log4j2's short
+ * "[HH:mm:ss] [LEVEL] " format with and without ANSI colour escapes around the level),
+ * the bootstrap single-bracket path, FML source-decoration stripping and unknown-line
+ * pass-through. Exits non-zero on the first mismatch, so a localization regression can
+ * never ship silently again (v19 shipped with every coloured log4j2 line untranslated).
+ *
+ * Compile and run:
+ *   javac -encoding UTF-8 -cp HaswellCore-1.7.10-vN.jar -d /tmp/selftest scripts/ConsoleLangSelfTest.java
+ *   java -cp HaswellCore-1.7.10-vN.jar:/tmp/selftest ConsoleLangSelfTest
+ */
+public class ConsoleLangSelfTest {
+
+    private static int failures = 0;
+
+    public static void main(String[] args) {
+        System.setProperty("haswellcore.language", "ru");
+
+        final String esc = "\u001B";
+
+        // 1. Clean short head: the level token plain.
+        check("clean head",
+            "[11:23:31] [INFO] Preparing level \"world\"",
+            "[11:23:31] [INFO] Подготовка уровня \"world\"");
+
+        // 2. Single ANSI escape around the level (plain colour, no reset pair).
+        check("single ANSI around level",
+            "[11:23:31] [" + esc + "[32mINFO" + esc + "[39m] Preparing level \"world\"",
+            "[11:23:31] [" + esc + "[32mINFO" + esc + "[39m] Подготовка уровня \"world\"");
+
+        // 3. log4j2 %highlight shape: reset + bold-colour before the level, reset after.
+        //    This exact shape defeated the v19 head regex (it allowed only one escape
+        //    per side) and shipped every coloured console line untranslated.
+        check("multi ANSI around level",
+            "[11:23:31] [" + esc + "[39m" + esc + "[1;32mINFO" + esc + "[39m] Done (12.345s)! For help, type \"help\" or \"?\"",
+            "[11:23:31] [" + esc + "[39m" + esc + "[1;32mINFO" + esc + "[39m] Готово (12.345с)! Для помощи введите \"help\" или \"?\"");
+
+        // 4. Bootstrap line: single bracket group, no head split, whole-line rule.
+        check("bootstrap line",
+            "[HaswellCore] Running pre-launch tweaks",
+            "[HaswellCore] Выполняю твики перед запуском");
+
+        // 5. FML TracingPrintStream decoration is stripped before matching.
+        check("source decoration stripped",
+            "[11:23:31] [INFO] [net.minecraft.server.MinecraftServer:func_71218_q:123]: Preparing level \"world\"",
+            "[11:23:31] [INFO] Подготовка уровня \"world\"");
+
+        // 6. Unknown line passes through untouched, ANSI head included.
+        check("unknown line untouched",
+            "[11:23:31] [" + esc + "[33mWARN" + esc + "[39m] Some line from a mod nobody translated",
+            "[11:23:31] [" + esc + "[33mWARN" + esc + "[39m] Some line from a mod nobody translated");
+
+        // 7. English flag: recognized lines stay English (identity for these inputs).
+        System.setProperty("haswellcore.language", "en");
+        check("english is identity",
+            "[11:23:31] [INFO] Preparing level \"world\"",
+            "[11:23:31] [INFO] Preparing level \"world\"");
+
+        if (failures > 0) {
+            System.out.println("ConsoleLangSelfTest: " + failures + " case(s) FAILED");
+            System.exit(1);
+        }
+        System.out.println("ConsoleLangSelfTest: all 7 cases passed");
+    }
+
+    private static void check(String name, String input, String expected) {
+        String actual = HaswellCoreLang.translateConsoleLine(input);
+        if (expected.equals(actual)) {
+            System.out.println("PASS " + name);
+        } else {
+            failures++;
+            System.out.println("FAIL " + name);
+            System.out.println("  input:    " + show(input));
+            System.out.println("  expected: " + show(expected));
+            System.out.println("  actual:   " + show(actual));
+        }
+    }
+
+    private static String show(String s) {
+        return s.replace("\u001B", "<ESC>").replace("\n", "\\n");
+    }
+}

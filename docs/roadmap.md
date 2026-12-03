@@ -11,7 +11,7 @@
 
 - v16: CI-проверка полноты офлайн-архива (каждый jar парен `.md5`-сайдкаром).
 - v18: полное переименование ядра Haswell -> HaswellCore: баннер и `/version`, имя jar
-  (`HaswellCore-1.7.10-server-vN.jar`), теги релизов (`haswellcore-vN`, нумерация продолжается
+  (`HaswellCore-1.7.10-vN.jar`), теги релизов (`haswellcore-vN`, нумерация продолжается
   со старых `haswell-vN`), пакет `io.github.haswellcore`, путь словарей `assets/haswellcore/lang`,
   команда `/haswellcore` (алиас `haswell` сохранён), конфиг `HaswellCore.yml` (старый
   `Haswell.yml` автоматически копируется), ключи `haswellcore.*` в `inject.properties`
@@ -47,7 +47,7 @@
 Список релизов GitHub сортируется по имени тега как по строке, поэтому `haswell-v10/v11`
 лежат ниже `haswell-v9…v2` (см. вопрос от 2026-12-02). Решение: теги `haswellcore-v001…`
 (нулевое выравнивание до трёх цифр), имена релизов и jar остаются `HaswellCore vN` /
-`HaswellCore-1.7.10-server-vN.jar`. Что нужно:
+`HaswellCore-1.7.10-vN.jar`. Что нужно:
 1. CI: pad номера до трёх цифр в теге (`printf 'haswellcore-v%03d'`), changelog-диапазон
    через `git ls-remote` уже работает с любым форматом;
 2. одноразовая миграция: пересоздание 11 старых релизов с нулевыми тегами. Ассеты

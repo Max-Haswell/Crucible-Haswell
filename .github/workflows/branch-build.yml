@@ -3,7 +3,9 @@ name: Branch build
 # Automatic build for every change pushed outside of staging (dev/feature branches).
 # Every build gets the next sequential version number (v1, v2, v3, ...) and publishes a
 # full GitHub release "HaswellCore vN" whose server jar is renamed to
-# HaswellCore-1.7.10-server-vN.jar. Mirrors what "Pre-release build" does for staging.
+# HaswellCore-1.7.10-vN.jar (the "-server-" infix was dropped in v20 at the owner's
+# request; pre-v20 releases used HaswellCore-1.7.10-server-vN.jar). Mirrors what
+# "Pre-release build" does for staging.
 
 on:
   push:
@@ -130,7 +132,7 @@ jobs:
 
     - name: Rename JAR with version
       run: |
-        target="build/distributions/HaswellCore-1.7.10-server-v${{ steps.version.outputs.v }}.jar"
+        target="build/distributions/HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar"
         # build.gradle.kts embeds the raw git branch in the project version, so a branch
         # named "feature/x" makes Gradle write the jar into a nested
         # build/distributions/feature/x/ directory and a flat glob misses it.
@@ -159,12 +161,29 @@ jobs:
           exit 1
         fi
 
+    - name: Console localization self-test
+      run: |
+        # Pins the console-translation contract without booting the server: synthetic lines
+        # (clean head, single and multiple ANSI escapes around the level, FML-decorated,
+        # bootstrap-style, unknown, English) go straight through
+        # HaswellCoreLang.translateConsoleLine and must come out exactly as expected. The
+        # multiple-ANSI shape is what broke v19 - every coloured log4j2 line shipped
+        # untranslated - so this step is the standing regression gate for localization.
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
+        if [ -z "$jar" ]; then
+          echo "::error::self-test: renamed server jar not found in build/distributions"
+          exit 1
+        fi
+        rm -rf /tmp/selftest && mkdir -p /tmp/selftest
+        javac -encoding UTF-8 -cp "$jar" -d /tmp/selftest scripts/ConsoleLangSelfTest.java
+        java -Dfile.encoding=UTF-8 -cp "$jar:/tmp/selftest" ConsoleLangSelfTest
+
     - name: Boot smoke test
       run: |
         # Start the shipped jar headless in a scratch dir: the first run materializes the
         # runtime libraries next to the jar, the second one must reach the Done banner.
         # A green gate here means the bootstrap (manifest, classpath, FML) actually boots.
-        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-server-v*.jar' | head -n 1)
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
         if [ -z "$jar" ]; then
           echo "::error::smoke test: renamed server jar not found in build/distributions"
           ls -la "$GITHUB_WORKSPACE/build/distributions" || true
@@ -204,6 +223,49 @@ jobs:
           exit 1
         fi
 
+    - name: RU console smoke test
+      run: |
+        # v19 shipped with every log4j2-rendered console line still in English while only
+        # the bootstrap "[HaswellCore]" lines were Russian. This third boot runs the shipped
+        # jar with -Dhaswellcore.language=ru and asserts that real log4j2 lines (net.
+        # minecraft's "Preparing level") and the Done banner come out translated - the
+        # end-to-end gate for the whole console-localization pipeline (console wrapper ->
+        # bundled catalog -> rules). LANG=C.UTF-8 makes the JVM pick UTF-8 for stdout, so
+        # the translated log file is not mangled into '?' by an ASCII default locale.
+        export LANG=C.UTF-8
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
+        if [ -z "$jar" ]; then
+          echo "::error::RU smoke: server jar not found in build/distributions"
+          exit 1
+        fi
+        rm -rf /tmp/smoke-ru && mkdir -p /tmp/smoke-ru && cd /tmp/smoke-ru
+        cp "$jar" ./server.jar
+        echo "eula=true" > eula.txt
+        # Reuse the libraries the English smoke test already downloaded, so this boot does
+        # not depend on the download hosts being up.
+        cp -r /tmp/smoke/libraries ./libraries 2>/dev/null || true
+        timeout 300 java -Xmx1G -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar server.jar nogui > boot-ru.log 2>&1 || true
+        mkdir -p "$GITHUB_WORKSPACE/smoke-logs"
+        cp boot-ru.log "$GITHUB_WORKSPACE/smoke-logs/" 2>/dev/null || true
+        echo "--- RU boot log: translated lines ---"
+        grep -E 'Подготовка уровня|Готово \(|Выполняю твики' boot-ru.log | head -n 5 || true
+        fail=0
+        if ! grep -q 'Подготовка уровня' boot-ru.log; then
+          echo "::error::RU smoke: 'Preparing level' was NOT translated - console localization regressed (log4j2 lines bypass HaswellCoreConsoleStream or the head regex missed them)"
+          fail=1
+        fi
+        if ! grep -q 'Готово (' boot-ru.log; then
+          echo "::error::RU smoke: server never printed the translated Done banner under -Dhaswellcore.language=ru"
+          fail=1
+        fi
+        if [ "$fail" = 1 ]; then
+          pack() { tr '\n' '|' | cut -c1-3000; }
+          echo "::error::boot-ru head: $(head -15 boot-ru.log | pack)"
+          echo "::error::boot-ru tail: $(tail -30 boot-ru.log | pack)"
+          exit 1
+        fi
+        echo "RU SMOKE OK: log4j2 console lines are translated"
+
     - name: Upload boot logs
       if: always()
       uses: actions/upload-artifact@v4
@@ -215,7 +277,7 @@ jobs:
     - name: Collect release metadata
       id: meta
       run: |
-        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-server-v*.jar' | head -n 1)
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
         if [ -z "$jar" ]; then
           echo "::error::metadata: renamed server jar not found in build/distributions"
           exit 1
@@ -267,12 +329,13 @@ jobs:
           Версия: v${{ steps.version.outputs.v }}
           Ветка: ${{ github.ref_name }}
           Коммит: ${{ github.sha }}
-          Jar сервера: HaswellCore-1.7.10-server-v${{ steps.version.outputs.v }}.jar
+          Jar сервера: HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar
           SHA-256: ${{ steps.meta.outputs.sha256 }}
           Архив библиотек (офлайн): HaswellCore-libraries.zip
 
           Сборка публикуется автоматически на каждый push; номер версии присваивается на каждую сборку.
-          Смоук-тест (headless-запуск сервера до баннера «Done») прошёл для этого артефакта.
+          Смоук-тесты (headless-запуск сервера до баннера «Done», на английском и с русском
+          языке) прошли для этого артефакта.
 
           ## Офлайн-запуск без скачивания библиотек
           Скачайте `HaswellCore-libraries.zip` и распакуйте его

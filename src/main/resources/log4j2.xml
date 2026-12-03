@@ -6,11 +6,16 @@
              the line keeps the console's default colour. JANSI on Windows enables the
              console's virtual-terminal mode; when stdout is piped somewhere else log4j2
              strips the escape codes automatically. The full line with thread and logger
-             goes to logs/latest.log instead - see the File appender below. -->
-        <Console name="FmlSysOut" target="SYSTEM_OUT">
+             goes to logs/latest.log instead - see the File appender below.
+             follow="true" makes the appenders resolve the CURRENT System.out/System.err
+             on every write instead of caching the stream captured at configuration time,
+             so HaswellCore's console-localization wrapper (installed by the bootstrap
+             before log4j2 ever configures) always sees every console line - even when a
+             launcher swaps System.out after log4j2 was already configured. -->
+        <Console name="FmlSysOut" target="SYSTEM_OUT" follow="true">
             <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] %msg%n"/>
         </Console>
-        <Console name="SysOut" target="SYSTEM_OUT">
+        <Console name="SysOut" target="SYSTEM_OUT" follow="true">
             <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] %msg%n"/>
         </Console>
         <Queue name="TerminalConsole">

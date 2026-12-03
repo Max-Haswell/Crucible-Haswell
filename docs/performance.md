@@ -19,7 +19,7 @@
 java -Xms4G -Xmx4G -XX:MaxMetaspaceSize=256m \
   -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+ParallelRefProcEnabled \
   -XX:+UseStringDeduplication \
-  -jar HaswellCore-1.7.10-server-v11.jar nogui
+  -jar HaswellCore-1.7.10-vN.jar nogui
 ```
 
 `UseStringDeduplication` на 1.7.10 даёт заметный выигрыш памятью (много дублирующихся строк
@@ -33,7 +33,7 @@ java -Xms4G -Xmx4G -XX:MaxMetaspaceSize=256m \
   -XX:+UseConcMarkSweepGC -XX:+UseParNewGC \
   -XX:CMSInitiatingOccupancyFraction=70 -XX:+UseCMSInitiatingOccupancyOnly \
   -XX:+ParallelRefProcEnabled -XX:+UseStringDeduplication \
-  -jar HaswellCore-1.7.10-server-v11.jar nogui
+  -jar HaswellCore-1.7.10-vN.jar nogui
 ```
 
 CMS стабильнее держит низкий тик-время на длинных сессиях с большим числом чанков, но
