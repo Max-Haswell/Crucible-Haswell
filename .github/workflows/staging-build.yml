@@ -46,6 +46,43 @@ jobs:
       run: |
         echo "sha=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
+    - name: Compute changelog
+      id: changelog
+      run: |
+        # "Внесённые изменения" (owner request, same format as the main release): one
+        # markdown line per commit since the newest haswellcore-v* release tag, the
+        # short hash linked to the full commit page on github.com. Capped at 60
+        # entries with a compare link for the overflow; falls back to the 15 most
+        # recent commits when no release tag exists yet.
+        base_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+        fmt="- %s ([%h](${base_url}/commit/%H))"
+        max_commits=60
+        prev=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
+          | sed -n 's|.*refs/tags/haswell\(core\)\?-v\([0-9][0-9]*\)$|\2|p' | sort -n | tail -n 1)
+        changelog=""
+        if [ -n "$prev" ]; then
+          # The previous release can carry either tag prefix (haswell-v17 was pre-rename).
+          if git ls-remote --tags origin "refs/tags/haswellcore-v${prev}" | grep -q .; then
+            prevTag="haswellcore-v${prev}"
+          else
+            prevTag="haswell-v${prev}"
+          fi
+          git fetch --quiet origin "refs/tags/${prevTag}:refs/tags/${prevTag}" 2>/dev/null || true
+          total=$(git log --oneline --no-decorate "${prevTag}..HEAD" 2>/dev/null | wc -l | tr -d '[:space:]')
+          changelog=$(git log --no-decorate --pretty=format:"$fmt" "${prevTag}..HEAD" 2>/dev/null | head -n "$max_commits")
+          if [ "${total:-0}" -gt "$max_commits" ]; then
+            changelog="${changelog}"$'\n'"- … и ещё $((total - max_commits)) коммитов: ${base_url}/compare/${prevTag}...HEAD"
+          fi
+        fi
+        if [ -z "$changelog" ]; then
+          changelog=$(git log --no-decorate --pretty=format:"$fmt" -15)
+        fi
+        {
+          echo "changelog<<CHANGELOG_EOF"
+          echo "$changelog"
+          echo "CHANGELOG_EOF"
+        } >> "$GITHUB_OUTPUT"
+
     - name: Rename JAR with dev version
       run: |
         for file in build/distributions/*-server.jar; do
@@ -58,11 +95,20 @@ jobs:
         tag_name: staging-${{ steps.short_sha.outputs.sha }}
         prerelease: true
         name: Staging Build ${{ steps.short_sha.outputs.sha }} | dev-${{ steps.commit_count.outputs.count }}
+        # Without this the action tags the release at the default branch head, which detaches
+        # the tag from the commit that was actually built (same fix as branch-build.yml).
+        target_commitish: ${{ github.sha }}
+        # Body layout (owner request, same as the main release): the one-line build intro,
+        # then the per-commit changelog with clickable hashes. No technical header: GitHub
+        # itself shows the tag (staging-<sha>), the title carries the dev number and the
+        # assets are listed on the release page.
         body: |
           Автоматическая dev-сборка (pre-release).
 
-          Коммит: ${{ github.sha }}
-          Номер dev-сборки: dev-${{ steps.commit_count.outputs.count }}
+          ## Внесённые изменения
+          Изменения ядра с последнего релиза, по коммитам - номер кликабелен и ведёт к полному описанию коммита:
+
+          ${{ steps.changelog.outputs.changelog }}
 
           Это самая свежая доступная сборка.
         files: |
