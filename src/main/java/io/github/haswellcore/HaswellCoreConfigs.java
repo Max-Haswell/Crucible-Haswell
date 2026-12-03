@@ -66,6 +66,9 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("Absorb LoaderFix into the core: under GravitLauncher's ServerWrapper, delegate pro.gravit.* (the launcher request pipeline) and org.apache.logging.log4j.* (when the parent classpath provides it) to the parent classloader, and install a proxy for the launcher request service into the game classloader copy of Request, so the server authlib reaches the wrapper's live session-check connection. Only acts when ServerWrapper is detected on the parent classpath; never breaks the boot otherwise. Default true.")
     public boolean haswell_loaderfix_enabled = true;
 
+    @Comment("LoaderFix: log every launcher request the bridge forwards (invoke, arguments, forwarding, return). The bridge fires on every player join, so with this on each login adds a block of lines to the console. Default false: on success the bridge stays silent, failures and the once-per-launch startup diagnostics are logged either way. Enable only while debugging the GravitLauncher connection.")
+    public boolean haswell_loaderfix_verbose = false;
+
     @Comment("Enable the HaswellCoreProtection API (io.github.haswellcore.api.HaswellCoreProtection): mods can then ask WorldGuard 6.1 whether a block may be broken/placed/interacted with or an entity damaged, without firing public Bukkit events. Requires WorldGuard to be installed; without it every check reports 'allowed' (vanilla behaviour). GriefPreventionPlus is not targeted. Default false.")
     public boolean haswell_protection_enabled = false;
 
@@ -144,8 +147,8 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("Log material injection event")
     public boolean thermos_logging_materialInjection = false;
 
-    @Comment("Print client's mod list during attempt to join")
-    public boolean thermos_logging_clientModList = true;
+    @Comment("Print the client's full mod list during the join handshake. Default false: the join line keeps only the mod count, so the console stays quiet on modded servers where the list is long. Set true while debugging client/server mod mismatches.")
+    public boolean thermos_logging_clientModList = false;
 
     @Comment("Allow nether portals in dimensions besides overworld")
     public boolean thermos_allowNetherPortal = false;

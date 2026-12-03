@@ -68,6 +68,30 @@ public final class HaswellCoreLoaderFix {
     private static Object unsafe;
     private static Method allocMethod;
 
+    /**
+     * Per-call bridge trace (invoke / arguments / forwarding / return lines), controlled by
+     * {@code haswell.loaderfix.verbose}. Off by default: the bridge fires on every player
+     * join, and a success trace on every login is noise rather than diagnostics. Failures
+     * and the once-per-launch startup lines are logged regardless.
+     */
+    private static boolean verbose = false;
+
+    /**
+     * Conversion-issue lines (skipped fields, depth limit, conv failures) are capped: a
+     * single broken field would otherwise repeat in the log on every player join. The
+     * first few are printed, then silence - hard failures inside invoke stay unconditional.
+     */
+    private static final int MAX_CONV_ISSUE_LINES = 5;
+    private static int convIssueLines = 0;
+
+    /** Prints one conversion-issue line while the cap has not been reached. */
+    private static void convIssue(String line) {
+        if (verbose || convIssueLines < MAX_CONV_ISSUE_LINES) {
+            convIssueLines++;
+            System.out.println("[HaswellCore] LoaderFix: " + line);
+        }
+    }
+
     static {
         try {
             Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
@@ -92,6 +116,7 @@ public final class HaswellCoreLoaderFix {
             if (!HaswellCoreConfigs.configs.haswell_loaderfix_enabled) {
                 return;
             }
+            verbose = HaswellCoreConfigs.configs.haswell_loaderfix_verbose;
             // The gate looks at the system classloader, not at classLoader.getParent(): under
             // ServerWrapper the wrapper jars live on the system classpath, while the game
             // loader's parent has differed between launch topologies (in-process launch vs
@@ -322,8 +347,10 @@ public final class HaswellCoreLoaderFix {
                 Object other = (args != null && args.length > 0) ? args[0] : null;
                 return Boolean.valueOf(proxy == other);
             }
-            System.out.println("[HaswellCore] LoaderFix: >>> invoke " + name + " argc="
-                + (args == null ? 0 : args.length));
+            if (verbose) {
+                System.out.println("[HaswellCore] LoaderFix: >>> invoke " + name + " argc="
+                    + (args == null ? 0 : args.length));
+            }
             int argc = args == null ? 0 : args.length;
             try {
                 Method targetMethod = null;
@@ -341,16 +368,24 @@ public final class HaswellCoreLoaderFix {
                 if (args != null) {
                     converted = new Object[argc];
                     for (int i = 0; i < argc; i++) {
-                        System.out.println("[HaswellCore] LoaderFix:   arg[" + i + "]=" + cls(args[i])
-                            + " -> param " + targetMethod.getParameterTypes()[i].getName());
+                        if (verbose) {
+                            System.out.println("[HaswellCore] LoaderFix:   arg[" + i + "]=" + cls(args[i])
+                                + " -> param " + targetMethod.getParameterTypes()[i].getName());
+                        }
                         converted[i] = conv(args[i], game, sys);
                     }
                 }
-                System.out.println("[HaswellCore] LoaderFix:   forwarding to wrapper");
+                if (verbose) {
+                    System.out.println("[HaswellCore] LoaderFix:   forwarding to wrapper");
+                }
                 Object result = targetMethod.invoke(target, converted);
-                System.out.println("[HaswellCore] LoaderFix:   wrapper returned " + cls(result));
+                if (verbose) {
+                    System.out.println("[HaswellCore] LoaderFix:   wrapper returned " + cls(result));
+                }
                 Object back = conv(result, sys, game);
-                System.out.println("[HaswellCore] LoaderFix: <<< " + name + " ok -> " + cls(back));
+                if (verbose) {
+                    System.out.println("[HaswellCore] LoaderFix: <<< " + name + " ok -> " + cls(back));
+                }
                 return back;
             } catch (InvocationTargetException wrapped) {
                 System.out.println("[HaswellCore] LoaderFix: !!! target threw in " + name);
@@ -411,8 +446,7 @@ public final class HaswellCoreLoaderFix {
                 return value;
             }
             if (depth >= MAX_CONV_DEPTH) {
-                System.out.println("[HaswellCore] LoaderFix:   conv depth limit at " + name
-                    + ", truncating");
+                convIssue("  conv depth limit at " + name + ", truncating");
                 return null;
             }
             try {
@@ -487,8 +521,8 @@ public final class HaswellCoreLoaderFix {
                         try {
                             targetField.set(result, conv(field.get(value), from, to, seen, depth + 1));
                         } catch (Throwable fieldFailed) {
-                            System.out.println("[HaswellCore] LoaderFix:   skip field " + name + "#"
-                                + field.getName() + ": " + clip(fieldFailed));
+                            convIssue("  skip field " + name + "#" + field.getName()
+                                + ": " + clip(fieldFailed));
                         }
                     }
                     sourceClass = sourceClass.getSuperclass();
@@ -496,8 +530,7 @@ public final class HaswellCoreLoaderFix {
                 }
                 return result;
             } catch (Throwable conversionFailed) {
-                System.out.println("[HaswellCore] LoaderFix:   conv fail " + name + ": "
-                    + clip(conversionFailed));
+                convIssue("  conv fail " + name + ": " + clip(conversionFailed));
                 return null;
             }
         }
