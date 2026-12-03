@@ -438,6 +438,44 @@ authlib - из установки лаунчера 5.3.5 (с ним вход д�
 обновление log4j2 с 2.0-beta9 (риск: интеграция FML/RFB и наш vendored
 ConsoleAppender) - только с отдельной верификацией сборки.
 
+### B.7.11. LoaderFix - вшивание в ядро (часть 1: исключения) и чистка логов
+Продолжение B.7.9/B.7.10. Пожелание владельца: LoaderFix не должен «болтаться»
+отдельным модом в `mods/` - вшить его в ядро; заодно убрать замечание
+«Missing @MCVersion: pro.haswell.loaderfix.LoaderFixCore».
+- **Сделано (часть 1).** Исключения `pro.gravit.*` и `org.apache.logging.log4j.*`
+  в родительский загрузчик переехали в ядро: класс
+  `io.github.haswellcore.bootstrap.HaswellCoreLoaderFix`, вызывается из
+  `HaswellCoremodHook.coremodHandleLaunch` (патч Cauldron уже зовёт его с живым
+  LaunchClassLoader - ни новых патчей, ни кор-мода, ни @MCVersion). Исключения
+  регистрируются только когда ServerWrapper найден в родительском classpath, а
+  log4j2 - только если он там действительно есть (исключение без класса у
+  родителя дал бы ClassNotFoundException вместо унии логгеров). Ключ конфига
+  `haswell_loaderfix_enabled` (по умолчанию true). Предупреждение
+  «Missing @MCVersion» исчезнет вместе с jar'ом LoaderFix - убирать его из
+  `mods/` можно после проверки входа без него.
+- **Не сделано (часть 2).** В jar'е LoaderFix также проксируется
+  `StdWebSocketService` на живое соединение ServerWrapper (и проверяются
+  `request/1`, `requestSync/1` родительского сервиса). Эта часть не повторена:
+  jar в репозитории отсутствует, форк authlib Гравита закрыт. До проверки входа
+  без LoaderFix jar пусть остаётся в `mods/` (дублирующие исключения безвредны);
+  после получения jar/исходников от владельца прокси вшьётся отдельным коммитом.
+- **Попутно (пожелания владельца).** Строка FML «Attempting connection with
+  missing mods [HaswellCore, EventHelper] (CLIENT)» больше не спамит: при
+  пустой разнице она молчит, иначе понижена в fine (`Loader.checkRemoteModList`;
+  хендшейк не тронут, сообщение для перевода сохранено). Предупреждение HC-07
+  про `PlayerRegisterChannelEvent` из потока Netty IO добавлено в белый список
+  диагностик - CraftBukkit 1.7.10 штатно запускает его из этого потока при
+  регистрации канала на логине (`CraftPlayer.addChannel`).
+- **Вшивание authlib в ядро - ответ владельцу.** Механически возможно
+  (`com.mojang.` уже делегируется родителю; HaswellCore.jar в classpath серверного
+  JVM), но: форк authlib закрыт и отсутствует в публичных maven; закреплённая
+  версия рассинхронизируется с версией лаунчера (проверенный - из 5.3.5, 1.5.21
+  несовместим с log4j2 2.0-beta9, B.7.10); `installAuthlib` чинит ещё и
+  hash/list-файлы обёртки. Рекомендация - оставить разовый `installAuthlib`;
+  кандидат в будущий срез: вшивание локально переданного `authlib.jar` на этапе
+  сборки (`-PauthlibJar=...`) без бинарника в git. Подробно - в
+  gravitlauncher.ru.md/.md.
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread

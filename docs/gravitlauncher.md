@@ -127,6 +127,23 @@ old behavior: any checksum mismatch is treated as corruption and the file is re-
   With it HaswellCore v43 gets the player's UUID from the LaunchServer and login completes
   (`UUID of player ... is ...`); without it the connection drops at the session check
   (`Failed to verify username!`).
+  The exclusions part is now absorbed into the core itself
+  (`io.github.haswellcore.bootstrap.HaswellCoreLoaderFix`, registered from the core's launch
+  hook, config `haswell_loaderfix_enabled`), so the separate coremod - and its
+  `Missing @MCVersion` warning - goes away together with the jar. The `StdWebSocketService`
+  bridge still lives only in LoaderFix-1.0.0.jar until a login without it is verified
+  (roadmap B.7.11); duplicate exclusions from jar and core are harmless.
+* **Can authlib be embedded into the core itself?** Mechanically yes: on the server path
+  `com.mojang.` is already delegated to the parent classloader and HaswellCore.jar sits on
+  the server JVM's classpath, so Gravit authlib classes shipped inside the core jar would win
+  the classpath race against the server jars. In practice it is not done, for three reasons:
+  the Gravit authlib fork is closed source and on no public Maven a build could fetch it
+  from; a pinned copy would drift out of sync with the launcher/LaunchServer version (the
+  verified one is from 5.3.5, and 1.5.21 breaks on the core's log4j2 2.0-beta9 - roadmap
+  B.7.10); and `installAuthlib` also repairs the wrapper's hash/list files, which an embedded
+  copy would bypass. Recommendation: keep the one-time `installAuthlib` step. If the friction
+  remains, a future slice can merge a locally provided `authlib.jar` into the core at build
+  time (`-PauthlibJar=...`) without committing the binary to git.
 * **Status.** With LoaderFix, login on HaswellCore reaches player spawn; the remaining
   client-side packet decode error (`Packet was larger than I expected`) is unrelated to auth and
   is being isolated from the GTNH mod stack separately.
