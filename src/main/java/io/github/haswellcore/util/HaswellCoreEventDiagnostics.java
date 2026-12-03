@@ -8,6 +8,7 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
+import org.bukkit.event.server.ServerListPingEvent;
 
 /**
  * HaswellCore (HC-07): diagnostics for mods that fire synchronous Bukkit events from a
@@ -54,6 +55,14 @@ public final class HaswellCoreEventDiagnostics {
             }
             if (event.isAsynchronous()) {
                 return; // async events are expected to run off the primary thread
+            }
+            if (event instanceof ServerListPingEvent) {
+                // Vanilla 1.7.10 fires ServerListPingEvent from the Netty IO thread by design
+                // (NetHandlerStatusServer), so warning about it on every server-list ping is
+                // pure noise - this diagnostic targets mod-originated dispatches. The instanceof
+                // matters: the fired instance is an anonymous NMS subclass
+                // (NetHandlerStatusServer$1ServerListPingEvent), not the Bukkit event class.
+                return;
             }
             if (Bukkit.getServer() == null || Bukkit.getServer().isPrimaryThread()) {
                 return; // not up yet, or correctly on the primary thread
