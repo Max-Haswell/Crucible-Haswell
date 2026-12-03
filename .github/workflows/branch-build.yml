@@ -297,16 +297,18 @@ jobs:
           exit 1
         fi
         name=$(basename "$jar")
-        # The jar's sha256 goes into the release description; no sha256sums.txt asset
-        # and no boot log are uploaded anymore (owner request, v19): the full smoke
-        # logs stay downloadable as the "boot-logs" workflow artifact of every run.
-        sha256=$(sha256sum "$jar" | awk '{print $1}')
-        libzip=$(find "$GITHUB_WORKSPACE/build/distributions" -maxdepth 1 -name 'HaswellCore-libraries.zip' | head -n 1)
         n="${{ steps.version.outputs.v }}"
         # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
         # and fetch just that one tag so the log range resolves; fall back to recent commits.
         prev=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
           | sed -n 's|.*refs/tags/haswell\(core\)\?-v\([0-9][0-9]*\)$|\2|p' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
+        # "Внесённые изменения" (owner request): one markdown line per commit since the
+        # previous release, the short hash linked to the full commit page on github.com,
+        # so every core change is listed per commit and clickable. Capped at 60 entries
+        # with a compare link for the overflow.
+        base_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+        fmt="- %s ([%h](${base_url}/commit/%H))"
+        max_commits=60
         changelog=""
         if [ -n "$prev" ]; then
           # The previous release can carry either tag prefix (haswell-v17 was pre-rename).
@@ -316,12 +318,15 @@ jobs:
             prevTag="haswell-v${prev}"
           fi
           git fetch --quiet origin "refs/tags/${prevTag}:refs/tags/${prevTag}" 2>/dev/null || true
-          changelog=$(git log --oneline --no-decorate "${prevTag}..HEAD" 2>/dev/null | head -n 30)
+          total=$(git log --oneline --no-decorate "${prevTag}..HEAD" 2>/dev/null | wc -l | tr -d '[:space:]')
+          changelog=$(git log --no-decorate --pretty=format:"$fmt" "${prevTag}..HEAD" 2>/dev/null | head -n "$max_commits")
+          if [ "${total:-0}" -gt "$max_commits" ]; then
+            changelog="${changelog}"$'\n'"- … и ещё $((total - max_commits)) коммитов: ${base_url}/compare/${prevTag}...HEAD"
+          fi
         fi
         if [ -z "$changelog" ]; then
-          changelog=$(git log --oneline --no-decorate -15)
+          changelog=$(git log --no-decorate --pretty=format:"$fmt" -15)
         fi
-        echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
         {
           echo "changelog<<CHANGELOG_EOF"
           echo "$changelog"
@@ -337,15 +342,27 @@ jobs:
         target_commitish: ${{ github.sha }}
         name: HaswellCore v${{ steps.version.outputs.v }}
         prerelease: false
+        # Body layout (owner request, v32): no technical header - GitHub itself shows the
+        # tag, the target commit and the assets on the release page. Three useful sections:
+        # the per-commit changelog (clickable), the Russian-console instructions and the
+        # offline-launch instructions.
         body: |
-          Автоматическая сборка ядра HaswellCore.
+          ## Внесённые изменения
+          Изменения ядра с предыдущего релиза, по коммитам - номер кликабелен и ведёт к полному описанию коммита:
 
-          Версия: v${{ steps.version.outputs.v }}
-          Ветка: ${{ github.ref_name }}
-          Коммит: ${{ github.sha }}
-          Jar сервера: HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar
-          SHA-256: ${{ steps.meta.outputs.sha256 }}
-          Архив библиотек (офлайн): HaswellCore-libraries.zip
+          ${{ steps.meta.outputs.changelog }}
+
+          ## Русская консоль и русские конфиги
+
+          Добавьте в строку запуска (старый ключ -Dhaswell.language=ru тоже работает):
+
+          java -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar nogui
+
+          Консоль переключается сразу же. Описания конфигов (HaswellCore.yml, bukkit.yml,
+          commands.yml, spigot.yml) пишутся по-русски только при ПЕРВОЙ генерации файла:
+          для уже существующего конфига удалите его (или отложите в сторону) и перезапустите
+          сервер - ядро создаст новый с русскими комментариями. Правки существующего файла
+          администратор всегда сохраняет: ядро их никогда не перезаписывает.
 
           ## Офлайн-запуск без скачивания библиотек
           Скачайте `HaswellCore-libraries.zip` и распакуйте его
