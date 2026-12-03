@@ -2,6 +2,11 @@
 <!-- HaswellCore (UC #136): packages="com.mojang.util" scan directive removed - authlib has no
      @Plugin classes; with log4j2 2.0-beta9 pinned (no Log4j2Plugins.dat) it was pure startup
      scan overhead. -->
+<!-- HaswellCore (v30): the dead <Queue name="ServerGuiConsole"> appender and its AppenderRefs
+     were removed - log4j2 2.0-beta9 has no Queue plugin registered, so the element only ever
+     produced "Error processing element Queue: CLASS_NOT_FOUND" and the refs to it
+     "Unable to locate appender ServerGuiConsole". The real Console appenders (FmlSysOut,
+     SysOut) already cover every logger, so no output is lost. -->
 <Configuration status="WARN">
     <Appenders>
         <Console name="FmlSysOut" target="SYSTEM_OUT">
@@ -10,9 +15,6 @@
         <Console name="SysOut" target="SYSTEM_OUT">
             <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: %msg%n" />
         </Console>
-        <Queue name="ServerGuiConsole" ignoreExceptions="true">
-            <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] [%logger]: %msg%n" />
-        </Queue>
         <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
             <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level]: %msg%n" />
             <Policies>
@@ -43,7 +45,6 @@
         <Logger level="info" name="com.mojang" additivity="false">
             <AppenderRef ref="SysOut" level="INFO" />
             <AppenderRef ref="File" />
-            <AppenderRef ref="ServerGuiConsole" level="INFO" />
         </Logger>
         <Logger level="info" name="net.minecraft" additivity="false">
             <filters>
@@ -51,11 +52,9 @@
             </filters>
             <AppenderRef ref="SysOut" level="INFO" />
             <AppenderRef ref="File" />
-            <AppenderRef ref="ServerGuiConsole" level="INFO" />
         </Logger>
         <Root level="all">
             <AppenderRef ref="FmlSysOut" level="INFO" />
-            <AppenderRef ref="ServerGuiConsole" level="INFO" />
             <AppenderRef ref="FmlFile"/>
         </Root>
     </Loggers>
