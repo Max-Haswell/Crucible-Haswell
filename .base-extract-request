@@ -1,0 +1,13 @@
+# build/tmp/clean.jar entries to emit as base64 chunk annotations by the
+# "Extract base sources (gated by .base-extract-request)" step in
+# branch-build.yml. One jar entry path per line; blank lines and '#'
+# comments are skipped. The clean.jar is the exact source tree the root
+# patches/ apply to (decompiled MC + fml/forge/bukkit stages + SRG->MCP
+# remap - the input of cauldronPatchJar), and artifact/log downloads are
+# unreachable from the dev sandbox, while check-run annotations via the
+# API are not. Remove this file (or empty it) in the follow-up commit -
+# without it the step is a no-op.
+net/minecraft/world/World.java
+net/minecraft/world/Chunk.java
+net/minecraft/world/WorldServer.java
+net/minecraft/world/chunk/IChunkAccess.java

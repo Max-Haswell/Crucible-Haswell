@@ -49,3 +49,6 @@ hs_err_pid*
 /Sourcetrail/
 /bin/
 /workspace/
+
+# Local base-source cache (extracted clean.jar files for patch authoring)
+.base-cache/
