@@ -109,6 +109,14 @@ old behavior: any checksum mismatch is treated as corruption and the file is re-
   loader built from the server jar location plus the corrected `java.class.path`.
 * **Library integrity policy** — `haswellcore.libraryIntegrity` (`strict`/`warn`) as described above, so
   externally patched libraries are not reverted on every restart.
+* **Unified JUL console** — when the wrapper initializes `java.util.logging` before the core
+  (ServerWrapper does), the `java.util.logging.manager` bridge property arrives too late and
+  Bukkit/Spigot/plugin loggers keep printing through JUL's default root handler: SimpleFormatter's
+  two-line, locale-dependent records ("Dec 03, 2026 8:30:43 PM org.bukkit.Bukkit setServer" +
+  "INFO: ...") on stderr, interleaving badly with the `[HH:mm:ss] [LEVEL]` console. The bootstrap
+  detects that case and replaces the default root console handler with a JUL-to-log4j2 forwarder:
+  one line in the same format as the rest of the console, and those records land in
+  `logs/latest.log` too. A wrapper's own root handlers are never touched.
 
 ## Boot diagnostics and the RFB toggle
 

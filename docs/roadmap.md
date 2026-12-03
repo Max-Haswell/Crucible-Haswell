@@ -376,6 +376,34 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
   check-patches 408 файлов / 1706 хунков / 0 проблем; CI-ран 47088844444 -
   зелёный (применение патчей + компиляция + смоук-тест).
 
+### B.7.8. Тест под ServerWrapper (v43): единая консоль JUL + диагностика
+Владелец тестировал HaswellCore под GravitLauncher ServerWrapper v5.4.5 (батник:
+`-cp ServerWrapper.jar;HaswellCore-1.7.10-v36.jar`, точка входа
+`pro.gravit.launcher.server.ServerWrapper`). Сервер поднялся (RFB, FML, WorldEdit/
+WorldGuard, 5.2с), но лог вскрыл четыре места - по итогам:
+- **«Сползшие» строки** — ServerWrapper инициализирует JUL раньше ядра, поэтому
+  `java.util.logging.manager` (читается один раз при инициализации LogManager) не успевает:
+  логгеры Bukkit/SpigotConfig/WorldGuard/нашей диагностики печатали через дефолтный root
+  ConsoleHandler - SimpleFormatter, две строки на запись, stderr, дата в локали (`дек 03,
+  2026 8:30:43 PM ...`). Фикс: `ensureJulBridgeFallback()` в бутстрапе - если активный
+  LogManager не наш JulLogManager, дефолтный root ConsoleHandler (только его, свои handler'ы
+  обёртки не трогаем) заменяется на `JulToLog4jHandler`: пересылка JUL-записей в log4j2 -
+  одна строка `[HH:mm:ss] [LEVEL]` как у остальной консоли + попадание в `logs/latest.log`.
+- **Предупреждения HC-07 на каждый пинг сервера** — `ServerListPingEvent` ваниль 1.7.10
+  диспатчит из Netty-потока намеренно, предупреждение о нём чистый шум; занесён в whitelist
+  диагностики (`instanceof` - экземпляр является анонимным NMS-подклассом
+  `NetHandlerStatusServer$1ServerListPingEvent`).
+- **`authlib from not found`** — сломанная формулировка + узкий пробник (искался только
+  `Yggdrasil.class`, а обёртки несут частичный authlib). Теперь считается любая запись из
+  `com/mojang/authlib/`, формулировки: `authlib not found` / `authlib from X.jar`.
+- **`Failed to verify username!`** — НЕ баг ядра: в тестовой сборке не действовала замена
+  AuthLib GravitLauncher (в bat не было authlib-jar лаунчера первым в classpath - вариант A
+  из [gravitlauncher.ru.md](gravitlauncher.ru.md), либо `installAuthlib` +
+  `haswellcore.libraryIntegrity=warn` - вариант B). Прочие «ошибки» лога - внешние:
+  SLF4J NOP-предупреждения - собственные shaded-зависимости ServerWrapper (безвредны),
+  `Plugin LWC not found!` / `Hooked 1 protection plugin(s)` - строки мода EventHelper
+  (LWC просто не установлен), предупреждение WorldEdit - адаптер плагина.
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread
