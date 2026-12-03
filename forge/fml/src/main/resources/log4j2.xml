@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="WARN" packages="com.mojang.util">
+<!-- HaswellCore (UC #136): packages="com.mojang.util" scan directive removed - authlib has no
+     @Plugin classes; with log4j2 2.0-beta9 pinned (no Log4j2Plugins.dat) it was pure startup
+     scan overhead. -->
+<Configuration status="WARN">
     <Appenders>
         <Console name="FmlSysOut" target="SYSTEM_OUT">
             <PatternLayout pattern="[%d{HH:mm:ss}] [%t/%level] [%logger]: %msg%n" />

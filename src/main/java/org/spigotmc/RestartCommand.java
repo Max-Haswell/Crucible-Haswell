@@ -59,7 +59,7 @@ public class RestartCommand extends Command {
                 }
 
                 // This will be done AFTER the server has completely halted
-                Thread shutdownHook = new Thread() {
+                Thread shutdownHook = new Thread("HaswellCore Restart Hook") { // HaswellCore (#133/#138): named thread for diagnostics
                     @Override
                     public void run() {
                         try {

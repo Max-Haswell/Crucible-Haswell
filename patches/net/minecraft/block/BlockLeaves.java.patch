@@ -1,14 +1,126 @@
 --- ../src-base/minecraft/net/minecraft/block/BlockLeaves.java
 +++ ../src-work/minecraft/net/minecraft/block/BlockLeaves.java
-@@ -18,6 +18,8 @@
+@@ -18,6 +18,9 @@
  import net.minecraft.world.World;
  import net.minecraftforge.common.IShearable;
  
++import io.github.haswellcore.util.HaswellLeaves; // HaswellCore - leaf decay check (UC #145)
 +import org.bukkit.event.block.LeavesDecayEvent; // CraftBukkit
 +
  public abstract class BlockLeaves extends BlockLeavesBase implements IShearable
  {
      int[] field_150128_a;
+@@ -104,103 +107,15 @@
+             if ((l & 8) != 0 && (l & 4) == 0)
+             {
+-                byte b0 = 4;
+-                int i1 = b0 + 1;
+-                byte b1 = 32;
+-                int j1 = b1 * b1;
+-                int k1 = b1 / 2;
+-
+-                if (this.field_150128_a == null)
+-                {
+-                    this.field_150128_a = new int[b1 * b1 * b1];
+-                }
+-
+-                int l1;
+-
+-                if (p_149674_1_.checkChunksExist(p_149674_2_ - i1, p_149674_3_ - i1, p_149674_4_ - i1, p_149674_2_ + i1, p_149674_3_ + i1, p_149674_4_ + i1))
+-                {
+-                    int i2;
+-                    int j2;
+-
+-                    for (l1 = -b0; l1 <= b0; ++l1)
+-                    {
+-                        for (i2 = -b0; i2 <= b0; ++i2)
+-                        {
+-                            for (j2 = -b0; j2 <= b0; ++j2)
+-                            {
+-                                Block block = p_149674_1_.getBlock(p_149674_2_ + l1, p_149674_3_ + i2, p_149674_4_ + j2);
+-
+-                                if (!block.canSustainLeaves(p_149674_1_, p_149674_2_ + l1, p_149674_3_ + i2, p_149674_4_ + j2))
+-                                {
+-                                    if (block.isLeaves(p_149674_1_, p_149674_2_ + l1, p_149674_3_ + i2, p_149674_4_ + j2))
+-                                    {
+-                                        this.field_150128_a[(l1 + k1) * j1 + (i2 + k1) * b1 + j2 + k1] = -2;
+-                                    }
+-                                    else
+-                                    {
+-                                        this.field_150128_a[(l1 + k1) * j1 + (i2 + k1) * b1 + j2 + k1] = -1;
+-                                    }
+-                                }
+-                                else
+-                                {
+-                                    this.field_150128_a[(l1 + k1) * j1 + (i2 + k1) * b1 + j2 + k1] = 0;
+-                                }
+-                            }
+-                        }
+-                    }
+-
+-                    for (l1 = 1; l1 <= 4; ++l1)
+-                    {
+-                        for (i2 = -b0; i2 <= b0; ++i2)
+-                        {
+-                            for (j2 = -b0; j2 <= b0; ++j2)
+-                            {
+-                                for (int k2 = -b0; k2 <= b0; ++k2)
+-                                {
+-                                    if (this.field_150128_a[(i2 + k1) * j1 + (j2 + k1) * b1 + k2 + k1] == l1 - 1)
+-                                    {
+-                                        if (this.field_150128_a[(i2 + k1 - 1) * j1 + (j2 + k1) * b1 + k2 + k1] == -2)
+-                                        {
+-                                            this.field_150128_a[(i2 + k1 - 1) * j1 + (j2 + k1) * b1 + k2 + k1] = l1;
+-                                        }
+-
+-                                        if (this.field_150128_a[(i2 + k1 + 1) * j1 + (j2 + k1) * b1 + k2 + k1] == -2)
+-                                        {
+-                                            this.field_150128_a[(i2 + k1 + 1) * j1 + (j2 + k1) * b1 + k2 + k1] = l1;
+-                                        }
+-
+-                                        if (this.field_150128_a[(i2 + k1) * j1 + (j2 + k1 - 1) * b1 + k2 + k1] == -2)
+-                                        {
+-                                            this.field_150128_a[(i2 + k1) * j1 + (j2 + k1 - 1) * b1 + k2 + k1] = l1;
+-                                        }
+-
+-                                        if (this.field_150128_a[(i2 + k1) * j1 + (j2 + k1 + 1) * b1 + k2 + k1] == -2)
+-                                        {
+-                                            this.field_150128_a[(i2 + k1) * j1 + (j2 + k1 + 1) * b1 + k2 + k1] = l1;
+-                                        }
+-
+-                                        if (this.field_150128_a[(i2 + k1) * j1 + (j2 + k1) * b1 + (k2 + k1 - 1)] == -2)
+-                                        {
+-                                            this.field_150128_a[(i2 + k1) * j1 + (j2 + k1) * b1 + (k2 + k1 - 1)] = l1;
+-                                        }
+-
+-                                        if (this.field_150128_a[(i2 + k1) * j1 + (j2 + k1) * b1 + k2 + k1 + 1] == -2)
+-                                        {
+-                                            this.field_150128_a[(i2 + k1) * j1 + (j2 + k1) * b1 + k2 + k1 + 1] = l1;
+-                                        }
+-                                    }
+-                                }
+-                            }
+-                        }
+-                    }
+-                }
+-
+-                l1 = this.field_150128_a[k1 * j1 + k1 * b1 + k1];
+-
+-                if (l1 >= 0)
++                // HaswellCore (UltramineCore #145): vanilla filled and flood-propagated a
++                // 32x32x32 int area on every scheduled leaf tick (729 block lookups plus ~131k
++                // array reads) and its distance propagation misbehaved around 2x2 jungle trunks
++                // and wide canopies. A bounded depth-4 search over a memoised 16x16x16 window
++                // answers the same "is wood reachable?" question correctly and far cheaper.
++                if (HaswellLeaves.canLeavesStay(p_149674_1_, p_149674_2_, p_149674_3_, p_149674_4_, 4))
+                 {
+                     p_149674_1_.setBlockMetadataWithNotify(p_149674_2_, p_149674_3_, p_149674_4_, l & -9, 4);
+                 }
+                 else
+                 {
+                     this.removeLeaves(p_149674_1_, p_149674_2_, p_149674_3_, p_149674_4_);
+                 }
+
 @@ -222,6 +224,16 @@
  
      private void removeLeaves(World p_150126_1_, int p_150126_2_, int p_150126_3_, int p_150126_4_)

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="WARN" packages="net.minecraft,com.mojang">
+<!-- HaswellCore (UC #136): the packages="net.minecraft,com.mojang" scan directive was removed.
+     No @Plugin classes live in those packages (verified against the source tree), and the
+     log4j2 2.0-beta9 we pin has no Log4j2Plugins.dat registry to consult, so the directive
+     only made startup walk two huge package trees for nothing. The vendored Console appender
+     lives in log4j's own package and is discovered without it (smoke-tested since v22). -->
+<Configuration status="WARN">
     <Appenders>
         <!-- Console lines stay short: "[HH:mm:ss] [LEVEL] message", only the level
              token is coloured (INFO green, WARN yellow, ERROR/FATAL red) and the rest of

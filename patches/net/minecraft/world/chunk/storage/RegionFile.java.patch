@@ -1,6 +1,6 @@
 --- ../src-base/minecraft/net/minecraft/world/chunk/storage/RegionFile.java
 +++ ../src-work/minecraft/net/minecraft/world/chunk/storage/RegionFile.java
-@@ -1,373 +1,323 @@
+@@ -1,373 +1,339 @@
  package net.minecraft.world.chunk.storage;
  
 -import java.io.BufferedInputStream;
@@ -20,6 +20,7 @@
  import java.util.ArrayList;
 +import java.util.List;
 +import java.util.regex.Pattern;
++import java.util.zip.Deflater; // HaswellCore (#177) - reused per thread
  import java.util.zip.DeflaterOutputStream;
  import java.util.zip.GZIPInputStream;
  import java.util.zip.InflaterInputStream;
@@ -35,6 +36,15 @@
 +    private static final boolean FORGE_ENABLE_EXTENDED_WARNING = HaswellCoreConfigs.configs.haswell_warnOversizedChunk;
 +    private static final long SECTOR_LENGTH = 4096L;
 +    private static final byte[] EMPTY_SECTOR = new byte[(int) SECTOR_LENGTH];
++    // HaswellCore (UltramineCore #177): reuse one deflater per chunk-I/O thread instead
++    // of allocating a fresh native deflater for every chunk write - autosave on slow
++    // Windows hosts used to churn hundreds of ~300 KB zlib objects per minute.
++    private static final ThreadLocal<Deflater> HASWELL_DEFLATER = new ThreadLocal<Deflater>() {
++        @Override
++        protected Deflater initialValue() {
++            return new Deflater();
++        }
++    };
      private final File fileName;
 -    private RandomAccessFile dataFile;
      private final int[] offsets = new int[1024];
@@ -319,7 +329,13 @@
 -    {
 -        return this.outOfBounds(p_76710_1_, p_76710_2_) ? null : new DataOutputStream(new DeflaterOutputStream(new RegionFile.ChunkBuffer(p_76710_1_, p_76710_2_)));
 +    public DataOutputStream getChunkDataOutputStream(int x, int z) {
-+        return this.outOfBounds(x, z) ? null : new DataOutputStream(new java.io.BufferedOutputStream(new DeflaterOutputStream(new RegionFile.ChunkBuffer(x, z)))); // Spigot - use a BufferedOutputStream to greatly improve file write performance
++        if (this.outOfBounds(x, z)) {
++            return null;
++        }
++        // HaswellCore (UltramineCore #177): reset and reuse this thread's deflater
++        Deflater deflater = HASWELL_DEFLATER.get();
++        deflater.reset();
++        return new DataOutputStream(new java.io.BufferedOutputStream(new DeflaterOutputStream(new RegionFile.ChunkBuffer(x, z), deflater))); // Spigot - BufferedOutputStream improves file write performance
      }
  
 -    protected synchronized void write(int p_76706_1_, int p_76706_2_, byte[] p_76706_3_, int p_76706_4_)

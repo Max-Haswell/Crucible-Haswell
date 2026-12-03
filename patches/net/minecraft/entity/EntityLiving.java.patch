@@ -53,6 +53,15 @@
          if (p_70037_1_.hasKey("CustomName", 8) && p_70037_1_.getString("CustomName").length() > 0)
          {
              this.setCustomNameTag(p_70037_1_.getString("CustomName"));
+@@ -481,3 +502,8 @@
+     protected void despawnEntity()
+     {
++        // HaswellCore (UltramineCore #105): mobs that can never despawn (vanilla:
++        // animals, golems and converting zombies - canDespawn() returns false) must
++        // not fire the Forge EntityDespawnEvent every 31 ticks; it is pure event spam.
++        if (!this.canDespawn()) return;
++
+         Result result = null;
 @@ -521,15 +542,36 @@
                      this.entityAge = 0;
                  }

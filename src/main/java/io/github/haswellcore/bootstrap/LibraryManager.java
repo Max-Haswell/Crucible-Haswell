@@ -77,7 +77,9 @@ public class LibraryManager {
             reposUri[i] = URI.create(repos[i]);
         }
 
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(libraries.length, 16));
+        // HaswellCore (#133/#138): named daemon threads - thread dumps stay readable
+        // while libraries are being fetched, and a hung download can no longer block JVM exit.
+        ExecutorService pool = Executors.newFixedThreadPool(Math.min(libraries.length, 16), new com.google.common.util.concurrent.ThreadFactoryBuilder().setNameFormat("HaswellCore Library Loader - %d").setDaemon(true).build());
         List<DownloadTask<Boolean>> tasks = new ArrayList<>(libraries.length);
         for (String library : libraries) {
             tasks.add(makeMavenDownloadTask(baseDir, reposUri, library));
