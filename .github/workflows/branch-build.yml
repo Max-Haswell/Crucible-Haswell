@@ -347,6 +347,10 @@ jobs:
           SHA-256: ${{ steps.meta.outputs.sha256 }}
           Архив библиотек (офлайн): HaswellCore-libraries.zip
 
+          ## Что изменилось с прошлого релиза
+
+          ${{ steps.meta.outputs.changelog }}
+
           ## Русская консоль и русские конфиги
 
           Добавьте в строку запуска (старый ключ -Dhaswell.language=ru тоже работает):
