@@ -129,6 +129,28 @@ public class HaswellCoreServerMainHook {
                 + " ansi=" + (ansi.endsWith("] " + probeRu) ? "ok" : "FAILED:" + ansi)
                 + " decoration=" + (deco.equals("[00:00:00] [INFO] " + probeRu) ? "stripped" : "KEPT:" + deco)
                 + " stdout=" + System.out.getClass().getSimpleName());
+            // Appender inventory: which class and which jar provides each log4j2
+            // appender right after configuration. If a console line still arrives
+            // untranslated, this line says whether the vendored ConsoleAppender
+            // (server jar) or the log4j-core copy (RFB jar) is the active one.
+            try {
+                StringBuilder appenders = new StringBuilder();
+                for (org.apache.logging.log4j.core.Appender appender
+                        : org.apache.logging.log4j.LogManager.getContext(false).getConfiguration().getAppenders().values()) {
+                    if (appenders.length() > 0) {
+                        appenders.append(", ");
+                    }
+                    appenders.append(appender.getName()).append('=').append(appender.getClass().getName());
+                    try {
+                        appenders.append('@').append(appender.getClass().getProtectionDomain().getCodeSource().getLocation());
+                    } catch (Throwable noCodeSource) {
+                        appenders.append("@<unknown-source>");
+                    }
+                }
+                System.out.println("[HaswellCore] Console self-check (ru): appenders: " + appenders);
+            } catch (Throwable t) {
+                System.out.println("[HaswellCore] Console self-check (ru): appenders: unavailable (" + t + ")");
+            }
         }
         System.out.println("[HaswellCore] Running pre-launch tweaks");
         installDefaultServerIcon();

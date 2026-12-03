@@ -106,14 +106,14 @@ public final class ConsoleAppender extends AbstractOutputStreamAppender {
         final PropertiesUtil propsUtil = PropertiesUtil.getProperties();
         if (!propsUtil.getStringProperty("os.name").startsWith("Windows") ||
                 propsUtil.getBooleanProperty("log4j.skipJansi")) {
-            return printStream;
+            return wrapInConsoleTranslator(printStream);
         }
         try {
             final ClassLoader loader = Loader.getClassLoader();
             // We type the parameter as a wildcard to avoid a hard reference to Jansi.
             final Class<?> clazz = loader.loadClass(JANSI_CLASS);
             final Constructor<?> constructor = clazz.getConstructor(OutputStream.class);
-            return (OutputStream) constructor.newInstance(printStream);
+            return wrapInConsoleTranslator((OutputStream) constructor.newInstance(printStream));
         } catch (final ClassNotFoundException cnfe) {
             LOGGER.debug("Jansi is not installed, cannot find {}", JANSI_CLASS);
         } catch (final NoSuchMethodException nsme) {
@@ -121,7 +121,29 @@ public final class ConsoleAppender extends AbstractOutputStreamAppender {
         } catch (final Throwable ex) { // CraftBukkit - Exception -> Throwable
             LOGGER.warn("Unable to instantiate {}", JANSI_CLASS);
         }
-        return printStream;
+        return wrapInConsoleTranslator(printStream);
+    }
+
+    /**
+     * HaswellCore: translate every rendered console line at the appender itself. The
+     * stream this appender hands to its OutputStreamManager used to be resolved from
+     * System.out at configuration time (or per write with follow="true"), and several
+     * setups replace System.out in between - FML's TracingPrintStream, launcher consoles -
+     * which left whole classes of rendered lines outside the console-localization
+     * wrapper (the v19-v21 "everything English on Windows" bug, decorated lines like
+     * "[Class:method:line]: Unknown command..."). Wrapping the appender's own stream
+     * makes translation independent of who owns System.out; translating twice is a
+     * no-op because translated lines match no rule and pass through byte-for-byte.
+     */
+    private static OutputStream wrapInConsoleTranslator(final OutputStream os) {
+        try {
+            final PrintStream base = (os instanceof PrintStream)
+                    ? (PrintStream) os
+                    : new PrintStream(os, true);
+            return new io.github.haswellcore.bootstrap.HaswellCoreConsoleStream(base, "sun.stdout.encoding");
+        } catch (final Throwable t) {
+            return os;
+        }
     }
 
     /**

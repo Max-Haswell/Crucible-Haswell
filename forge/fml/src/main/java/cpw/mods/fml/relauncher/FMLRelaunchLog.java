@@ -51,8 +51,21 @@ public class FMLRelaunchLog {
         configured = true;
         
         FMLRelaunchLog.fine("Injecting tracing printstreams for STDOUT/STDERR.");
+        // HaswellCore: re-assert the console-localization wrapper right before
+        // TracingPrintStream captures it as its base stream. Some setups replace
+        // System.out between the bootstrap install and here (launcher consoles,
+        // encoding fixes), which used to leave rendered log lines outside the
+        // translating wrapper - the "everything English on Windows" regression.
+        if (!(System.out instanceof io.github.haswellcore.bootstrap.HaswellCoreConsoleStream)) {
+            System.setOut(new io.github.haswellcore.bootstrap.HaswellCoreConsoleStream(System.out, "sun.stdout.encoding"));
+        }
+        if (!(System.err instanceof io.github.haswellcore.bootstrap.HaswellCoreConsoleStream)) {
+            System.setErr(new io.github.haswellcore.bootstrap.HaswellCoreConsoleStream(System.err, "sun.stderr.encoding"));
+        }
         System.setOut(new TracingPrintStream(LogManager.getLogger("STDOUT"), System.out));
         System.setErr(new TracingPrintStream(LogManager.getLogger("STDERR"), System.err));
+        log(Level.INFO, "HaswellCore: console chain at FML init: stdout=%s stderr=%s",
+                System.out.getClass().getSimpleName(), System.err.getClass().getSimpleName());
     }
 
     public static void log(String targetLog, Level level, String format, Object... data)

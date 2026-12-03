@@ -29,17 +29,7 @@ ticks-per:
   animal-spawns: 400
   monster-spawns: 1
   autosave: 6000
-auto-updater:
-  enabled: false
-  on-broken: [ warn-console, warn-ops ]
-  on-update: [ warn-console, warn-ops ]
-  preferred-channel: rb
-  host: dl.bukkit.org
-  suggest-channels: true
+# The auto-updater and database sections were removed from this template in v22: the
+# Bukkit updater is discontinued (dl.bukkit.org no longer exists) and nothing in this
+# core ever read the database settings. Old files keep their sections until deleted.
 aliases: now-in-commands.yml
-database:
-  username: bukkit
-  isolation: SERIALIZABLE
-  driver: org.sqlite.JDBC
-  password: walrus
-  url: jdbc:sqlite:{DIR}{NAME}.db
