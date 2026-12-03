@@ -18,7 +18,11 @@ import java.nio.charset.Charset;
  */
 public class HaswellCoreConsoleStream extends PrintStream {
 
-    private final byte[] pending = new byte[8192];
+    // Grows on demand: a line must never be split mid-way, because the downstream ANSI
+    // parser (jansi) loses its state machine on a partial escape sequence and log4j2 then
+    // reports "An exception occurred processing Appender" for every long line (stack
+    // traces of a few dozen frames are tens of kilobytes).
+    private byte[] pending = new byte[8192];
     private int pendingLength = 0;
     private final Charset charset;
 
@@ -58,7 +62,9 @@ public class HaswellCoreConsoleStream extends PrintStream {
     @Override
     public synchronized void write(int b) {
         if (pendingLength == pending.length) {
-            flushPending();
+            byte[] grown = new byte[pending.length * 2];
+            System.arraycopy(pending, 0, grown, 0, pendingLength);
+            pending = grown;
         }
         pending[pendingLength++] = (byte) b;
         if (b == '\n') {
@@ -84,12 +90,30 @@ public class HaswellCoreConsoleStream extends PrintStream {
         flush();
     }
 
+    /**
+     * Upper bound for a single write to the base stream. ANSI consumers such as
+     * jansi's {@code AnsiOutputStream} keep a state machine in a fixed-size internal
+     * buffer and mis-parse (or throw {@code NumberFormatException} on) oversized
+     * buffers; writing in small chunks keeps their parsing intact. The base stream is
+     * usually ServerWrapper's ANSI-wrapped console, and log4j2's {@code FmlSysOut}
+     * appender routes whole stack traces through here in one call.
+     */
+    private static final int BASE_WRITE_CHUNK = 4096;
+
     private void flushPending() {
         if (pendingLength == 0) {
             return;
         }
-        String text = new String(pending, 0, pendingLength, charset);
+        String text;
+        try {
+            text = new String(pending, 0, pendingLength, charset);
+        } catch (Throwable t) {
+            text = null;
+        }
         pendingLength = 0;
+        if (text == null) {
+            return;
+        }
         String terminator = "";
         if (text.endsWith("\n")) {
             text = text.substring(0, text.length() - 1);
@@ -105,8 +129,17 @@ public class HaswellCoreConsoleStream extends PrintStream {
         } catch (Throwable t) {
             translated = text;
         }
-        byte[] bytes = (translated + terminator).getBytes(charset);
-        super.write(bytes, 0, bytes.length);
-        super.flush();
+        try {
+            byte[] bytes = (translated + terminator).getBytes(charset);
+            for (int off = 0; off < bytes.length; off += BASE_WRITE_CHUNK) {
+                int len = Math.min(BASE_WRITE_CHUNK, bytes.length - off);
+                super.write(bytes, off, len);
+            }
+            super.flush();
+        } catch (Throwable t) {
+            // The base stream may be an ANSI wrapper or an appender that throws on
+            // malformed content. Losing a console line must never kill the game or the
+            // logging thread, so the write is best-effort.
+        }
     }
 }
