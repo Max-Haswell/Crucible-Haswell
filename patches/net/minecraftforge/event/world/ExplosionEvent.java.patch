@@ -1,8 +1,11 @@
 --- ../src-base/minecraft/net/minecraftforge/event/world/ExplosionEvent.java
 +++ ../src-work/minecraft/net/minecraftforge/event/world/ExplosionEvent.java
-@@ -2,13 +2,23 @@
+@@ -1,13 +1,25 @@
+ package net.minecraftforge.event.world;
  
++import java.nio.charset.StandardCharsets;
  import java.util.List;
++import java.util.UUID;
  
 +import org.bukkit.craftbukkit.v1_7_R4.CraftServer;
 +import org.bukkit.craftbukkit.v1_7_R4.entity.CraftEntity;
@@ -17,28 +20,38 @@
  import net.minecraft.world.Explosion;
 -import net.minecraft.world.World;
 +import net.minecraft.world.*;
- 
++
 +import net.minecraftforge.common.util.*;
 +
 +import com.mojang.authlib.GameProfile;
-+
+ 
  /** ExplosionEvent triggers when an explosion happens in the world.<br>
   * <br>
-  * ExplosionEvent.Start is fired before the explosion actually occurs.<br>
-@@ -23,9 +33,12 @@
+@@ -23,9 +35,23 @@
  {
      public final World world;
      public final Explosion explosion;
++    /**
++     * @deprecated HaswellCore (HC-03): kept for mod compatibility only. The core
++     *   no longer reads this static field - it fetches the per-world exploder
++     *   fake through a local variable (see the constructors). Mutating it
++     *   across worlds races.
++     */
++    @Deprecated
 +    public static FakePlayer exploder_fake = null;
-+    public static final GameProfile exploder_profile = new GameProfile(null, "[Explosive]");
++    // HaswellCore (HC-03): deterministic UUID, so the exploder fake has a stable
++    // owner id instead of the old null UUID that broke CraftOfflinePlayer lookups.
++    public static final GameProfile exploder_profile = new GameProfile(UUID.nameUUIDFromBytes("[Explosive]".getBytes(StandardCharsets.UTF_8)), "[Explosive]");
  
      public ExplosionEvent(World world, Explosion explosion)
      {
-+        if(exploder_fake == null || !exploder_fake.worldObj.equals(world)) { exploder_fake = FakePlayerFactory.get( (WorldServer) world, exploder_profile); }
++        // HaswellCore (HC-03): per-world fake player; the deprecated static field is
++        // only refreshed for compatibility, the core path uses local variables.
++        exploder_fake = FakePlayerFactory.get((WorldServer) world, exploder_profile);
          this.world = world;
          this.explosion = explosion;
      }
-@@ -39,10 +52,41 @@
+@@ -39,10 +65,43 @@
      @Cancelable
      public static class Start extends ExplosionEvent
      {
@@ -56,7 +69,9 @@
 +            }
 +	    if(ce == null)
 +            {
-+                ce = new CraftTNTPrimed(server, new EntityTNTPrimed(world, explosion.explosionX, explosion.explosionY, explosion.explosionZ, exploder_fake ));
++                // HaswellCore (HC-03): per-world fake via a local variable, not the deprecated static field.
++                FakePlayer exploder = FakePlayerFactory.get((WorldServer) world, exploder_profile);
++                ce = new CraftTNTPrimed(server, new EntityTNTPrimed(world, explosion.explosionX, explosion.explosionY, explosion.explosionZ, exploder ));
 +            }
 +            event = new ExplosionPrimeEvent(ce, 8.0F, true);
 +            server.getPluginManager().callEvent(event);
