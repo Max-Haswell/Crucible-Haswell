@@ -211,6 +211,17 @@
 +        // Send the possibly modified leave message
 +        p_147360_1_ = event.getReason();
 +        // CraftBukkit end
++        // HaswellCore (UltramineCore #171) start - an empty kick reason (a
++        // NullPointerException's throwable.getMessage() is null) used to reach
++        // ChatComponentText/S40PacketDisconnect and surface on the client as a
++        // broken channel-disconnect error instead of a readable message.
++        if (p_147360_1_ == null || p_147360_1_.trim().isEmpty())
++        {
++            // "Internal server error. Contact administration." - unicode escapes keep the
++            // literal encoding-independent across the NMS recompile step.
++            p_147360_1_ = "\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430. \u041e\u0431\u0440\u0430\u0442\u0438\u0442\u0435\u0441\u044c \u043a \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438.";
++        }
++        // HaswellCore (UltramineCore #171) end
          final ChatComponentText chatcomponenttext = new ChatComponentText(p_147360_1_);
          this.netManager.scheduleOutboundPacket(new S40PacketDisconnect(chatcomponenttext), new GenericFutureListener[] {new GenericFutureListener()
          {
