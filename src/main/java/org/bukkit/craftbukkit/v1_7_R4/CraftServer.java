@@ -835,11 +835,11 @@ public final class CraftServer implements Server {
         try {
             stream = new FileInputStream(file);
         } catch (FileNotFoundException ex) {
-            try {
-                file.createNewFile();
-            } finally {
-                return;
-            }
+            // Haswell: vanilla CraftBukkit created an empty permissions.yml here, which left
+            // a useless 0-byte file in every fresh server directory. The core only ever READS
+            // this file (custom permissions for admins who actually keep one), so a missing
+            // file simply means "no custom permissions" - do not create it.
+            return;
         }
 
         Map<String, Map<String, Object>> perms;

@@ -71,6 +71,16 @@ public final class HaswellLang {
      */
     private static final Pattern SOURCE_DECORATION = Pattern.compile("^\\[[^\\]]*:[^\\]]*:\\d+\\]:\\s*");
 
+    /**
+     * The head of a short console line: {@code "[HH:mm:ss] [LEVEL] "} with no colon before
+     * the message. The level token may be wrapped in ANSI colour codes (JANSI on Windows
+     * consoles), which is why both escape sequences are optional parts of the pattern.
+     * Bootstrap lines like {@code "[Haswell] ..."} deliberately do NOT match: they carry
+     * a single bracket group and must keep reaching the rules whole.
+     */
+    private static final Pattern SHORT_FORMAT_HEAD = Pattern.compile(
+        "^\\[[^\\]]*\\] \\[(?:\\u001B\\[[0-9;]*[A-Za-z])?[A-Z]+(?:\\u001B\\[[0-9;]*[A-Za-z])?\\] ");
+
     private static final Map<String, List<Rule>> RULES_BY_LANGUAGE = new LinkedHashMap<String, List<Rule>>();
     private static final Map<String, String> COMMENTS_RU = new LinkedHashMap<String, String>();
     private static boolean loaded = false;
@@ -92,10 +102,21 @@ public final class HaswellLang {
     }
 
     /**
-     * Translates one rendered console line. Only the message part (after the first
-     * {@code "] : "} separator of the short console format, or after the legacy
-     * {@code "]: "} one) is matched against the rules; unrecognized lines are
-     * returned unchanged, minus the JUL {@code [Class:method:line]} decoration.
+     * Picks between a localized pair for config VALUES and player-facing messages (unlike
+     * comments, which go through comments.properties): Russian when {@code haswell.language=ru}
+     * was explicitly requested, English otherwise - including when the property is unset or
+     * {@code =en}. Only the default written into a freshly generated config uses this; an
+     * existing config file always keeps whatever value the admin has in it.
+     */
+    public static String pick(String english, String russian) {
+        return "ru".equals(language()) ? russian : english;
+    }
+
+    /**
+     * Translates one rendered console line. Only the message part (after the short console
+     * head {@code "[HH:mm:ss] [LEVEL] "}, or after the legacy {@code "]: "} one) is matched
+     * against the rules; unrecognized lines are returned unchanged, minus the
+     * {@code [Class:method:line]:} decoration.
      */
     public static String translateConsoleLine(String line) {
         ensureLoaded();
@@ -103,25 +124,28 @@ public final class HaswellLang {
         if (rules == null || rules.isEmpty()) {
             return line;
         }
-        // Short console format first: "[HH:mm:ss] [LEVEL] : message". It has to win over
-        // the legacy "]: " lookup because a JUL-decorated message ("[Class:method:42]: ...")
-        // contains "]:" of its own - splitting there would keep the decoration on the
-        // console instead of stripping it below.
-        int separator = line.indexOf("] : ");
-        int separatorLength = 4;
-        if (separator < 0) {
-            separator = line.indexOf("]: ");
-            separatorLength = 3;
+        String head;
+        String message;
+        Matcher shortHead = SHORT_FORMAT_HEAD.matcher(line);
+        if (shortHead.lookingAt()) {
+            // "[HH:mm:ss] [LEVEL] message" - the level possibly wrapped in ANSI colours.
+            head = line.substring(0, shortHead.end());
+            message = line.substring(shortHead.end());
+        } else {
+            // Legacy full format "[HH:mm:ss] [thread/LEVEL] [logger]: message", e.g. from
+            // anything still rendering the old pattern; "]: " is its first occurrence.
+            int separator = line.indexOf("]: ");
+            head = separator >= 0 ? line.substring(0, separator + 3) : "";
+            message = separator >= 0 ? line.substring(separator + 3) : line;
         }
-        String head = separator >= 0 ? line.substring(0, separator + separatorLength) : "";
-        String message = stripSourceDecoration(separator >= 0 ? line.substring(separator + separatorLength) : line);
+        message = stripSourceDecoration(message);
         for (Rule rule : rules) {
             String translated = rule.apply(message);
             if (translated != null) {
                 return head + translated;
             }
         }
-        // Unrecognised lines keep their text but still lose the JUL decoration: the
+        // Unrecognised lines keep their text but still lose the decoration: the
         // console is meant to read as a clean message feed, the file keeps the detail.
         return head + message;
     }

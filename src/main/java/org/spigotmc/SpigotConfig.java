@@ -1,6 +1,7 @@
 package org.spigotmc;
 
 import com.google.common.base.Throwables;
+import io.github.haswell.util.HaswellLang;
 import gnu.trove.map.hash.TObjectIntHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -33,8 +34,10 @@ public class SpigotConfig {
     public static String whitelistMessage;
     public static String unknownCommandMessage;
     public static String serverFullMessage;
-    public static String outdatedClientMessage = "Outdated client! Please use {}";
-    public static String outdatedServerMessage = "Outdated server! I'm still on {}";
+    public static String outdatedClientMessage = HaswellLang.pick(
+        "Outdated client! Please use {}", "Устаревший клиент! Пожалуйста, используйте {}");
+    public static String outdatedServerMessage = HaswellLang.pick(
+        "Outdated server! I'm still on {}", "Устаревший сервер! Всё ещё на {}");
     public static int timeoutTime = 90; // Cauldron - raise to 90
     public static boolean restartOnCrash = true;
     public static String restartScript = "./start.sh";
@@ -151,9 +154,15 @@ public class SpigotConfig {
             set("messages.outdated-server", outdatedServerMessage);
         }
 
-        whitelistMessage = transform(getString("messages.whitelist", "You are not whitelisted on this server!"));
-        unknownCommandMessage = transform(getString("messages.unknown-command", "Unknown command. Type \"/help\" for help."));
-        serverFullMessage = transform(getString("messages.server-full", "The server is full!"));
+        // Haswell: player-facing message defaults follow haswell.language, so a Russian
+        // install generates Russian kick/join messages instead of English ones. Values an
+        // admin already has in spigot.yml always win - only fresh defaults are localized.
+        whitelistMessage = transform(getString("messages.whitelist",
+            HaswellLang.pick("You are not whitelisted on this server!", "Вы не в белом списке этого сервера!")));
+        unknownCommandMessage = transform(getString("messages.unknown-command",
+            HaswellLang.pick("Unknown command. Type \"/help\" for help.", "Неизвестная команда. Введите \"/help\" для справки.")));
+        serverFullMessage = transform(getString("messages.server-full",
+            HaswellLang.pick("The server is full!", "Сервер заполнен!")));
         outdatedClientMessage = transform(getString("messages.outdated-client", outdatedClientMessage));
         outdatedServerMessage = transform(getString("messages.outdated-server", outdatedServerMessage));
     }
@@ -162,7 +171,8 @@ public class SpigotConfig {
         timeoutTime = getInt("settings.timeout-time", timeoutTime);
         restartOnCrash = getBoolean("settings.restart-on-crash", restartOnCrash);
         restartScript = getString("settings.restart-script", restartScript);
-        restartMessage = transform(getString("messages.restart", "Server is restarting"));
+        restartMessage = transform(getString("messages.restart",
+            HaswellLang.pick("Server is restarting", "Сервер перезапускается")));
         commands.put("restart", new RestartCommand("restart"));
         WatchdogThread.doStart(timeoutTime, restartOnCrash);
     }

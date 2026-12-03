@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN" packages="net.minecraft,com.mojang">
     <Appenders>
-        <!-- Console lines stay short: "[HH:mm:ss] [LEVEL] : message", only the level
+        <!-- Console lines stay short: "[HH:mm:ss] [LEVEL] message", only the level
              token is coloured (INFO green, WARN yellow, ERROR/FATAL red) and the rest of
              the line keeps the console's default colour. JANSI on Windows enables the
              console's virtual-terminal mode; when stdout is piped somewhere else log4j2
              strips the escape codes automatically. The full line with thread and logger
              goes to logs/latest.log instead - see the File appender below. -->
         <Console name="FmlSysOut" target="SYSTEM_OUT">
-            <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] : %msg%n"/>
+            <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] %msg%n"/>
         </Console>
         <Console name="SysOut" target="SYSTEM_OUT">
-            <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] : %msg%n"/>
+            <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] %msg%n"/>
         </Console>
         <Queue name="TerminalConsole">
-            <PatternLayout pattern="[%d{HH:mm:ss}] [%level] : %msg%n"/>
+            <PatternLayout pattern="[%d{HH:mm:ss}] [%level] %msg%n"/>
         </Queue>
         <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
             <!-- The file keeps the full line: thread, level and logger class. -->

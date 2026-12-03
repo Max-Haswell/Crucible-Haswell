@@ -664,13 +664,13 @@
          this.theProfiler.startSection("snooper");
  
 -        if (!this.usageSnooper.isSnooperRunning() && this.tickCounter > 100)
-+        if (isSnooperEnabled() && !this.usageSnooper.isSnooperRunning() && this.tickCounter > 100)   // Spigot
++        if (false) // Haswell: PlayerUsageSnooper removed - the stats endpoint it POSTs to has been dead for years, so the snooper-enabled key is inert
          {
              this.usageSnooper.startSnooper();
          }
  
 -        if (this.tickCounter % 6000 == 0)
-+        if (isSnooperEnabled() && this.tickCounter % 6000 == 0)   // Spigot
++        if (false) // Haswell: snooper removed, see above
          {
              this.usageSnooper.addMemoryStatsToSnooper();
          }

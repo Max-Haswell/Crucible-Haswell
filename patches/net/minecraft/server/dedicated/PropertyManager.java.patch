@@ -42,7 +42,7 @@
      public void generateNewProperties()
      {
          field_164440_a.info("Generating new properties file");
-@@ -70,6 +92,13 @@
+@@ -70,6 +92,14 @@
  
          try
          {
@@ -53,10 +53,11 @@
 +            }
 +
 +            // CraftBukkit end
++            this.serverProperties.remove("snooper-enabled"); // Haswell - the stats endpoint the snooper POSTs to has been dead for years; keep the inert key out of freshly generated files
              fileoutputstream = new FileOutputStream(this.serverPropertiesFile);
              this.serverProperties.store(fileoutputstream, "Minecraft server properties");
          }
-@@ -108,20 +137,20 @@
+@@ -108,20 +138,20 @@
              this.saveProperties();
          }
  
@@ -80,7 +81,7 @@
          }
      }
  
-@@ -129,13 +158,13 @@
+@@ -129,13 +159,13 @@
      {
          try
          {
