@@ -262,6 +262,16 @@ jobs:
           echo "::error::RU smoke: bootstrap console self-check missing or failed - wrapper/catalog/head-split regressed"
           fail=1
         fi
+        # The appender inventory is a file-only diagnostic ("haswellcore-diag" marker):
+        # it must land in logs/latest.log and must NOT leak to the console.
+        if ! grep -q 'appenders:' /tmp/smoke-ru/logs/latest.log 2>/dev/null; then
+          echo "::error::RU smoke: appender inventory missing from logs/latest.log - the file-only diagnostic contract broke"
+          fail=1
+        fi
+        if grep -q 'appenders:' boot-ru.log; then
+          echo "::error::RU smoke: appender inventory leaked to the console - it must stay file-only"
+          fail=1
+        fi
         if [ "$fail" = 1 ]; then
           pack() { tr '\n' '|' | cut -c1-3000; }
           echo "::error::boot-ru head: $(head -15 boot-ru.log | pack)"

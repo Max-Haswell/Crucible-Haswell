@@ -148,9 +148,22 @@ public class HaswellCoreServerMainHook {
                         appenders.append("@<unknown-source>");
                     }
                 }
-                System.out.println("[HaswellCore] Console self-check (ru): appenders: " + appenders);
+                // File-only on purpose: the console keeps just the one-line self-check,
+                // the full inventory goes to logs/latest.log under the "haswellcore-diag"
+                // marker (MarkerFilter in log4j2.xml keeps it off the console appenders).
+                org.apache.logging.log4j.LogManager.getLogger("HaswellCore")
+                    .log(org.apache.logging.log4j.Level.INFO,
+                         org.apache.logging.log4j.MarkerManager.getMarker("haswellcore-diag"),
+                         "[HaswellCore] Console self-check (ru): appenders: " + appenders);
             } catch (Throwable t) {
-                System.out.println("[HaswellCore] Console self-check (ru): appenders: unavailable (" + t + ")");
+                try {
+                    org.apache.logging.log4j.LogManager.getLogger("HaswellCore")
+                        .log(org.apache.logging.log4j.Level.WARN,
+                             org.apache.logging.log4j.MarkerManager.getMarker("haswellcore-diag"),
+                             "[HaswellCore] Console self-check (ru): appenders unavailable: " + t);
+                } catch (Throwable t2) {
+                    System.err.println("[HaswellCore] Console self-check (ru): appenders unavailable: " + t);
+                }
             }
         }
         System.out.println("[HaswellCore] Running pre-launch tweaks");

@@ -64,8 +64,11 @@ public class FMLRelaunchLog {
         }
         System.setOut(new TracingPrintStream(LogManager.getLogger("STDOUT"), System.out));
         System.setErr(new TracingPrintStream(LogManager.getLogger("STDERR"), System.err));
-        log(Level.INFO, "HaswellCore: console chain at FML init: stdout=%s stderr=%s",
-                System.out.getClass().getSimpleName(), System.err.getClass().getSimpleName());
+        // HaswellCore: file-only diagnostic under the "haswellcore-diag" marker
+        // (MarkerFilter in log4j2.xml keeps it off the console appenders).
+        log.myLog.log(Level.INFO, org.apache.logging.log4j.MarkerManager.getMarker("haswellcore-diag"),
+                String.format("HaswellCore: console chain at FML init: stdout=%s stderr=%s",
+                        System.out.getClass().getSimpleName(), System.err.getClass().getSimpleName()));
     }
 
     public static void log(String targetLog, Level level, String format, Object... data)

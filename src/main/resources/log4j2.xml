@@ -12,13 +12,19 @@
              so HaswellCore's console-localization wrapper (installed by the bootstrap
              before log4j2 ever configures) always sees every console line - even when a
              launcher swaps System.out after log4j2 was already configured. -->
+        <!-- The "haswellcore-diag" marker tags internal diagnostics (console self-check
+             inventory, FML console-chain line): they stay in logs/latest.log and the FML
+             logs but are kept off the console, which is meant to read as a clean feed. -->
         <Console name="FmlSysOut" target="SYSTEM_OUT" follow="true">
+            <MarkerFilter marker="haswellcore-diag" onMatch="DENY" onMismatch="NEUTRAL"/>
             <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] %msg%n"/>
         </Console>
         <Console name="SysOut" target="SYSTEM_OUT" follow="true">
+            <MarkerFilter marker="haswellcore-diag" onMatch="DENY" onMismatch="NEUTRAL"/>
             <PatternLayout pattern="[%d{HH:mm:ss}] [%highlight{%level}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=cyan, TRACE=white}] %msg%n"/>
         </Console>
         <Queue name="TerminalConsole">
+            <MarkerFilter marker="haswellcore-diag" onMatch="DENY" onMismatch="NEUTRAL"/>
             <PatternLayout pattern="[%d{HH:mm:ss}] [%level] %msg%n"/>
         </Queue>
         <RollingRandomAccessFile name="File" fileName="logs/latest.log" filePattern="logs/%d{yyyy-MM-dd}-%i.log.gz">
