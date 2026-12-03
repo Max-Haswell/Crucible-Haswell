@@ -63,6 +63,9 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("Time synthetic (probe) events - events a mod marked via HaswellCoreAPI.callSyntheticEvent - in a separate Timings section 'Event (synthetic): ...' instead of the owning plugin's section. Default false: synthetic events are not timed at all, so probe spam (tens of thousands per second on modded servers) cannot drown out the Timings profiles of protection plugins.")
     public boolean haswell_events_timeSynthetic = false;
 
+    @Comment("Absorb LoaderFix into the core: under GravitLauncher's ServerWrapper, delegate pro.gravit.* (the launcher request pipeline) and org.apache.logging.log4j.* (when the parent classpath provides it) to the parent classloader, so the server authlib reaches the wrapper's live session-check connection. Only acts when ServerWrapper is detected on the parent classpath; never breaks the boot otherwise. Default true.")
+    public boolean haswell_loaderfix_enabled = true;
+
     @Comment("Enable the HaswellCoreProtection API (io.github.haswellcore.api.HaswellCoreProtection): mods can then ask WorldGuard 6.1 whether a block may be broken/placed/interacted with or an entity damaged, without firing public Bukkit events. Requires WorldGuard to be installed; without it every check reports 'allowed' (vanilla behaviour). GriefPreventionPlus is not targeted. Default false.")
     public boolean haswell_protection_enabled = false;
 

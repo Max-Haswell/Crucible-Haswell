@@ -15,7 +15,12 @@ public class HaswellCoremodHook {
         } catch (ClassNotFoundException e) {
             throw new RuntimeException(e);
         }
-        
+
+        // HaswellCore - LoaderFix absorbed into the core: delegate the GravitLauncher request
+        // pipeline (and log4j2 when the parent provides it) to the parent classloader, so the
+        // server authlib reaches ServerWrapper's live session-check connection.
+        HaswellCoreLoaderFix.install(classLoader);
+
         classLoader.registerTransformer("io.github.haswellcore.patches.StreamsTransformer");
         classLoader.registerTransformer("thermos.ThermosClassTransformer");
     }
