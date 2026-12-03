@@ -1,62 +1,72 @@
-![](https://img.shields.io/github/v/release/CrucibleMC/Crucible?color=sucess&style=flat-square)
-![](https://img.shields.io/github/actions/workflow/status/CrucibleMC/Crucible/staging-build.yml?style=flat-square)
-![](https://img.shields.io/discord/682358465175355393?color=blue&label=Discord&logo=Discord&style=flat-square)
+![release](https://img.shields.io/github/v/release/Max-Haswell/Crucible-Haswell?label=release&style=flat-square)
+![build](https://img.shields.io/github/actions/workflow/status/Max-Haswell/Crucible-Haswell/staging-build.yml?label=build&style=flat-square)
 ![HaswellCore](logo.png)
-### What's HaswellCore?
 
-HaswellCore, a fork of [Thermos](https://github.com/CyberdyneCC/Thermos),
-is a CraftBukkit and Forge server implementation for 1.7.10,
-providing the ability to load both Forge mods and Bukkit plugins alongside each other.
+### Что такое HaswellCore?
 
-We aim to close the gaps left by Thermos and extend the support for those still using 1.7.10 by adding support for long
-broken mods and plugins and fix serious bugs as they appear.
+**HaswellCore** — форк [Thermos](https://github.com/CyberdyneCC/Thermos): серверная реализация
+CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать моды Forge и плагины Bukkit
+одновременно.
 
-Advantages over Thermos:
-+ Working/stable build across systems
-+ Several bugfixes
-+ Performance improvements
-+ Updated libraries for newer plugin support
-* Implemented TimingsV2
-* Java 8–21 supported (using an integrated version of [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify))
-+ Every release ships an offline **libraries archive** (`HaswellCore-libraries.zip`): extract it next to the server jar and the core boots without touching any maven repository ([guide, RU](docs/offline-libraries.ru.md))
-+ Built-in default `server-icon.png` icon; a file you place next to the jar always wins over it
-+ Russian console output and config comments, opt-in via `-Dhaswellcore.language=ru` ([docs, RU](docs/localization.md))
-+ Backported Bukkit APIs (With some APIs requiring the companion mod [NecroTempus](https://github.com/CrucibleMC/NecroTempus))
-+ You can see more changes in the [releases](https://github.com/CrucibleMC/Crucible/releases) changelog.
+Мы закрываем пробелы, оставшиеся после Thermos, и расширяем поддержку для тех, кто всё ещё
+использует 1.7.10: поддержка давно сломанных модов и плагинов, исправление серьёзных ошибок
+по мере их появления.
 
-## Build Requirements
-* Java 8 JDK
-* `JAVA_HOME` defined on your OS
+Преимущества над Thermos:
++ Работающие и стабильные сборки под все системы
++ Несколько исправлений ошибок
++ Улучшения производительности
++ Обновлённые библиотеки для поддержки новых плагинов
+* Реализован TimingsV2
+* Поддержка Java 8–21 (с встроенной версией [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify))
++ Каждый релиз содержит офлайн-**архив библиотек** (`HaswellCore-libraries.zip`): распакуйте его
+  рядом с серверным jar — и ядро запустится, не обращаясь ни к одному maven-репозиторию
+  ([руководство, RU](docs/offline-libraries.ru.md))
++ Встроенная иконка по умолчанию `server-icon.png`; файл, положенный рядом с jar, всегда
+  приоритетнее её
++ Русский вывод консоли и комментарии конфигов, включаются флагом `-Dhaswellcore.language=ru`
+  ([документация, RU](docs/localization.md))
++ Готовая работа с **GravitLauncher**: ядро само подключается к websocket-сервису лаунчера и
+  проходит проверку сессии, мод LoaderFix не нужен
+  ([документация, RU](docs/gravitlauncher.ru.md))
++ Бэкпортированные API Bukkit (часть API требует сопутствующий мод
+  [NecroTempus](https://github.com/CrucibleMC/NecroTempus))
++ Все изменения — в журнале [релизов](https://github.com/Max-Haswell/Crucible-Haswell/releases)
 
-## Setup the Workspace
-* Checkout project
-  * You can use IDE or clone from console:
-  `git clone https://github.com/CrucibleMC/Crucible.git`
-* Creating the workspace
-  * To create the workspace just run the command: `./gradlew setupHaswellCore`
-  * To create the patches with the changes made just run: `./gradlew genPatches`
-* Building
-  * Before you can build you must first setup the workspace!
-  * To build the distribution packages run the command: `./gradlew buildPackages`
-  * The distribution package will be in `build/distributions`
-* Updating sources
-  * Update sources: `git pull origin master`
-  * Recreate the workspace: `./gradlew clean setupHaswellCore`
+## Требования к сборке
+* JDK Java 8
+* `JAVA_HOME`, определённый в системе
 
-## Useful links
-+ [HaswellCore Documentation](https://haswellmc.github.io/docs/) - Place for everything about haswellcore.
-+ [Running behind GravitLauncher](docs/gravitlauncher.md) - How to run the server under GravitLauncher's LaunchServer/ServerWrapper, including AuthLib setup.
-+ [Discord](https://discord.gg/jWSTJ4d) - Join our support discord if you need help with server setup, or if you just want to hang out.
+## Настройка рабочего окружения
+* Получение проекта
+  * Можно через IDE, либо из консоли:
+    `git clone https://github.com/Max-Haswell/Crucible-Haswell.git`
+* Создание workspace: `./gradlew setupHaswellCore`
+* После правок базовых исходников — пересоздание патчей: `./gradlew genPatches`
+* Сборка дистрибутивов: `./gradlew buildPackages`
+  * Готовые пакеты появятся в `build/distributions`
+* Обновление исходников
+  * `git pull origin <ветка>`
+  * Пересоздание workspace: `./gradlew clean setupHaswellCore`
 
-## Credits
-* [Thermos](https://github.com/CyberdyneCC/Thermos) - Original project
-* [Spigot](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/spigot/browse) - Several improvements over Bukkit
-* [Paper](https://github.com/PaperMC/Paper) - Several improvements over Spigot
-* [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify) - Java 9+ support
+## Полезные ссылки
++ [Документация HaswellCore](docs/gravitlauncher.ru.md) — запуск под GravitLauncher, офлайн-библиотеки,
+  локализация консоли и политики ядра
++ [Список изменений](https://github.com/Max-Haswell/Crucible-Haswell/releases) — changelog каждой сборки
++ [Сообщить об ошибке](https://github.com/Max-Haswell/Crucible-Haswell/issues) — баги и запросы фич
 
-## Special Thanks To
+## Авторы и участники
+* **Max-Haswell** — автор и владелец проекта.
+* **arena-agent** — агент Arena.ai, реализующий изменения HaswellCore под наблюдением автора.
+
+## Благодарности
+* [Thermos](https://github.com/CyberdyneCC/Thermos) — исходный проект
+* [Spigot](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/spigot/browse) — несколько улучшений над Bukkit
+* [Paper](https://github.com/PaperMC/Paper) — несколько улучшений над Spigot
+* [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify) — поддержка Java 9+
 
 ### JetBrains
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" alt="JetBrains Logo (Main) logo." width="100">](https://www.jetbrains.com)
+[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" alt="Логотип JetBrains" width="100">](https://www.jetbrains.com)
 
-For supporting HaswellCore development with access to their [Open Source License](https://jb.gg/OpenSourceSupport).
+За поддержку разработки HaswellCore предоставленным
+[Open Source License](https://jb.gg/OpenSourceSupport).
