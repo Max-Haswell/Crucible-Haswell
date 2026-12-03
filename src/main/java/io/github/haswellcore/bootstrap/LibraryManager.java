@@ -168,11 +168,15 @@ public class LibraryManager {
                         return false;
                     }
                     if (keepLocal) {
-                        System.out.println("[HaswellCore] Warning: " + jarFile + " was modified after it was downloaded; keeping the local copy (haswellcore.libraryIntegrity=warn).");
+                        // warn mode keeps the locally modified copy on purpose (launchers
+                        // patch libraries in place); refresh the record so the next start
+                        // matches silently instead of warning about an unfixable mismatch
+                        recordLocalChecksum(jarFile, checksumFie);
                         return false;
                     }
                 } else if (keepLocal && Files.isRegularFile(jarFile)) {
-                    System.out.println("[HaswellCore] Warning: " + jarFile + " has no recorded checksum; keeping the local copy (haswellcore.libraryIntegrity=warn).");
+                    // no record yet: write one from the local file instead of warning
+                    recordLocalChecksum(jarFile, checksumFie);
                     return false;
                 }
 
@@ -234,12 +238,10 @@ public class LibraryManager {
                 MessageDigest digest = MessageDigest.getInstance("MD5");
                 if (!checksum.equalsIgnoreCase(encodeHex(digest.digest(Files.readAllBytes(jarFile))))) {
                     if (keepModifiedLibraries()) {
-                        System.out.println("[HaswellCore] Warning: " + jarFile + " does not match its recorded checksum.");
-                        System.out.println("[HaswellCore] The file was modified after it was downloaded. Launchers such as");
-                        System.out.println("[HaswellCore] GravitLauncher intentionally rewrite libraries in place - their");
-                        System.out.println("[HaswellCore] ServerWrapper patches the AuthLib embedded in the vanilla server jar -");
-                        System.out.println("[HaswellCore] and re-downloading would silently undo that patch on every restart.");
-                        System.out.println("[HaswellCore] haswellcore.libraryIntegrity=warn keeps the local copy.");
+                        // warn mode: the launcher (e.g. GravitLauncher's ServerWrapper via
+                        // installAuthlib) intentionally rewrote this jar in place, so the
+                        // record can never match again - refresh it silently and keep going
+                        recordLocalChecksum(jarFile, checksumFie);
                         continue;
                     }
                     return false;
@@ -253,12 +255,33 @@ public class LibraryManager {
     }
 
     /**
+     * Rewrites the local {@code .md5} record so that it matches the file that actually
+     * exists. Used in {@code warn} mode only, where a locally modified copy is kept on
+     * purpose: launchers such as GravitLauncher patch libraries in place (ServerWrapper's
+     * installAuthlib rewrites the vanilla server jar), so the record written at download
+     * time can never match again, and warning about it on every start only trains the
+     * admin to ignore real problems. The record now describes reality; {@code strict}
+     * mode is untouched and still treats any mismatch as corruption to re-download.
+     */
+    private static void recordLocalChecksum(Path jarFile, Path checksumFile) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("MD5");
+            String checksum = encodeHex(digest.digest(Files.readAllBytes(jarFile)));
+            Files.createDirectories(checksumFile.getParent());
+            Files.write(checksumFile, checksum.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable recordFailed) {
+            // best effort: a read-only directory just means the next start tries again
+        }
+    }
+
+    /**
      * Whether locally modified libraries are kept instead of being re-downloaded.
      *
      * <p>Controlled by the {@code haswellcore.libraryIntegrity} system property (or {@code inject.properties}):
      * {@code strict} (the default) re-downloads anything whose checksum no longer matches, so a corrupt
-     * file repairs itself on the next start; {@code warn} only fetches the files that are missing and keeps
-     * modified ones with a warning. Set {@code warn} when the server runs behind a launcher that patches
+     * file repairs itself on the next start; {@code warn} only fetches the files that are missing, keeps
+     * modified ones and refreshes their checksum record in place, so the mismatch never repeats and the
+     * console stays clean. Set {@code warn} when the server runs behind a launcher that patches
      * libraries in place, such as GravitLauncher's ServerWrapper, so its AuthLib replacement survives a
      * restart. A per-library escape hatch also exists: a {@code .md5} file containing {@code skip}.</p>
      */

@@ -92,9 +92,10 @@ As an alternative to the property, write `skip` into the checksum file of the pa
 (`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — HaswellCore skips verification of any
 library whose checksum file says `skip`.
 
-With `haswellcore.libraryIntegrity=warn`, HaswellCore still downloads libraries that are *missing*, but keeps
-*modified* ones with a warning, so launcher patches survive restarts. The default (`strict`) keeps the
-old behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
+With `haswellcore.libraryIntegrity=warn`, HaswellCore still downloads libraries that are *missing*, and
+*modified* ones are kept with their checksum record refreshed in place - the mismatch never repeats, the
+console stays clean, and launcher patches survive restarts. The default (`strict`) keeps the old
+behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
 
 ## Where authlib.jar comes from, and why authlib alone is not enough to join
 
