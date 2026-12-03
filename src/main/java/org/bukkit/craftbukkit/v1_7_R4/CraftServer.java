@@ -992,6 +992,7 @@ public final class CraftServer implements Server {
             }
         }
         MinecraftForge.EVENT_BUS.post(new WorldEvent.Unload(handle)); // Cauldron - fire unload event before removing world
+        net.minecraftforge.common.util.FakePlayerFactory.unloadWorld(handle); // HaswellCore (HC-02) - release fake players holding this world; ForgeInternalHandler does the same via the event above, the explicit call keeps the cleanup independent of its registration
         worlds.remove(world.getName().toLowerCase());
         DimensionManager.setWorld(handle.provider.dimensionId, null); // Cauldron - remove world from DimensionManager
         return true;
