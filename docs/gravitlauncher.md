@@ -75,11 +75,16 @@ AuthLib. In a HaswellCore installation that is `libraries/net/minecraft/server/1
 (the vanilla server jar ships the authlib inside it).
 
 HaswellCore verifies its libraries against recorded MD5 checksums and would re-download the file on the
-next start, silently undoing the launcher's patch. To keep the patched file, tell HaswellCore to keep
-modified libraries instead of replacing them, either in the start script:
+next start, silently undoing the launcher's patch. Since HaswellCore v51 this needs no configuration at
+all: when the server starts through ServerWrapper (its jar on the classpath), HaswellCore detects the
+launcher and defaults `haswellcore.libraryIntegrity` to `warn` by itself, announcing the choice once in
+the log.
+
+The property still overrides the auto-detection - for example to force `strict` re-downloads, either in
+the start script:
 
 ```
-java -Dhaswellcore.libraryIntegrity=warn -cp ServerWrapper.jar:HaswellCore-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
+java -Dhaswellcore.libraryIntegrity=strict -cp ServerWrapper.jar:HaswellCore-1.7.10-<version>.jar pro.gravit.launcher.server.ServerWrapper
 ```
 
 or in `inject.properties` (created next to the jar on first start):
@@ -92,10 +97,10 @@ As an alternative to the property, write `skip` into the checksum file of the pa
 (`libraries/net/minecraft/server/1.7.10/server-1.7.10.jar.md5`) — HaswellCore skips verification of any
 library whose checksum file says `skip`.
 
-With `haswellcore.libraryIntegrity=warn`, HaswellCore still downloads libraries that are *missing*, and
-*modified* ones are kept with their checksum record refreshed in place - the mismatch never repeats, the
-console stays clean, and launcher patches survive restarts. The default (`strict`) keeps the old
-behavior: any checksum mismatch is treated as corruption and the file is re-downloaded.
+With `warn` (the auto-detected default under ServerWrapper), HaswellCore still downloads libraries that
+are *missing*, and *modified* ones are kept with their checksum record refreshed in place - the mismatch
+never repeats, the console stays clean, and launcher patches survive restarts. Outside ServerWrapper the
+default stays `strict`: any checksum mismatch is treated as corruption and the file is re-downloaded.
 
 ## Where authlib.jar comes from, and why authlib alone is not enough to join
 
@@ -162,7 +167,11 @@ behavior: any checksum mismatch is treated as corruption and the file is re-down
   loader. The bootstrap classes (RetroFuturaBootstrap, ASM) are then resolved through a fallback
   loader built from the server jar location plus the corrected `java.class.path`.
 * **Library integrity policy** — `haswellcore.libraryIntegrity` (`strict`/`warn`) as described above, so
-  externally patched libraries are not reverted on every restart.
+  externally patched libraries are not reverted on every restart; under ServerWrapper the `warn` default
+  is auto-detected since v51, no start-script flag required.
+* **Startup version banner** — the very first HaswellCore line of every log is
+  `HaswellCore version: <build>`, so a pasted console transcript always identifies the build that
+  produced it.
 * **Unified JUL console** — when the wrapper initializes `java.util.logging` before the core
   (ServerWrapper does), the `java.util.logging.manager` bridge property arrives too late and
   Bukkit/Spigot/plugin loggers keep printing through JUL's default root handler: SimpleFormatter's

@@ -29,6 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class LibraryManager {
@@ -274,6 +275,30 @@ public class LibraryManager {
         }
     }
 
+    /** Whether the previous start already announced the auto-detected warn policy. */
+    private static final AtomicBoolean AUTO_WARN_ANNOUNCED = new AtomicBoolean(false);
+
+    /**
+     * Whether this JVM was started through GravitLauncher's ServerWrapper - its jar sits on the
+     * system classpath, so the marker class resolves without initialising it (initialize=false:
+     * ServerWrapper's static init would be wrong this early in the boot).
+     */
+    private static boolean runningUnderGravitLauncher() {
+        try {
+            Class.forName("pro.gravit.launcher.server.ServerWrapper", false,
+                ClassLoader.getSystemClassLoader());
+            return true;
+        } catch (Throwable notOnSystemClasspath) {
+            try {
+                Class.forName("pro.gravit.launcher.server.ServerWrapper", false,
+                    LibraryManager.class.getClassLoader());
+                return true;
+            } catch (Throwable notUnderWrapper) {
+                return false;
+            }
+        }
+    }
+
     /**
      * Whether locally modified libraries are kept instead of being re-downloaded.
      *
@@ -281,12 +306,26 @@ public class LibraryManager {
      * {@code strict} (the default) re-downloads anything whose checksum no longer matches, so a corrupt
      * file repairs itself on the next start; {@code warn} only fetches the files that are missing, keeps
      * modified ones and refreshes their checksum record in place, so the mismatch never repeats and the
-     * console stays clean. Set {@code warn} when the server runs behind a launcher that patches
-     * libraries in place, such as GravitLauncher's ServerWrapper, so its AuthLib replacement survives a
-     * restart. A per-library escape hatch also exists: a {@code .md5} file containing {@code skip}.</p>
+     * console stays clean. A per-library escape hatch also exists: a {@code .md5} file containing {@code skip}.</p>
+     *
+     * <p>When the property is not set at all and the JVM runs under GravitLauncher's ServerWrapper
+     * (detected by the marker class above), the policy defaults to {@code warn} on its own: ServerWrapper's
+     * installAuthlib repacks the vanilla server jar in place, so a strict core would re-download it and
+     * silently undo the AuthLib patch on every restart. The auto-detected choice is announced once in the
+     * log; an explicit {@code strict} in the property (or {@code inject.properties}) always wins.</p>
      */
     private static boolean keepModifiedLibraries() {
-        String policy = System.getProperty("haswellcore.libraryIntegrity", "strict");
+        String policy = System.getProperty("haswellcore.libraryIntegrity");
+        if (policy == null || policy.trim().isEmpty()) {
+            if (runningUnderGravitLauncher()) {
+                if (AUTO_WARN_ANNOUNCED.compareAndSet(false, true)) {
+                    System.out.println("[HaswellCore] GravitLauncher ServerWrapper detected; haswellcore.libraryIntegrity defaults to 'warn' (ServerWrapper patches libraries in place).");
+                }
+                policy = "warn";
+            } else {
+                policy = "strict";
+            }
+        }
         if (policy.equalsIgnoreCase("warn")) {
             return true;
         }

@@ -108,6 +108,10 @@ public class HaswellCoreServerMainHook {
         // the first bootstrap line is printed, so even "Running pre-launch tweaks" is
         // translated when the language comes from -D or from inject.properties above.
         HaswellCoreConsoleStream.install();
+        // The very first HaswellCore line of every log: which core build is running. Without
+        // it a pasted console log carries no version at the top, and telling apart "the error
+        // from v49" from "the error from v50" means digging through the whole transcript.
+        System.out.println("[HaswellCore] HaswellCore version: " + readCoreVersion());
         try {
             // Configure log4j2 right now, while System.out is still this wrapper. The
             // console appenders either capture this stream at configuration time
@@ -321,6 +325,40 @@ public class HaswellCoreServerMainHook {
         } catch (RuntimeException iconFailure) {
             // a missing favicon is never worth failing the boot over
         }
+    }
+
+    /**
+     * The jar's {@code Implementation-Version} (e.g. {@code 1.7.10-haswellcore-v50}), read the
+     * same way CraftServer picks it up later - from the manifest of the jar this class lives
+     * in - with a resource-scan fallback for exploded/dev layouts (the scan only accepts a
+     * manifest carrying {@code HaswellCore-Libs}, so ServerWrapper's manifest on the classpath
+     * can never be mistaken for ours). Never throws: {@code unknown} is fine, a missing
+     * version string is not worth failing the boot over.
+     */
+    private static String readCoreVersion() {
+        try {
+            Package pkg = HaswellCoreServerMainHook.class.getPackage();
+            String version = pkg != null ? pkg.getImplementationVersion() : null;
+            if (version != null && !version.trim().isEmpty()) {
+                return version.trim();
+            }
+            Enumeration<URL> manifests = HaswellCoreServerMainHook.class.getClassLoader()
+                .getResources("META-INF/MANIFEST.MF");
+            while (manifests.hasMoreElements()) {
+                Manifest manifest = new Manifest();
+                manifest.read(manifests.nextElement().openStream());
+                Attributes attrs = manifest.getMainAttributes();
+                if (attrs.getValue("HaswellCore-Libs") != null) {
+                    String found = attrs.getValue("Implementation-Version");
+                    if (found != null && !found.trim().isEmpty()) {
+                        return found.trim();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // cosmetic only
+        }
+        return "unknown";
     }
 
     private static boolean verifyLibraries() throws IOException, NoSuchAlgorithmException {
