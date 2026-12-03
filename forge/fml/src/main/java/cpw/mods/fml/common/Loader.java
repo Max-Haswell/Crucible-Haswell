@@ -907,7 +907,15 @@ public class Loader
             }
         }
 
-        FMLLog.info("Attempting connection with missing mods %s at %s", difference, side);
+        // HaswellCore - the remote diff is informational only (this method always returns
+        // true), and server-side containers (HaswellCore itself, bridge mods) can never show
+        // up in the remote list, so an info-level line here spammed every connection with
+        // "missing" entries that were never expected on the other side. Stay silent when the
+        // diff is empty; demote the rest to fine so the diagnostic survives for debug logs.
+        if (!difference.isEmpty())
+        {
+            FMLLog.fine("Attempting connection with missing mods %s at %s", difference, side);
+        }
         return true;
     }
 
