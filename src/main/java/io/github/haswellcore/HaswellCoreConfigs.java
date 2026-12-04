@@ -142,7 +142,7 @@ public class HaswellCoreConfigs extends YamlConfig {
     public boolean cauldron_protection_noFallbackAlias = true;
 
     @Comment("Set the OP command to only be allowed to run in console")
-    public boolean haswell_opConsoleOnly = false;
+    public boolean haswell_opConsoleOnly = true;
 
     @Comment("Log material injection event")
     public boolean haswell_logging_materialInjection = false;
