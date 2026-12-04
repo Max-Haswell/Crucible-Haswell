@@ -10,6 +10,9 @@ import net.minecraftforge.cauldron.CauldronHooks;
 import org.bukkit.Bukkit;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MonitorInfo;
 import java.lang.management.ThreadInfo;
@@ -88,6 +91,73 @@ public class WatchdogThread extends Thread {
             }
         }
     }
+
+    // HaswellCore start - durable thread dump on deadlock
+    /**
+     * Writes the full thread dump to a dedicated file under crash-reports/ so a hang
+     * leaves a durable artifact behind. latest.log is rotated/overwritten on restart,
+     * while this file persists until deleted, making it easy to attach to a bug report.
+     * Formatting mirrors the console dumpThread(). Must never throw: the server is
+     * already hung and about to restart, and a failed diagnostic write must not stop
+     * RestartCommand.restart() from running.
+     */
+    private static void writeThreadDumpFile(Logger log, ThreadInfo[] threads) {
+        File dir = new File(new File("."), "crash-reports");
+        File file = new File(dir, "watchdog-threads-"
+                + (new SimpleDateFormat("yyyy-MM-dd_HH.mm.ss")).format(new Date()) + "-server.txt");
+        try {
+            if (!dir.exists() && !dir.mkdirs() && !dir.exists()) {
+                log.log(Level.SEVERE, "Could not create " + dir + "; skipping watchdog thread dump file");
+                return;
+            }
+            StringBuilder sb = new StringBuilder();
+            sb.append("HaswellCore watchdog thread dump (server hang)\n");
+            sb.append("Time: ").append(new Date()).append('\n');
+            sb.append("Server: ").append(Bukkit.getServer().getVersion()).append('\n');
+            sb.append('\n');
+            for (ThreadInfo thread : threads) {
+                appendThreadDump(sb, thread);
+            }
+            PrintWriter writer = new PrintWriter(new OutputStreamWriter(
+                    new FileOutputStream(file), "UTF-8"));
+            try {
+                writer.print(sb);
+            } finally {
+                writer.close();
+            }
+            log.log(Level.SEVERE, "Wrote watchdog thread dump to: " + file);
+        } catch (Throwable t) {
+            // Never throw on this path - a hang diagnostic must not block the restart.
+            log.log(Level.SEVERE, "Failed to write watchdog thread dump to " + file + ": " + t);
+        }
+    }
+
+    private static void appendThreadDump(StringBuilder sb, ThreadInfo thread) {
+        if (thread == null) return;
+        if (thread.getThreadState() == State.WAITING) return;
+        sb.append("------------------------------\n");
+        sb.append("Current Thread: ").append(thread.getThreadName()).append('\n');
+        sb.append("\tPID: ").append(thread.getThreadId())
+                .append(" | Suspended: ").append(thread.isSuspended())
+                .append(" | Native: ").append(thread.isInNative())
+                .append(" | State: ").append(thread.getThreadState())
+                .append(" | Blocked Time: ").append(thread.getBlockedTime())
+                .append(" | Blocked Count: ").append(thread.getBlockedCount()).append('\n');
+        if (thread.getLockedMonitors().length != 0) {
+            sb.append("\tThread is waiting on monitor(s):\n");
+            for (MonitorInfo monitor : thread.getLockedMonitors()) {
+                sb.append("\t\tLocked on:").append(monitor.getLockedStackFrame()).append('\n');
+            }
+        }
+        if (thread.getLockOwnerId() != -1)
+            sb.append("\tLock Owner Id: ").append(thread.getLockOwnerId()).append('\n');
+        sb.append("\tStack:\n");
+        StackTraceElement[] stack = thread.getStackTrace();
+        for (int line = 0; line < stack.length; line++) {
+            sb.append("\t\t").append(stack[line].toString()).append('\n');
+        }
+    }
+    // HaswellCore end - durable thread dump on deadlock
 
     @Override
     public void run() {
@@ -170,6 +240,12 @@ public class WatchdogThread extends Thread {
                     dumpThread(thread, log);
                 }
                 log.log(Level.SEVERE, "------------------------------");
+
+                // HaswellCore start - durable thread dump on deadlock (survives latest.log rotation)
+                if (HaswellCoreConfigs.configs.cauldron_logging_dumpThreadsOnDeadlock) {
+                    writeThreadDumpFile(log, threads);
+                }
+                // HaswellCore end - durable thread dump on deadlock
 
                 if (restart) {
                     RestartCommand.restart();

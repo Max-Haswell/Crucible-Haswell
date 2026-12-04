@@ -120,6 +120,9 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("Dump the the server thread on deadlock warning (helps to debug the deadlock)")
     public boolean cauldron_logging_dumpThreadsOnWarn = false;
 
+    @Comment("On a deadlock (server hang), also write the FULL thread dump to a dedicated crash-reports/watchdog-threads-*.txt file, in addition to the console and latest.log. latest.log is rotated/overwritten on restart, so this file persists and is easy to attach to a bug report. It is small and only written when the server has actually hung. Default true; set false to disable.")
+    public boolean cauldron_logging_dumpThreadsOnDeadlock = true;
+
     @Comment("Whether to log entity collision/count checks")
     public boolean cauldron_logging_entityCollisionChecks = false;
 
