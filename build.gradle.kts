@@ -182,6 +182,14 @@ tasks.named<Jar>("jar").configure {
                 "Thermos-Channel" to project.name,
                 "Thermos-Version" to project.version,
                 "Thermos-Legacy" to true,
+                // HaswellCore identity mirrors of the legacy Thermos-* attributes: new code
+                // should read these; the Thermos-* names stay for mods/plugins that still
+                // probe them, so nothing that relies on the old identity breaks.
+                "HaswellCore-Git-Branch" to gitInfo("branch"),
+                "HaswellCore-Git-Hash" to gitInfo("fullHash"),
+                "HaswellCore-Group" to project.group,
+                "HaswellCore-Channel" to project.name,
+                "HaswellCore-Version" to project.version,
                 "Implementation-Vendor" to "CrucibleMC Team",
                 "Implementation-Title" to project.name,
                 "Implementation-Version" to project.version,
@@ -210,6 +218,12 @@ tasks.named<DelayedJar>("packageServer").configure {
                     "Thermos-Channel" to project.name,
                     "Thermos-Version" to project.version,
                     "Thermos-Legacy" to true,
+                    // HaswellCore identity mirrors - see the jar task for rationale.
+                    "HaswellCore-Git-Branch" to gitInfo("branch"),
+                    "HaswellCore-Git-Hash" to gitInfo("fullHash"),
+                    "HaswellCore-Group" to project.group,
+                    "HaswellCore-Channel" to project.name,
+                    "HaswellCore-Version" to project.version,
                     "Implementation-Vendor" to "CrucibleMC Team",
                     "Implementation-Title" to project.name,
                     "Implementation-Version" to project.version,

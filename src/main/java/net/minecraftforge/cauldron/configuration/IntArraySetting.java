@@ -23,7 +23,7 @@ public class IntArraySetting extends ArraySetting<Integer> {
 
                 this.value_array.add(Integer.parseInt(potval));
             } catch (Throwable t) {
-                System.out.println("[Thermos] Failed to add an option from config file");
+                System.out.println("[HaswellCore] Failed to add an option from config file");
                 t.printStackTrace();
             }
         }

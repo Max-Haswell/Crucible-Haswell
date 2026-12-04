@@ -88,7 +88,7 @@ public class CauldronConfig extends ConfigBase {
                 } catch (ClassCastException e) {
 
                 } catch (Throwable t) {
-                    System.out.println("[Thermos] Failed to initialize a CauldronConfig setting.");
+                    System.out.println("[HaswellCore] Failed to initialize a CauldronConfig setting.");
                     t.printStackTrace();
                 }
 

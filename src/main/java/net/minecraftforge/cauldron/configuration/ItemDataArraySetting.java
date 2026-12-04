@@ -50,7 +50,7 @@ public class ItemDataArraySetting extends ArraySetting<Long> {
                 Long val_id = getValue(Integer.parseInt(val_colon[0]), Integer.parseInt(val_colon[1]));
                 this.value_array.add(val_id);
             } catch (Throwable t) {
-                System.out.println("[Thermos] Failed to add an option from config file");
+                System.out.println("[HaswellCore] Failed to add an option from config file");
                 t.printStackTrace();
             }
         }
