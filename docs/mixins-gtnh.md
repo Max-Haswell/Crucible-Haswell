@@ -115,10 +115,12 @@ third-party cosmetics, and what can only be fixed upstream.
 * `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` - a heuristic
   inside Mixin itself (MixinServiceLaunchWrapper.init): it requires the launching
   thread to be named `main` and otherwise considers the initialisation "wrong" and
-  prints this line. GravitLauncher invokes the server from one of its service
-  threads (not `main`), so the check trips. The same ERROR appears in plain vanilla
-  Forge dev launches (thread `Client thread`) - it is tied to neither GravitLauncher
-  nor HaswellCore. Initialisation itself is fully normal (see the `SpongePowered
+  prints this line. RFB (RetroFuturaBootstrap) runs the launch on a thread it
+  renames to `RFB-Main` (MainStartOnFirstThread), so the thread is not `main` and
+  the check trips - `findInStackTrace` returns 0 for any non-`main` thread, and
+  `0 < 4` logs the ERROR. The same ERROR appears in plain vanilla Forge dev
+  launches (thread `Client thread`) - it is tied to neither GravitLauncher nor
+  HaswellCore. Initialisation itself is fully normal (see the `SpongePowered
   MIXIN Subsystem ...` and `Initialised Mixin FML Remapper Adapter` lines right
   after). Renaming the launch thread to `main` from the core was deliberately NOT
   done: the same heuristic also picks the mixin startup phase (`PREINIT` ->
@@ -130,7 +132,9 @@ third-party cosmetics, and what can only be fixed upstream.
   unconditionally warns whenever `org.bukkit.World` is on the class path (it has to
   be: HaswellCore is a Bukkit/Forge hybrid). Hodgepodge has no config to disable
   this. The CraftServer class shown is the correct one for the core (`v1_7_R4`), so
-  there is nothing to update in any config file. Purely informational.
+  there is nothing to update in any config file. Purely informational; a
+  ready-to-file issue text lives in [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
+  (Issue 4 - the sandbox GitHub token cannot open issues on other repos).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
   TweakClass is declared in the manifests of all three stack jars (unimixins,
   GTNHLib, Hodgepodge) - upstream does this so each jar also works standalone. Each

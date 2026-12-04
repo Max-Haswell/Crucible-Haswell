@@ -155,3 +155,48 @@ Since de-duplication already guarantees exactly one tweaker instance, the per-re
 - downgrade repeats of the same class to `debug`, keeping a `warn` for genuinely suspicious cases (same class declared by jars with conflicting content is still fine after dedup, but a human-readable single line is better than N identical warnings).
 
 Happy to test a patch.
+
+---
+
+## Issue 4 — GTNewHorizons/Hodgepodge
+
+**Заголовок:**
+`Unconditional "Thermos/Bukkit detected; unsupported configuration" WARN with no way to disable it - a false alarm for a deliberate Bukkit/Forge hybrid`
+
+**Тело:**
+
+## What happens
+
+On a 1.7.10 server running a Bukkit/Forge hybrid (HaswellCore, and before it Thermos / Crucible), every startup logs:
+
+```
+[WARN] ==================================================================================================
+[WARN] Thermos/Bukkit detected; This is an unsupported configuration -- Things may not function properly.
+[WARN] Using `org.bukkit.craftbukkit.v1_7_R4.CraftServer` for CraftServer Package. If this is not correct, please update your config file!
+[WARN] ==================================================================================================
+```
+
+## Context
+
+`HodgepodgeCore` logs this unconditionally whenever `org.bukkit.World` is on the class path:
+
+```java
+byte[] classBytes = Launch.classLoader.getClassBytes("org.bukkit.World");
+if (classBytes != null) {
+    Common.log.warn("Thermos/Bukkit detected; This is an unsupported configuration ...");
+    Common.log.warn("Using `{}` for CraftServer Package ...", ASMConfig.thermosCraftServerClass);
+}
+```
+
+For a deliberate Bukkit/Forge hybrid this is the intended configuration, not an unsupported one, and two things make the warning a false alarm:
+
+- There is no config option to disable or downgrade it. The only Bukkit-related setting, `ASMConfig.thermosCraftServerClass`, selects the CraftServer package (it is consumed by `ThermosFurnaceSledgeHammer`), not whether to warn.
+- Its default (`org.bukkit.craftbukkit.v1_7_R4.CraftServer`) is already the correct class for a 1.7.10 hybrid, so the "please update your config file!" advice is misleading - there is nothing to update, and the class shown is the one actually in use.
+
+## Suggested fix
+
+- add a config (e.g. `ASMConfig.warnOnBukkitDetected`, defaulting to `true` for backwards compatibility) to gate the warning, or
+- only warn when `ASMConfig.thermosCraftServerClass` does NOT match the CraftServer class actually in use (i.e. the admin has not acknowledged the hybrid), or
+- downgrade the message to `debug`/`info`, since a correctly-configured hybrid is a supported setup.
+
+Happy to test a patch.

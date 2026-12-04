@@ -116,8 +116,10 @@ Hodgepodge. Статусы честные: что исправлено в ядр
 * `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` — эвристика
   самого Mixin (MixinServiceLaunchWrapper.init): она требует, чтобы поток запуска
   назывался `main`, иначе считает инициализацию «неправильной» и пишет эту строку.
-  GravitLauncher вызывает сервер из своего служебного потока (не `main`), поэтому
-  проверка срабатывает. Тот же ERROR виден и в чистых dev-запусках ванильной Forge
+  RFB (RetroFuturaBootstrap) запускает сервер в потоке, который переименовывает в
+  `RFB-Main` (MainStartOnFirstThread), поэтому поток не `main` и проверка
+  срабатывает: `findInStackTrace` возвращает 0 для любого потока не-`main`, а
+  `0 < 4` и пишет ERROR. Тот же ERROR виден и в чистых dev-запусках ванильной Forge
   (поток `Client thread`) — это не связано ни с GravitLauncher, ни с HaswellCore.
   Инициализация при этом полностью штатная (см. строки `SpongePowered MIXIN
   Subsystem ...` и `Initialised Mixin FML Remapper Adapter` сразу после).
@@ -131,7 +133,9 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   HodgepodgeCore безусловно предупреждает, если в classpath есть `org.bukkit.World`
   (он обязан быть: HaswellCore — Bukkit/Forge-гибрид, и от этого никуда). Отключки
   в конфиге Hodgepodge нет. Показанный класс CraftServer верный для ядра
-  (`v1_7_R4`), конфиг трогать не нужно. Строка чисто информационная.
+  (`v1_7_R4`), конфиг трогать не нужно. Строка чисто информационная; текст issue
+  подготовлен в [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
+  (Issue 4 - у агента нет прав публиковать issue в чужих репозиториях).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) —
   TweakClass объявлен в манифестах всех трёх jar стека (unimixins, GTNHLib,
   Hodgepodge) — так сделано апстримом, чтобы каждый jar работал и по отдельности.
