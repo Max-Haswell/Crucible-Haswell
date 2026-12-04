@@ -156,6 +156,9 @@ public final class CraftServer implements Server {
         online.value = console.getPropertyManager().getBooleanProperty("online-mode", true);
 
         Bukkit.setServer(this);
+        // HaswellCore start - crash-report rotation (boot-time prune, config-gated)
+        pruneOldCrashReports();
+        // HaswellCore end - crash-report rotation
         new CauldronPluginInterface().install(); // Cauldron
 
         // Register all the Enchantments and PotionTypes now so we can stop new registration immediately after
@@ -293,6 +296,45 @@ public final class CraftServer implements Server {
             Logger.getLogger(CraftServer.class.getName()).log(Level.SEVERE, "Could not save " + getCommandsConfigFile(), ex);
         }
     }
+
+    // HaswellCore start - crash-report rotation (boot-time prune, config-gated)
+    /**
+     * Keeps crash-reports/ from growing without bound on a crash-looping server: on boot,
+     * if there are more crash-*.txt files than cauldron_logging_maxCrashReports, the oldest
+     * (by lastModified) are deleted. The watchdog-*.txt thread dumps are never touched -
+     * they are the durable hang evidence. Disabled when the cap is <= 0. Guarded so a
+     * pruning failure can never break server start.
+     */
+    private void pruneOldCrashReports() {
+        int cap = io.github.haswellcore.HaswellCoreConfigs.configs.cauldron_logging_maxCrashReports;
+        if (cap <= 0) return;
+        try {
+            java.io.File dir = new java.io.File("crash-reports");
+            java.io.File[] files = dir.listFiles();
+            if (files == null) return;
+            java.util.List<java.io.File> crashes = new java.util.ArrayList<java.io.File>();
+            for (java.io.File f : files) {
+                if (f.isFile() && f.getName().startsWith("crash-") && f.getName().endsWith(".txt")) {
+                    crashes.add(f);
+                }
+            }
+            if (crashes.size() <= cap) return;
+            java.util.Collections.sort(crashes, new java.util.Comparator<java.io.File>() {
+                @Override
+                public int compare(java.io.File a, java.io.File b) {
+                    return Long.compare(a.lastModified(), b.lastModified());
+                }
+            });
+            int remove = crashes.size() - cap;
+            for (int i = 0; i < remove; i++) {
+                crashes.get(i).delete();
+            }
+            Bukkit.getLogger().info("[HaswellCore] Pruned " + remove + " old crash report(s); keeping newest " + cap + ".");
+        } catch (Throwable t) {
+            // never break boot over housekeeping
+        }
+    }
+    // HaswellCore end - crash-report rotation
 
     public void loadPlugins() {
         pluginManager.registerInterface(JavaPluginLoader.class);

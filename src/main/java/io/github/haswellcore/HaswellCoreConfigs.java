@@ -123,6 +123,9 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("On a deadlock (server hang), also write the FULL thread dump to a dedicated crash-reports/watchdog-threads-*.txt file, in addition to the console and latest.log. latest.log is rotated/overwritten on restart, so this file persists and is easy to attach to a bug report. It is small and only written when the server has actually hung. Default true; set false to disable.")
     public boolean cauldron_logging_dumpThreadsOnDeadlock = true;
 
+    @Comment("Keep at most this many crash-*.txt files in crash-reports/, pruning the oldest on server start so a crash-looping server cannot fill the disk with reports. The watchdog-*.txt thread dumps are NEVER pruned (they are the durable hang evidence). Set 0 or less to disable pruning. Default 200 - far more than any healthy server accumulates.")
+    public int cauldron_logging_maxCrashReports = 200;
+
     @Comment("Whether to log entity collision/count checks")
     public boolean cauldron_logging_entityCollisionChecks = false;
 
