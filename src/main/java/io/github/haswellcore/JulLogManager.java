@@ -6,6 +6,7 @@ import org.apache.logging.log4j.message.MessageFactory;
 import java.text.MessageFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
 import java.util.logging.LogRecord;
@@ -54,6 +55,191 @@ public class JulLogManager extends LogManager {
             return org.apache.logging.log4j.Level.ERROR;
         }
         return org.apache.logging.log4j.Level.TRACE;
+    }
+
+    /**
+     * JUL-to-log4j2 bridge fallback, shared by two callers that race the same problem.
+     *
+     * <p>{@code java.util.logging.manager} is only honored while {@link LogManager} has not been
+     * initialized yet. Whichever code first touches JUL wins: if a wrapper (GravitLauncher's
+     * ServerWrapper) or our own SLF4J binding initializes JUL before {@code relaunchMain} sets
+     * the property, the default logistics are already in place and the property arrives too late.
+     * The default root {@link java.util.logging.ConsoleHandler} then prints every record in
+     * {@link java.util.logging.SimpleFormatter}'s raw two-line, locale-dependent form
+     * ("дек 04, 2026 3:14:04 PM io.github.haswellcore.bootstrap.slf4j.HaswellCoreLogger log" +
+     * "INFO: ...") on stderr, interleaving badly with the one-line {@code [HH:mm:ss] [LEVEL]}
+     * console.</p>
+     *
+     * <p>This replaces that default handler - and only that handler, so a wrapper's own root
+     * handlers are never silenced. Loggers created before the swap keep working: JUL walks the
+     * parent chain and reads the root's handler list at publish time. Idempotent and never throws -
+     * console cosmetics must not break the boot.</p>
+     *
+     * <p>Two routes, decided by whether log4j2 is loadable <em>right now</em>. When log4j2 is on
+     * the classpath (relaunchMain: after the libraries are set up) every record is forwarded to
+     * log4j2 - the one console format, and logs/latest.log as well. When it is not (the very first
+     * slf4j call from ServerWrapper, before any library is attached) the handler cannot be built
+     * without a class-load failure, so a log4j2-free {@link JulFallbackHandler} prints the record
+     * directly in the same {@code [HH:mm:ss] [LEVEL] message} console format instead. The
+     * availability is probed <em>before</em> the console handler is stripped, so a line is never
+     * dropped. relaunchMain runs this again once log4j2 is loadable and upgrades the fallback -
+     * removing the {@link JulFallbackHandler} first, so its records are not printed twice (once on
+     * stdout by the fallback and once through log4j2).</p>
+     */
+    public static void ensureBridgeInstalled() {
+        try {
+            LogManager active = LogManager.getLogManager();
+            if (active instanceof JulLogManager) {
+                return; // the property won - every JUL logger already forwards to log4j2
+            }
+            Logger root = Logger.getLogger("");
+            boolean fallbackInstalled = false;
+            for (Handler handler : root.getHandlers()) {
+                if (handler instanceof JulToLog4jHandler) {
+                    return; // the full bridge is already in place - nothing left to do
+                }
+                if (handler instanceof JulFallbackHandler) {
+                    fallbackInstalled = true; // a log4j2-free console bridge - upgrade it once log4j2 loads
+                }
+            }
+            boolean log4jReady = log4jAvailable();
+            if (fallbackInstalled && !log4jReady) {
+                return; // a console fallback is already installed and log4j2 is still unavailable - nothing to upgrade to
+            }
+            // Build the bridge FIRST: JulFallbackHandler has no log4j2 dependency and
+            // JulToLog4jHandler is only built when log4jReady, so construction cannot fail and
+            // strip the console. Should it somehow throw, the default handlers are still attached
+            // and no record is dropped.
+            Handler bridge = log4jReady ? new JulToLog4jHandler() : new JulFallbackHandler();
+            int replaced = replaceDefaultConsoleHandlers(root);
+            if (replaced == 0 && !fallbackInstalled) {
+                return; // nothing to replace and no fallback to upgrade - the wrapper owns its root
+            }
+            if (fallbackInstalled) {
+                // Upgrading off the log4j2-free fallback: remove it first, otherwise its records
+                // would be printed twice - once by the fallback on stdout and once by log4j2.
+                for (Handler handler : root.getHandlers()) {
+                    if (handler instanceof JulFallbackHandler) {
+                        root.removeHandler(handler);
+                        try {
+                            handler.close();
+                        } catch (Throwable alreadyClosed) {
+                            // nothing to clean up
+                        }
+                    }
+                }
+            }
+            root.addHandler(bridge);
+        } catch (Throwable fallbackFailed) {
+            // The raw lines stay raw; the server must still boot.
+        }
+    }
+
+    /**
+     * Swaps JUL's default console handlers for nothing, returning how many were replaced. Only the
+     * JDK-installed console handlers (null or {@link java.util.logging.SimpleFormatter} formatter)
+     * are removed, so anything a wrapper installed itself stays and its logging keeps working.
+     */
+    private static int replaceDefaultConsoleHandlers(Logger root) {
+        Handler[] handlers = root.getHandlers();
+        int replaced = 0;
+        for (Handler handler : handlers) {
+            if (handler instanceof java.util.logging.ConsoleHandler
+                    && (handler.getFormatter() == null
+                        || handler.getFormatter() instanceof java.util.logging.SimpleFormatter)) {
+                root.removeHandler(handler);
+                try {
+                    handler.close();
+                } catch (Throwable alreadyClosed) {
+                    // nothing to clean up
+                }
+                replaced++;
+            }
+        }
+        return replaced;
+    }
+
+    /** True when log4j2 is on the classpath and a logger can actually be built from it. */
+    private static boolean log4jAvailable() {
+        try {
+            return org.apache.logging.log4j.LogManager.getLogger("io.github.haswellcore.jul") != null;
+        } catch (Throwable log4jMissing) {
+            return false;
+        }
+    }
+
+    /**
+     * Console-format level for a JUL record when log4j2 is unavailable, so the fallback handler
+     * prints the same {@code [HH:mm:ss] [LEVEL]} prefix as the log4j2 console appender does.
+     */
+    private static String levelName(Level level) {
+        if (level == Level.ALL || level == Level.FINEST || level == Level.FINER) {
+            return "TRACE";
+        }
+        if (level == Level.FINE) {
+            return "DEBUG";
+        }
+        if (level == Level.INFO) {
+            return "INFO";
+        }
+        if (level == Level.WARNING) {
+            return "WARN";
+        }
+        if (level == Level.SEVERE) {
+            return "ERROR";
+        }
+        return "TRACE";
+    }
+
+    /**
+     * Renders a JUL record as a single console line: {@code [HH:mm:ss] [LEVEL] message thrown}.
+     * Shared by the fallback handler and {@link JulToLog4jHandler}'s own log4j2-unavailable path so
+     * the two can never drift apart.
+     */
+    public static String formatConsoleLine(LogRecord record) {
+        StringBuilder line = new StringBuilder()
+                .append('[').append(new SimpleDateFormat("HH:mm:ss").format(new Date(record.getMillis()))).append("] ")
+                .append('[').append(levelName(record.getLevel())).append("] ");
+        String message = record.getMessage() == null ? "" : record.getMessage();
+        Object[] parameters = record.getParameters();
+        if (parameters != null && parameters.length > 0) {
+            try {
+                message = MessageFormat.format(message, parameters);
+            } catch (RuntimeException badPattern) {
+                // keep the raw pattern rather than lose the record
+            }
+        }
+        line.append(message);
+        if (record.getThrown() != null) {
+            line.append(' ').append(record.getThrown());
+        }
+        return line.toString();
+    }
+
+    /**
+     * JUL handler that prints records directly to stdout in the console format, with no log4j2
+     * dependency at all - safe to construct at binding-init time, before any library is attached.
+     * relaunchMain swaps in {@link JulToLog4jHandler} once log4j2 is loadable so records also reach
+     * logs/latest.log.
+     */
+    public static final class JulFallbackHandler extends java.util.logging.Handler {
+
+        @Override
+        public void publish(LogRecord record) {
+            try {
+                System.out.println(formatConsoleLine(record));
+            } catch (Throwable consoleUnavailable) {
+                // nothing left to try
+            }
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
     }
 
     public static class JulNoopLogger extends Logger {
@@ -286,31 +472,11 @@ public class JulLogManager extends LogManager {
                 // log4j2 cannot take the record (not loadable yet) - print it directly in the
                 // console format so it is neither dropped nor shown in the raw JUL two-line form
                 try {
-                    System.out.println(formatDirect(record));
+                    System.out.println(formatConsoleLine(record));
                 } catch (Throwable consoleUnavailable) {
                     // nothing left to try
                 }
             }
-        }
-
-        private static String formatDirect(LogRecord record) {
-            StringBuilder line = new StringBuilder()
-                    .append('[').append(new SimpleDateFormat("HH:mm:ss").format(new Date(record.getMillis()))).append("] ")
-                    .append('[').append(convertLevel(record.getLevel()).name()).append("] ");
-            String message = record.getMessage() == null ? "" : record.getMessage();
-            Object[] parameters = record.getParameters();
-            if (parameters != null && parameters.length > 0) {
-                try {
-                    message = MessageFormat.format(message, parameters);
-                } catch (RuntimeException badPattern) {
-                    // keep the raw pattern rather than lose the record
-                }
-            }
-            line.append(message);
-            if (record.getThrown() != null) {
-                line.append(' ').append(record.getThrown());
-            }
-            return line.toString();
         }
 
         @Override
