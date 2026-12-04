@@ -70,3 +70,42 @@ log.
   `compat` module, Forge may fail to detect it - the UniMixins docs then call for
   `-Dunimixins.compat.hackClasspathModDiscovery=true`; on the `+unimixins-all` + GTNH-mod
   combination this is usually not needed.
+## Crash on v60 with Hodgepodge 2.8.19 — fixed in v61
+
+Hodgepodge's `MixinRegionFile_FastChunkCompression` uses `@Redirect(at=@At(value="NEW",
+target="Ljava/util/zip/DeflaterOutputStream;"))` and expects the vanilla
+single-argument `new DeflaterOutputStream(OutputStream)` call inside
+`RegionFile.getChunkDataOutputStream`. Core patch #177 had replaced it with the
+two-argument `(OutputStream, Deflater)` call, so the mixin failed with
+`InvalidInjectionException`, the `RegionFile` transformation broke and the first
+chunk load crashed with `NoClassDefFoundError`.
+
+Since v61 `getChunkDataOutputStream` always contains exactly one single-argument
+`NEW DeflaterOutputStream` (the mixin's target). With Hodgepodge present that branch
+runs and deflater pooling is delegated to Hodgepodge; without Hodgepodge our own
+`ThreadLocal<Deflater>` pooling runs via the `haswellPooledDeflaterStream` helper -
+the two-argument constructor call lives in a separate method the mixin never sees.
+
+Retest checklist: no `InvalidInjectionException` / `Mixin apply for mod hodgepodge_2
+failed`, no `NoClassDefFoundError: ...RegionFile`, server reaches "Done", region files
+in `world/region/` save normally.
+
+## Warnings expected on HaswellCore (not bugs)
+
+* `SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder"` - ServerWrapper's
+  own message, unrelated to the core or mods.
+* `Thermos/Bukkit detected; This is an unsupported configuration` and `Using
+  org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` - Hodgepodge
+  always warns about Bukkit hybrids (HaswellCore is one). The value shown is correct
+  for us; the warning is cosmetic.
+* `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
+  TweakClass is declared in the manifests of all three jars (unimixins, GTNHLib,
+  Hodgepodge); LaunchWrapper installs the tweaker once. Expected for this combo.
+* `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` - UniMixins
+  reacting to the duplicate tweakers above; the subsystem initialises normally
+  right after (see `SpongePowered MIXIN Subsystem ... loading`). Not fatal here.
+* `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` - a Hodgepodge
+  mixin on a Forge anonymous class that vanilla Forge 1614 does not have; that one fix
+  (update check) is simply skipped. Harmless.
+* `This world was saved by mod ... version X, but now version Y` - normal INFO after a
+  core/mod update.

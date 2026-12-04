@@ -68,3 +68,46 @@ HaswellCore не вмешивается в mixin-стек: ядро не доб�
   `compat` UniMixins, Forge может не обнаружить его — тогда по документации UniMixins
   нужен флаг `-Dunimixins.compat.hackClasspathModDiscovery=true`; на связке
   `+unimixins-all` + GTNH-моды это обычно не требуется.
+## Краш на v60 с Hodgepodge 2.8.19 — исправлено в v61
+
+Что происходило (лог с сервера): при загрузке мира миксин Hodgepodge
+`MixinRegionFile_FastChunkCompression` (`mixins.hodgepodge.early.json`) падал с
+`InvalidInjectionException: @Redirect ctor invocation was not found in
+RegionFile::func_76710_b` — его `@Redirect(at=@At(value="NEW",
+target="Ljava/util/zip/DeflaterOutputStream;"))` ожидает ванильный одноаргументный
+вызов `new DeflaterOutputStream(OutputStream)`, а патч ядра #177 заменил его на
+двухаргументный `new DeflaterOutputStream(OutputStream, Deflater)`. Трансформация
+класса `RegionFile` срывалась, и при первой же загрузке чанка возникал
+`NoClassDefFoundError` — это и был краш.
+
+Что изменилось в v61: в `getChunkDataOutputStream` теперь всегда ровно один
+одноаргументный `NEW DeflaterOutputStream` (мишень миксина). Если Hodgepodge
+присутствует (`ReusableChunkDeflaterOutputStream` виден в classloader), выполняется
+эта ветка и пулинг дефлятора отдаётся Hodgepodge; без Hodgepodge работает наш
+`ThreadLocal<Deflater>`-пулинг через хелпер `haswellPooledDeflaterStream` —
+двухаргументный вызов конструктора живёт в отдельном методе, и миксин его не видит.
+
+Чеклист повторного теста на v61+:
+* в логе нет `InvalidInjectionException` и `Mixin apply for mod hodgepodge_2 failed`;
+* нет `NoClassDefFoundError: net/minecraft/world/chunk/storage/RegionFile`;
+* сервер доходит до строки «Готово»/«Done», region-файлы в `world/region/` сохраняются.
+
+## Ожидаемые предупреждения на HaswellCore (не баги)
+
+* `SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder"` — сообщение самого
+  ServerWrapper, к ядру и модам отношения не имеет.
+* `Thermos/Bukkit detected; This is an unsupported configuration` и `Using
+  org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` — Hodgepodge
+  всегда предупреждает о Bukkit-гибридах (HaswellCore — именно такой). Показанное
+  значение для нас верное; предупреждение косметическое.
+* `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) — TweakClass
+  объявлен в манифестах всех трёх jar (unimixins, GTNHLib, Hodgepodge); LaunchWrapper
+  инсталлирует твикер один раз. Для этой связки ожидаемо.
+* `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` — реакция
+  UniMixins на дубли твикеров выше; подсистема инициализируется штатно после (см. строку
+  `SpongePowered MIXIN Subsystem ... loading`). Некритично в этой связке.
+* `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` — миксин
+  Hodgepodge на анонимный класс Forge, которого нет в ванильной Forge 1614; эта одна
+  правка (проверка обновлений) просто не применяется. Безвредно.
+* `Этот мир был сохранён модом ... версия X, а теперь версия Y` — штатный INFO о
+  несовпадении версий после обновления ядра/мода.
