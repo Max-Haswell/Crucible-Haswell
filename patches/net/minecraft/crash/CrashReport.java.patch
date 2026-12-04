@@ -1,10 +1,12 @@
 --- ../src-base/minecraft/net/minecraft/crash/CrashReport.java
 +++ ../src-work/minecraft/net/minecraft/crash/CrashReport.java
-@@ -15,12 +15,17 @@
+@@ -15,12 +15,19 @@
  import java.util.Iterator;
  import java.util.List;
  import java.util.concurrent.Callable;
 +
++import cpw.mods.fml.common.Loader;
++import cpw.mods.fml.common.ModContainer;
 +import io.github.haswellcore.bootstrap.HaswellCoreMetadata;
  import net.minecraft.util.ReportedException;
  import net.minecraft.world.gen.layer.IntCache;
@@ -18,7 +20,7 @@
  
  public class CrashReport
  {
-@@ -51,6 +56,38 @@
+@@ -51,6 +58,61 @@
                  return "1.7.10";
              }
          });
@@ -34,9 +36,10 @@
 +                StringBuilder pluginList = new StringBuilder();
 +                Plugin[] plugins = Bukkit.getPluginManager().getPlugins();
 +                for (Plugin plugin : plugins) {
++                    if (!plugin.isEnabled()) continue;
 +                    if (pluginList.length() > 0)
 +                        pluginList.append(", ");
-+                    if (plugin.isEnabled()) pluginList.append(plugin.getDescription().getName());
++                    pluginList.append(plugin.getDescription().getName()).append("@").append(plugin.getDescription().getVersion());
 +                }
 +                return pluginList.toString();
 +            }
@@ -47,11 +50,33 @@
 +                StringBuilder pluginList = new StringBuilder();
 +                Plugin[] plugins = Bukkit.getPluginManager().getPlugins();
 +                for (Plugin plugin : plugins) {
++                    if (plugin.isEnabled()) continue;
 +                    if (pluginList.length() > 0)
 +                        pluginList.append(", ");
-+                    if (!plugin.isEnabled()) pluginList.append(plugin.getDescription().getName());
++                    pluginList.append(plugin.getDescription().getName()).append("@").append(plugin.getDescription().getVersion());
 +                }
 +                return pluginList.toString();
++            }
++        });
++        // HaswellCore: list the FML mods (with versions) in the crash report. On a modded
++        // server the culprit is almost always a mod, and the Bukkit-plugin sections above
++        // miss them entirely. Mirrors the proven /haswellcore mods pattern
++        // (HaswellCoreCommand.getModList); the try/catch degrades to a one-line note if the
++        // Loader is not ready yet (an early-boot crash), so the report itself never breaks.
++        this.theReportCategory.addCrashSectionCallable("Forge Mods", new Callable<String>() {
++            @Override
++            public String call() throws Exception {
++                try {
++                    StringBuilder modList = new StringBuilder();
++                    for (ModContainer mod : Loader.instance().getModList()) {
++                        if (modList.length() > 0)
++                            modList.append(", ");
++                        modList.append(mod.getName()).append("@").append(mod.getVersion());
++                    }
++                    return modList.length() == 0 ? "(none)" : modList.toString();
++                } catch (Throwable t) {
++                    return "unavailable: " + t;
++                }
 +            }
 +        });
          this.theReportCategory.addCrashSectionCallable("Operating System", new Callable()
