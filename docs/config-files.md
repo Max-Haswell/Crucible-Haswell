@@ -86,3 +86,40 @@ StarayaNova=Novaya
 
 Старые ключи `crucible.*` зеркалятся в `haswellcore.*` автоматически — существующие
 `inject.properties` продолжают работать после ребрендинга.
+## Кодировка и `file.encoding` (upstream Crucible issue #154)
+
+Java 8 берёт кодировку по умолчанию из локали ОС, а не из настроек сервера. На русском
+Windows это `windows-1251`, на английском — `US-ASCII`. Если в параметрах запуска нет
+`-Dfile.encoding=UTF-8`, любой код, который читает файл **без явно указанной кодировки**,
+получит битые символы:
+
+```java
+new FileReader("config.yml")                    // прочитает UTF-8 как windows-1251
+new InputStreamReader(in)                       // то же самое
+new Scanner(in).useLocale(...)                  // то же самое
+```
+
+Что это затрагивает и что нет:
+
+| что | зависит от `file.encoding`? |
+|---|---|
+| `HaswellCore.yml` и прочие конфиги HaswellCore | **нет** — мапперы всегда читают и пишут UTF-8 явно |
+| `server.properties` | **да** — `Properties.load(InputStream)` по спецификации Java всегда ISO-8859-1, так что UTF-8 в значениях уже сейчас читается как mojibake |
+| конфиги и данные плагинов/модов | **да** — если плагин не передал кодировку явно |
+| `renamed-mods.properties`, `inject.properties` | **да** — зависит от того, какой reader использует загрузчик |
+
+При запуске HaswellCore печатает одно предупреждение, если кодировка не UTF-8:
+
+```
+[HaswellCore] WARNING: the JVM default charset is windows-1251, not UTF-8 (sun.jnu.encoding=Cp1251). ...
+```
+
+Оно информационное и поведение не меняет. Лечится одним флагом в параметрах запуска:
+
+```
+-Dfile.encoding=UTF-8
+```
+
+`sun.jnu.encoding` отвечает уже не за содержимое файлов, а за **имена** файлов; на Java 8
+его отдельно не выставить из `file.encoding`, поэтому он печатается рядом для диагностики.
+На Java 18+ (JEP 400) `file.encoding` по умолчанию уже UTF-8, и предупреждение не печатается.

@@ -5,11 +5,13 @@ import io.github.haswellcore.HaswellCoreConfigs;
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
 import java.io.File;
+import java.nio.charset.Charset;
 
 public class HaswellCoremodHook {
     // Too lazy for a coremod
     public static void coremodHandleLaunch(File mcDir, LaunchClassLoader classLoader, FMLTweaker tweaker) {
         classLoader.addClassLoaderExclusion("io.github.haswellcore.bootstrap.");
+        warnOnNonUtf8DefaultCharset();
         try {
             // Ensure our config is loaded way before everything that may need it
             Class.forName("io.github.haswellcore.HaswellCoreConfigs", true, classLoader);
@@ -75,5 +77,34 @@ public class HaswellCoremodHook {
         } catch (NumberFormatException e) {
             return false; // unrecognised format: stay on the safe side and skip the transformer
         }
+    }
+
+    /**
+     * Warns once at launch when the JVM default charset is not UTF-8 (upstream Crucible issue #154).
+     *
+     * <p>Java 8 picks the charset from the OS locale, so a Russian Windows server lands on
+     * {@code windows-1251} and an English one on {@code US-ASCII} unless {@code -Dfile.encoding=UTF-8}
+     * is passed. Nothing in HaswellCore or in the pack's own configs is affected by that - our YAML
+     * mappers always read and write UTF-8 explicitly - but plenty of third-party plugins read files
+     * with {@code new FileReader(...)} or {@code new InputStreamReader(...)} and no charset, and those
+     * silently decode UTF-8 text as the platform charset. The result is mojibake in plugin configs,
+     * SQL and log files that looks like data corruption and is very hard to trace back to a launch
+     * flag, which is why it is worth one line at boot.
+     *
+     * <p>Informational only: it never changes behaviour, and {@code sun.jnu.encoding} is reported
+     * separately because it governs file <em>names</em> rather than file contents.
+     */
+    private static void warnOnNonUtf8DefaultCharset() {
+        final String file = Charset.defaultCharset().name();
+        if ("UTF-8".equalsIgnoreCase(file)) {
+            return;
+        }
+        final String jnu = System.getProperty("sun.jnu.encoding", "?");
+        System.out.println("[HaswellCore] WARNING: the JVM default charset is " + file + ", not UTF-8 "
+                + "(sun.jnu.encoding=" + jnu + "). Plugin files read without an explicit charset - "
+                + "new FileReader(...), new InputStreamReader(...), Scanner on a stream - will be "
+                + "decoded as " + file + " and non-ASCII text will come out garbled. HaswellCore's own "
+                + "configs are unaffected, but third-party plugins may not be. Start the server with "
+                + "-Dfile.encoding=UTF-8 to fix it; see docs/config-files.md.");
     }
 }

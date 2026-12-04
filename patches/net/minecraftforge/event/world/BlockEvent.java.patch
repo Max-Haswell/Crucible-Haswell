@@ -51,8 +51,17 @@
              this.placedBlock = blockSnapshot.getCurrentBlock();
              this.placedAgainst = placedAgainst;
 +            // Cauldron start - handle event on bukkit side
-+            CraftBlockState blockstate = CraftBlockState.getBlockState(super.world, super.x, super.y,
-+                    super.z);
++            // HaswellCore start - upstream Crucible issue #115. Forge builds a PlaceEvent only after
++            // the block is already in the world, so CraftBlockState.getBlockState() read the block
++            // back out of the world and BlockPlaceEvent#getBlockReplacedState reported the block
++            // that was just placed instead of the one it replaced - every mod listening to this
++            // event saw the wrong "before" state. The snapshot Forge hands us already carries it:
++            // its replacedBlock/meta are what the position held before the placement, which is the
++            // same state BlockSnapshot.restore() rewinds to when the event gets cancelled below.
++            // getCurrentBlock() on the line above is untouched, so getPlacedBlock() still reports
++            // the new block.
++            CraftBlockState blockstate = new CraftBlockState(blockSnapshot);
++            // HaswellCore end - upstream Crucible issue #115
 +            org.bukkit.event.block.BlockPlaceEvent bukkitEvent = CraftEventFactory.callBlockPlaceEvent(super.world, player, blockstate, super.x, super.y,
 +                    super.z);
 +            if (bukkitEvent.isCancelled() || !bukkitEvent.canBuild())
