@@ -53,9 +53,9 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 
 | Мод / плагин | Версия | Совместимость | Стабильность |
 |---|---|---|---|
-| UniMixins (`+unimixins-all`) | 0.3.2 | ✅ | ✅ |
-| GTNHLib | 0.12.14 | ✅ | ✅ |
-| Hodgepodge | 2.8.19 | ✅ | ✅ |
+| [UniMixins](https://github.com/LegacyModdingMC/UniMixins) (`+unimixins-all`) | 0.3.2 | ✅ | ✅ |
+| [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) | 0.12.14 | ✅ | ✅ |
+| [Hodgepodge](https://github.com/GTNewHorizons/Hodgepodge) | 2.8.19 | ✅ | ✅ |
 
 ✅ — проверено на выделенном сервере с ядром HaswellCore (подтверждено логом
 запуска): мод загружается и работает на серверной стороне без ошибок. Работа
