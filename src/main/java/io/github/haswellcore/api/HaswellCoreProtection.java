@@ -174,6 +174,13 @@ public final class HaswellCoreProtection {
      * flags (PVP protection, region membership). A null attacker (environmental
      * damage) is checked as an unknown actor.
      *
+     * <p><b>Known exception (HC-10 review 2.6):</b> WorldGuard's own
+     * {@code RegionProtectionListener.onDamageEntity} fires a public
+     * {@code DisallowedPVPEvent} on its deny path, so a probe against a
+     * PvP-disabled region can surface that one public event. It originates
+     * inside WorldGuard's listener, not from this API; everything else the
+     * probe touches stays internal.</p>
+     *
      * @param attacker the damaging entity, may be null
      * @param victim the entity that would be damaged, may be null (then: permitted)
      * @return true if the damage is permitted

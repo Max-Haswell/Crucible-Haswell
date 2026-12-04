@@ -60,6 +60,8 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 ## Полезные ссылки
 + [Документация HaswellCore](docs/gravitlauncher.ru.md) — запуск под GravitLauncher, офлайн-библиотеки,
   локализация консоли и политики ядра
++ [Моды на mixin (GTNH-стек)](docs/mixins-gtnh.ru.md) — правила установки UniMixins, GTNHLib,
+  Hodgepodge и что смотреть в логе
 + [Список изменений](https://github.com/Max-Haswell/Crucible-Haswell/releases) — changelog каждой сборки
 + [Сообщить об ошибке](https://github.com/Max-Haswell/Crucible-Haswell/issues) — баги и запросы фич
 
