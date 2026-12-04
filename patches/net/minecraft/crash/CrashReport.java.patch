@@ -20,7 +20,7 @@
  
  public class CrashReport
  {
-@@ -51,6 +58,61 @@
+@@ -51,6 +58,78 @@
                  return "1.7.10";
              }
          });
@@ -74,6 +74,23 @@
 +                        modList.append(mod.getName()).append("@").append(mod.getVersion());
 +                    }
 +                    return modList.length() == 0 ? "(none)" : modList.toString();
++                } catch (Throwable t) {
++                    return "unavailable: " + t;
++                }
++            }
++        });
++        // HaswellCore: JVM/memory facts in the crash report. OOM versus other
++        // failures and Java-version problems are the two most common production
++        // crash causes and the vanilla report only names the OS; guarded like the
++        // sections above so a failure here never breaks the report itself.
++        this.theReportCategory.addCrashSectionCallable("JVM", new Callable<String>() {
++            @Override
++            public String call() throws Exception {
++                try {
++                    Runtime rt = Runtime.getRuntime();
++                    return "Java " + System.getProperty("java.version") + " (" + System.getProperty("java.vendor") + ")"
++                            + "; VM " + System.getProperty("java.vm.name") + " " + System.getProperty("java.vm.version")
++                            + "; max " + (rt.maxMemory() >> 20) + " MB, total " + (rt.totalMemory() >> 20) + " MB, free " + (rt.freeMemory() >> 20) + " MB";
 +                } catch (Throwable t) {
 +                    return "unavailable: " + t;
 +                }
