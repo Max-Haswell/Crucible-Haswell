@@ -1,8 +1,0 @@
-# Round 2 base sources for UltramineCore #113 (save side) and the Cauldron
-# kill-branch verdict. Round 1 (EventBus, Loader, Chunk) arrived in the
-# 15d0ed4 CI run and is done. Annotation budget: GitHub kept only the first
-# ~10 notice annotations of a check run, so this file requests exactly
-# AnvilChunkLoader.java (~3 chunks) + Entity.java (6 chunks) = 9 <= 10,
-# most valuable entry first. Delete this file once the #113 patches land.
-net/minecraft/world/chunk/storage/AnvilChunkLoader.java
-net/minecraft/entity/Entity.java

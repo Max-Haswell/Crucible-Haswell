@@ -154,7 +154,68 @@
                  }
  
                  nbttaglist.appendTag(nbttagcompound1);
-@@ -379,17 +401,16 @@
+@@ -330,33 +352,60 @@
+         p_75820_3_.setByteArray("Biomes", p_75820_1_.getBiomeArray());
+         p_75820_1_.hasEntities = false;
+         NBTTagList nbttaglist2 = new NBTTagList();
+         Iterator iterator1;
++        // HaswellCore start - UltramineCore #113: save side of the wrong chunk location
++        // fix - count the entities that do not belong to the chunk being saved. They are
++        // still written here (skipping could lose them when the true chunk never saves),
++        // but one summary line per chunk save names them instead of the association
++        // staying silently corrupt; the load side puts them back on the next load.
++        int haswell_misplaced = 0;
++        StringBuilder haswell_misplacedNames = new StringBuilder();
++        // HaswellCore end
+ 
+         for (i = 0; i < p_75820_1_.entityLists.length; ++i)
+         {
+             iterator1 = p_75820_1_.entityLists[i].iterator();
+ 
+             while (iterator1.hasNext())
+             {
+                 Entity entity = (Entity)iterator1.next();
++                if (entity != null)
++                {
++                    int haswell_saveX = (int)Math.floor(entity.posX / 16.0D);
++                    int haswell_saveZ = (int)Math.floor(entity.posZ / 16.0D);
++                    if (haswell_saveX != p_75820_1_.xPosition || haswell_saveZ != p_75820_1_.zPosition)
++                    {
++                        haswell_misplaced++;
++                        if (haswell_misplacedNames.length() < 256)
++                        {
++                            haswell_misplacedNames.append(entity).append("; ");
++                        }
++                    }
++                }
+                 nbttagcompound1 = new NBTTagCompound();
+ 
+                 try
+                 {
+                     if (entity.writeToNBTOptional(nbttagcompound1))
+                     {
+                         p_75820_1_.hasEntities = true;
+                         nbttaglist2.appendTag(nbttagcompound1);
+                     }
+                 }
+                 catch (Exception e)
+                 {
+                     FMLLog.log(Level.ERROR, e,
+                             "An Entity type %s has thrown an exception trying to write state. It will not persist. Report this to the mod author",
+                             entity.getClass().getName());
+                 }
+             }
+         }
++        // HaswellCore start - UltramineCore #113: one bounded summary line per chunk save.
++        if (haswell_misplaced > 0)
++        {
++            logger.warn("Wrong chunk location on save: chunk (" + p_75820_1_.xPosition + ", " + p_75820_1_.zPosition + ") is writing " + haswell_misplaced + " entity(ies) that belong to other chunks: " + haswell_misplacedNames.toString());
++        }
++        // HaswellCore end
+ 
+         p_75820_3_.setTag("Entities", nbttaglist2);
+         NBTTagList nbttaglist3 = new NBTTagList();
+@@ -379,17 +428,16 @@
          }
  
          p_75820_3_.setTag("TileEntities", nbttaglist3);
@@ -178,7 +239,7 @@
                  NBTTagCompound nbttagcompound2 = new NBTTagCompound();
                  nbttagcompound2.setInteger("i", Block.getIdFromBlock(nextticklistentry.func_151351_a()));
                  nbttagcompound2.setInteger("x", nextticklistentry.xCoord);
-@@ -401,7 +422,6 @@
+@@ -401,7 +449,6 @@
              }
  
              p_75820_3_.setTag("TileTicks", nbttaglist1);
@@ -186,7 +247,7 @@
      }
  
      private Chunk readChunkFromNBT(World p_75823_1_, NBTTagCompound p_75823_2_)
-@@ -455,6 +475,8 @@
+@@ -455,6 +502,8 @@
  
      public void loadEntities(World p_75823_1_, NBTTagCompound p_75823_2_, Chunk chunk)
      {
@@ -195,7 +256,7 @@
          NBTTagList nbttaglist1 = p_75823_2_.getTagList("Entities", 10);
  
          if (nbttaglist1 != null)
-@@ -468,24 +490,35 @@
+@@ -468,24 +517,35 @@
                  if (entity2 != null)
                  {
 -                    chunk.addEntity(entity2);
@@ -241,7 +302,7 @@
          NBTTagList nbttaglist2 = p_75823_2_.getTagList("TileEntities", 10);
  
          if (nbttaglist2 != null)
-@@ -497,11 +530,35 @@
+@@ -497,11 +557,35 @@
  
                  if (tileentity != null)
                  {
@@ -277,7 +338,7 @@
          if (p_75823_2_.hasKey("TileTicks", 9))
          {
              NBTTagList nbttaglist3 = p_75823_2_.getTagList("TileTicks", 10);
-@@ -515,6 +572,33 @@
+@@ -515,6 +599,33 @@
                  }
              }
          }
