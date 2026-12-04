@@ -1,3 +1,0 @@
-# HC-01: базовый исходник FakePlayerFactory для точной правки патча
-# (getMinecraft per-world, UUID-ключ, зачистка compatibility-индекса).
-net/minecraftforge/common/util/FakePlayerFactory.java
