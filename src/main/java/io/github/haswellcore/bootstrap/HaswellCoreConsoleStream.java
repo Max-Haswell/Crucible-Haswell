@@ -114,6 +114,12 @@ public class HaswellCoreConsoleStream extends PrintStream {
         if (text == null) {
             return;
         }
+        // Known-benign upstream noise (Hodgepodge's Bukkit probe banner, the UniMixins
+        // doInit() false ERROR) is dropped here, console-only: the log4j2 file appenders
+        // write every line to logs/latest.log regardless. See ConsoleNoiseFilter.
+        if (ConsoleNoiseFilter.isSuppressed(text)) {
+            return;
+        }
         String terminator = "";
         if (text.endsWith("\n")) {
             text = text.substring(0, text.length() - 1);

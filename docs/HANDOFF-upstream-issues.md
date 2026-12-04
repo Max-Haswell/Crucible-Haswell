@@ -17,6 +17,11 @@
 
 ## Issue 1 — LegacyModdingMC/UniMixins
 
+> **Локально смягчено (HaswellCore, v65+):** строка ERROR отсекается от консоли
+> точечным фильтром `ConsoleNoiseFilter` (в `HaswellCoreConsoleStream`); в
+> `logs/latest.log` строка сохраняется. Issue всё равно стоит опубликовать:
+> апстрим-фикс чинит саму эвристику `findInStackTrace`, а не только консоль.
+
 **Заголовок:**
 `MixinServiceLaunchWrapper.init(): false-positive "doInit() called during a tweak constructor!" when the server is launched from a non-main thread`
 
@@ -159,6 +164,12 @@ Happy to test a patch.
 ---
 
 ## Issue 4 — GTNewHorizons/Hodgepodge
+
+> **Локально смягчено (HaswellCore, v65+):** весь баннер из четырёх строк (включая
+> разделители `====`) отсекается от консоли тем же `ConsoleNoiseFilter`; в
+> `logs/latest.log` строки сохраняются. Issue всё равно стоит опубликовать: на
+> стороне Hodgepodge фикс убрал бы ложное предупреждение у всех гидридов
+> (Crucible, Thermos, Crucible-форки) и дал бы админам переключатель.
 
 **Заголовок:**
 `Unconditional "Thermos/Bukkit detected; unsupported configuration" WARN with no way to disable it - a false alarm for a deliberate Bukkit/Forge hybrid`

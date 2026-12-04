@@ -111,7 +111,7 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   (по образцу официального биндинга slf4j-jdk14), который направляет slf4j-лог
   в java.util.logging. Предупреждение исчезает, логи обёртки больше не теряются.
 
-### Безвредная косметика третьих сторон (исправляется только апстримом)
+### Безвредная косметика третьих сторон (косметика консоли; где можно - подавлена локально)
 
 * `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` — эвристика
   самого Mixin (MixinServiceLaunchWrapper.init): она требует, чтобы поток запуска
@@ -125,15 +125,25 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   Subsystem ...` и `Initialised Mixin FML Remapper Adapter` сразу после).
   Переименование потока запуска в `main` из ядра сознательно НЕ сделано: та же
   эвристика меняет и стартовую фазу Mixin (`PREINIT` -> `DEFAULT`, порог по номеру
-  строки в RFB Launch), что сломало бы проверенную конфигурацию. Текст issue подготовлен в
+  строки в RFB Launch), что сломало бы проверенную конфигурацию. Начиная с v65 ядро
+  подавляет эту строку локально: `ConsoleNoiseFilter` в
+  `HaswellCoreConsoleStream` отсекает её от консоли по точному тексту (через него
+  проходят все строки консольных аппендеров log4j2 с `follow="true"` и резервного
+  JUL-обработчика).
+  Строка исчезает только с консоли - в `logs/latest.log` она сохраняется полностью.
+  Текст issue подготовлен в
   [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (у агента нет прав
-  публиковать issue в чужих репозиториях).
+  публиковать issue в чужих репозиториях; апстрим-фикс всё равно желателен - он чинит
+  саму эвристику, а не только консоль).
 * `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
   org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` —
   HodgepodgeCore безусловно предупреждает, если в classpath есть `org.bukkit.World`
   (он обязан быть: HaswellCore — Bukkit/Forge-гибрид, и от этого никуда). Отключки
   в конфиге Hodgepodge нет. Показанный класс CraftServer верный для ядра
-  (`v1_7_R4`), конфиг трогать не нужно. Строка чисто информационная; текст issue
+  (`v1_7_R4`), конфиг трогать не нужно. Строка чисто информационная; начиная с v65
+  весь этот баннер из четырёх строк (вместе с разделителями `====`) локально
+  отсекается тем же `ConsoleNoiseFilter` — только с консоли, в `logs/latest.log`
+  остаётся. Текст issue
   подготовлен в [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
   (Issue 4 - у агента нет прав публиковать issue в чужих репозиториях).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) —

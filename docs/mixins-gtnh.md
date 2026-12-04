@@ -110,7 +110,7 @@ third-party cosmetics, and what can only be fixed upstream.
   after the official slf4j-jdk14 binding) that routes slf4j logging to
   java.util.logging. The warning disappears and the wrapper's logs are no longer lost.
 
-### Harmless third-party cosmetics (fixable only upstream)
+### Harmless third-party cosmetics (console noise; suppressed locally where possible)
 
 * `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` - a heuristic
   inside Mixin itself (MixinServiceLaunchWrapper.init): it requires the launching
@@ -125,14 +125,22 @@ third-party cosmetics, and what can only be fixed upstream.
   after). Renaming the launch thread to `main` from the core was deliberately NOT
   done: the same heuristic also picks the mixin startup phase (`PREINIT` ->
   `DEFAULT`, via a line-number threshold in RFB's Launch), which would change the
-  verified working configuration. A ready-to-file issue text lives in
-  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (the sandbox GitHub token cannot open issues on other repos).
+  verified working configuration. Since v65 the core suppresses this line locally
+  instead: `ConsoleNoiseFilter` in `HaswellCoreConsoleStream` drops it from the
+  console by exact text match (every line passes through there - the log4j2
+  console appenders use `follow="true"` and the JUL fallback prints via
+  `System.out`). The line disappears from the console only; `logs/latest.log`
+  keeps it in full. A ready-to-file issue text lives in
+  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (the sandbox GitHub token cannot open issues on other repos; an upstream fix is still wanted - it repairs the heuristic itself, not just the console).
 * `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
   org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` - Hodgepodge
   unconditionally warns whenever `org.bukkit.World` is on the class path (it has to
   be: HaswellCore is a Bukkit/Forge hybrid). Hodgepodge has no config to disable
   this. The CraftServer class shown is the correct one for the core (`v1_7_R4`), so
-  there is nothing to update in any config file. Purely informational; a
+  there is nothing to update in any config file. Purely informational; since v65
+  the whole four-line banner (including the `====` separator lines) is dropped
+  locally by the same `ConsoleNoiseFilter` - console only, `logs/latest.log` keeps
+  it. A
   ready-to-file issue text lives in [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
   (Issue 4 - the sandbox GitHub token cannot open issues on other repos).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
