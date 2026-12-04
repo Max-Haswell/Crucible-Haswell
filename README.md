@@ -56,9 +56,13 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 | [UniMixins](https://github.com/LegacyModdingMC/UniMixins) (`+unimixins-all`) | 0.3.2 | ✅ | ✅ |
 | [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) | 0.12.14 | ✅ | ✅ |
 | [Hodgepodge](https://github.com/GTNewHorizons/Hodgepodge) | 2.8.19 | ✅ | ✅ |
+| [Immersive Engineering](https://github.com/Max-Haswell/Immersive-Engineering) | [0.7.10](https://github.com/Max-Haswell/Immersive-Engineering/releases/tag/mc1.7.10-build-47339929107-1) | ✅ | ✅ |
 
 ✅ — проверено на выделенном сервере с ядром HaswellCore (подтверждено логом
-запуска): мод загружается и работает на серверной стороне без ошибок. Работа
+запуска): мод загружается и работает на серверной стороне без ошибок. Immersive
+Engineering проверен владельцем на своём сервере: старт прошёл без единой ошибки
+или предупреждений (сборка v0.7.10); у нас есть его форк, поэтому ссылка ведёт на
+наш форк, а версия - на тег проверявшейся сборки. Работа
 модов на клиенте в этой таблице не оценивается: ядро — серверное, проверяется
 сервер. GTNH-стек проверен в связке на ядре v61 (лог от 2026-12-04): запуск,
 вход игрока, сохранение мира — всё штатно; краш v60 с Hodgepodge исправлен.
