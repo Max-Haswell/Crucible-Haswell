@@ -1,9 +1,7 @@
-# HaswellCore base-source extract request - round 3
+# HaswellCore base-source extract request - COMPLETE
 #
-# Round 1 (v73 part 1) delivered ServerConfigurationManager + ChunkProviderServer;
-# round 2 (v73 part 2) delivered EntityLivingBase + EntityItemFrame + ChunkIOExecutor.
-# All verified by sha256, all consumed. This round is for the UC #197 hardening
-# (world-liveness guard on the async chunk-load executor stages).
-#
-# Files needed (exact paths as used in round 2 annotations):
-net/minecraftforge/common/chunkio/ChunkIOProvider.java
+# Round 1 (v73): ServerConfigurationManager + ChunkProviderServer - 5 annotations, delivered.
+# Round 2 (v73): EntityLivingBase + EntityItemFrame + ChunkIOExecutor - 7 annotations, delivered.
+# Round 3 (v73): ChunkIOProvider - 1 annotation, delivered.
+# All bases sha256-verified. #095/#178/#182/#187/#196/#197 are code-complete.
+# No further bases needed at this time.
