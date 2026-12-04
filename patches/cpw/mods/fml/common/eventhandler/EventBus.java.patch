@@ -88,10 +88,37 @@
          }
          return (event.isCancelable() ? event.isCanceled() : false);
      }
-@@ -158,4 +202,8 @@
+@@ -158,4 +202,35 @@
              FMLLog.log(Level.ERROR, "%d: %s", x, listeners[x]);
          }
++        // HaswellCore start - UltramineCore #091: the failing listener gets its owning mod
++        // named here, so an anonymous NPE in a 100+ mod pack points at a specific mod.
++        // Diagnostics only: runs solely on the exception path, control flow is untouched -
++        // post() still propagates the throwable exactly as before.
++        ModContainer haswell_failingOwner = haswell_ownerOf(listeners, index);
++        if (haswell_failingOwner != null)
++        {
++            FMLLog.log(Level.ERROR, "Failing listener #%d belongs to mod %s (%s)", index, haswell_failingOwner.getModId(), haswell_failingOwner.getName());
++        }
++        // HaswellCore end
      }
++
++    private ModContainer haswell_ownerOf(IEventListener[] firedListeners, int failingIndex)
++    {
++        if (firedListeners == null || failingIndex < 0 || failingIndex >= firedListeners.length)
++        {
++            return null;
++        }
++        IEventListener haswell_failing = firedListeners[failingIndex];
++        for (Map.Entry<Object, ArrayList<IEventListener>> haswell_entry : this.listeners.entrySet())
++        {
++            if (haswell_entry.getValue().contains(haswell_failing))
++            {
++                return this.listenerOwners.get(haswell_entry.getKey());
++            }
++        }
++        return null;
++    }
 +
 +    public ConcurrentHashMap<Object, ArrayList<IEventListener>> getListeners() {
 +        return listeners;

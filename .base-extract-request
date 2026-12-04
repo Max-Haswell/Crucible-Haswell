@@ -1,12 +1,8 @@
-# Запрошенные файлы базовых исходников (clean.jar) для авторинга патчей.
-# Формат: путь внутри clean.jar, по одному на строку; '#' и пустые строки игнорируются.
-#
-# Нужно для двух фиксов из разбора UltramineCore-2.0 (docs/ultraminecore.ru.md):
-#   UC #091 - modid модов в стектрейсах исключений  -> EventBus / Loader
-#   UC #113 - позиции чанков у сущностей при сохранении мира -> Chunk / Entity
-#
-# Когда базы будут получены и патчи написаны - этот файл удалить.
-cpw/mods/fml/common/eventhandler/EventBus.java
-cpw/mods/fml/common/Loader.java
-net/minecraft/world/chunk/Chunk.java
+# Round 2 base sources for UltramineCore #113 (save side) and the Cauldron
+# kill-branch verdict. Round 1 (EventBus, Loader, Chunk) arrived in the
+# 15d0ed4 CI run and is done. Annotation budget: GitHub kept only the first
+# ~10 notice annotations of a check run, so this file requests exactly
+# AnvilChunkLoader.java (~3 chunks) + Entity.java (6 chunks) = 9 <= 10,
+# most valuable entry first. Delete this file once the #113 patches land.
+net/minecraft/world/chunk/storage/AnvilChunkLoader.java
 net/minecraft/entity/Entity.java

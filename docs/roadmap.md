@@ -481,6 +481,41 @@ ConsoleAppender) - только с отдельной верификацией �
   сборки (`-PauthlibJar=...`) без бинарника в git. Подробно - в
   gravitlauncher.ru.md/.md.
 
+### B.7.12. Партия 9 (v71): #091 + #113 (load-side) из «добавков 2026-12-04»
+Продолжение B.7 - пункты из доборного разбора (ultraminecore.ru.md, «Добавок от
+2026-12-04»). База #091 получена из гейта `.base-extract-request` (раунд 1:
+EventBus/Loader/Chunk - sha256 сверен, аннотации восстановлены полностью).
+- **#091** modid в исключениях-event-шины. Механизм UC в публичном зеркале
+  (BrutalCatW, master, 2026-03): `ASMEventHandler.getOwner()` -> `owner.getModId()`
+  + `EventBus.postWithProfile(profiler, event)` - секции профайлера по modid на
+  TickEvent.ServerTickEvent / WorldEvent.Save / PlayerEvent.SaveToFile. Наш срез
+  повторяет формулировку чейнджлога («в стектрейсах исключений»): в
+  `EventBus.handleException` после дампа листенеров логируется владелец падающего
+  (`Failing listener #N belongs to mod <modid> (<name>)`) через reverse-map
+  `listeners`->`listenerOwners` (обе карты уже есть в базе, weakKeys/weakValues).
+  Только путь исключения, control flow не тронут - `post()` пропагировает throwable
+  как раньше. Отложено: посеймовая атрибуция фреймов и per-mod секции профайлера
+  (postWithProfile-аналог) - туда же, где C.7/Timings.
+- **#113** (load-side) «Wrong Chunk Location». В зеркале следа нет (та же история,
+  что у #086/#095/#178) - авторили заново. Что выяснилось из базы и зеркала:
+  ванильный `Chunk.addEntity` при несовпадении позиции только варнит; Cauldron
+  и UC (`setDead + return` в addEntity) - убивают сущность; `loadEntities` в
+  AnvilChunkLoader добавляет сущность в чанк файла **вслепую**, поэтому битая
+  привязка переживает любой цикл save/load. Фикс: `haswell_placementTarget` -
+  сущность кладётся в чанк её фактической позиции, если тот загружен
+  (`World.getChunkIfLoaded` - уже есть в нашем дереве, World.java.patch), иначе
+  fallback в исходный чанк = прежнее поведение (сущность не теряется никогда).
+  Побочный эффект: Cauldron-килл больше не срабатывает для исправимых случаев.
+  Save-side половина («при сохранении мира» в формулировке UC) ждёт базу
+  AnvilChunkLoader - запрошена раундом 2 `.base-extract-request` (вместе с
+  Entity.java; лимит ~10 notice-аннотаций на check-run выведен эмпирически:
+  раунд 1 отдал только первые 10 из 14).
+- Верификация: check-patches 408 файлов / 1707 хунков / 0 проблем; оба патча
+  прогнаны локально `git apply -p3` против восстановленной из CI базы
+  (EventBus - полностью; ACL - только арифметика хунков, базы ещё нет).
+  Ожидание: CI v71 зелёный -> гейт раунда 2 отдаёт базы -> save-side фикс
+  отдельным коммитом (v72).
+
 ## Блок C. Рантайм и производительность
 
 ### C.1. Оживить WatchdogThread

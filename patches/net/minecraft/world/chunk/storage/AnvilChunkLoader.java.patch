@@ -195,10 +195,15 @@
          NBTTagList nbttaglist1 = p_75823_2_.getTagList("Entities", 10);
  
          if (nbttaglist1 != null)
-@@ -468,24 +490,31 @@
+@@ -468,24 +490,35 @@
                  if (entity2 != null)
                  {
-                     chunk.addEntity(entity2);
+-                    chunk.addEntity(entity2);
++                    // HaswellCore start - UltramineCore #113: place the entity in the chunk
++                    // its position actually belongs to, not blindly into the chunk whose file
++                    // stored it - see haswell_placementTarget below.
++                    haswell_placementTarget(p_75823_1_, chunk, entity2).addEntity(entity2);
++                    // HaswellCore end
 -                    Entity entity = entity2;
 -
 -                    for (NBTTagCompound nbttagcompound2 = nbttagcompound3; nbttagcompound2.hasKey("Riding", 10); nbttagcompound2 = nbttagcompound2.getCompoundTag("Riding"))
@@ -219,7 +224,7 @@
 -                        entity = entity1;
 +                            if (entity1 != null)
 +                            {
-+                                chunk.addEntity(entity1);
++                                haswell_placementTarget(p_75823_1_, chunk, entity1).addEntity(entity1);
 +                                entity.mountEntity(entity1);
 +                            }
 +
@@ -236,7 +241,7 @@
          NBTTagList nbttaglist2 = p_75823_2_.getTagList("TileEntities", 10);
  
          if (nbttaglist2 != null)
-@@ -497,11 +526,35 @@
+@@ -497,11 +530,35 @@
  
                  if (tileentity != null)
                  {
@@ -272,7 +277,7 @@
          if (p_75823_2_.hasKey("TileTicks", 9))
          {
              NBTTagList nbttaglist3 = p_75823_2_.getTagList("TileTicks", 10);
-@@ -515,6 +568,7 @@
+@@ -515,6 +572,33 @@
                  }
              }
          }
@@ -280,3 +285,29 @@
  
          // return chunk;
      }
++
++    // HaswellCore start - UltramineCore #113: wrong chunk location fix, load side.
++    // An entity stored in one chunk's file but positioned in another used to be added
++    // blindly to the stored chunk: Chunk.addEntity logged "Wrong location", Cauldron
++    // killed the entity ("to prevent a server crash") and the wrong association was
++    // re-saved on every world save, forever. Now the entity goes to its true chunk
++    // whenever that chunk is loaded, so the kill path is never reached for a fixable
++    // case. When the true chunk is not loaded the stored chunk is returned unchanged -
++    // exactly the previous behaviour - so no entity can be lost by this change.
++    private Chunk haswell_placementTarget(World world, Chunk storedIn, Entity entity)
++    {
++        int haswell_x = (int)Math.floor(entity.posX / 16.0D);
++        int haswell_z = (int)Math.floor(entity.posZ / 16.0D);
++        if (haswell_x == storedIn.xPosition && haswell_z == storedIn.zPosition)
++        {
++            return storedIn;
++        }
++        Chunk haswell_true = world.getChunkIfLoaded(haswell_x, haswell_z);
++        if (haswell_true == null)
++        {
++            return storedIn;
++        }
++        logger.warn("Wrong chunk location: " + entity + " was stored in chunk (" + storedIn.xPosition + ", " + storedIn.zPosition + ") but its position (" + entity.posX + ", " + entity.posZ + ") belongs to chunk (" + haswell_x + ", " + haswell_z + "); placing it in the correct chunk.");
++        return haswell_true;
++    }
++    // HaswellCore end
