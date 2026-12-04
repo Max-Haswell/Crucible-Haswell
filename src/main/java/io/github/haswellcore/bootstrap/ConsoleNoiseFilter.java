@@ -63,9 +63,18 @@ final class ConsoleNoiseFilter {
      */
     private static final int MIN_SEPARATOR_LENGTH = 40;
 
-    /** @return {@code true} when the decoded console line is known-benign upstream noise. */
+    /**
+     * @return {@code true} when the decoded console line is known-benign upstream noise.
+     */
     static boolean isSuppressed(String line) {
         if (line == null || line.isEmpty()) {
+            return false;
+        }
+        // Never suppress HaswellCore's own diagnostics: they carry the "[HaswellCore]" tag and
+        // may quote upstream messages by design. (v66 bug: the transformer's one-line proof
+        // that the Bukkit probe was neutralized quoted the trigger phrase and got eaten here;
+        // the message was reworded and this exemption added as the systemic guard.)
+        if (line.contains("[HaswellCore]")) {
             return false;
         }
         for (String needle : SUPPRESSED_SUBSTRINGS) {

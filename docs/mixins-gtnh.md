@@ -154,8 +154,9 @@ third-party cosmetics, and what can only be fixed upstream.
   If an upstream release restructures the probe, the transformer silently passes
   the class through - and the `ConsoleNoiseFilter` (v65, console-level only;
   `logs/latest.log` always keeps the lines) remains as the safety net. When the
-  transformer fires, one INFO line "neutralized Hodgepodge's false-alarm ..." is
-  logged. A ready-to-file issue text lives in [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
+  transformer fires, one INFO line "[HaswellCore] Neutralized Hodgepodge's
+  false-alarm ..." is logged - the visible proof that the fix engaged (ConsoleNoiseFilter
+  never suppresses lines tagged "[HaswellCore]"). A ready-to-file issue text lives in [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
   (Issue 4 - the sandbox GitHub token cannot open issues on other repos).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
   TweakClass is declared in the manifests of all three stack jars (unimixins,

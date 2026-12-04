@@ -169,10 +169,13 @@ public class HodgepodgeBukkitProbeTransformer implements RfbClassTransformer {
      */
     private static void logApplied() {
         try {
+            // Wording note: the message must not quote the upstream warning text verbatim and
+            // must carry the [HaswellCore] tag - ConsoleNoiseFilter never suppresses tagged
+            // lines, and it once ate this very proof line when it quoted the trigger phrase.
             org.apache.logging.log4j.LogManager.getLogger("HaswellCore-Hodgepodge")
-                    .info("HaswellCore: neutralized Hodgepodge's false-alarm \"Thermos/Bukkit detected\" "
-                            + "startup warning - the Bukkit probe in HodgepodgeCore now yields null, because "
-                            + "HaswellCore is a Bukkit/Forge hybrid by design.");
+                    .info("[HaswellCore] Neutralized Hodgepodge's false-alarm Bukkit probe in "
+                            + "HodgepodgeCore - HaswellCore is a Bukkit/Forge hybrid by design, so "
+                            + "the unsupported-configuration warning can no longer print.");
         } catch (Throwable loggingUnavailable) {
             // log4j2 not usable at this point - the transformation itself is what matters.
         }

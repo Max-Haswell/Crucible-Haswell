@@ -156,7 +156,9 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   апстрим перестроит пробующий код, трансформер молча пропустит класс - и останется
   страховка `ConsoleNoiseFilter` (v65, только уровень консоли; в `logs/latest.log`
   строки пишутся в любом случае). При срабатывании трансформера в лог печатается
-  одна INFO-строка «neutralized Hodgepodge's false-alarm ...». Текст issue
+  одна INFO-строка «[HaswellCore] Neutralized Hodgepodge's false-alarm ...» - это
+  и есть видимое доказательство, что фикс сработал (фильтр ConsoleNoiseFilter
+  никогда не трогает строки с тегом «[HaswellCore]»). Текст issue
   подготовлен в [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
   (Issue 4 - у агента нет прав публиковать issue в чужих репозиториях).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) —
