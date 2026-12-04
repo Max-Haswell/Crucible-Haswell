@@ -140,11 +140,16 @@ third-party cosmetics, and what can only be fixed upstream.
   [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md).
 * `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` - the
   Hodgepodge mixin `MixinForgeVersion_FixUpdateCheck` fixes the Forge update-check
-  URL (http -> https) inside the anonymous thread `ForgeVersion$1`. The core
-  (patch `ForgeVersion.java.patch`) removed that update check entirely: the domain
-  files.minecraftforge.net has been dead for years and there is no point calling
-  it. The mixin is optional, so instead of a crash it logs two WARN lines "target
-  not found, skipped". Restoring dead code just for a clean log would be worse.
+  URL (http -> https) by rewriting the `new URL(String)` argument inside the
+  anonymous thread `ForgeVersion$1`. The `ForgeVersion.java.patch` used to delete
+  that anonymous class entirely (the update check is pointless: the domain
+  files.minecraftforge.net has been dead for years), so the mixin found no target
+  and logged two WARN lines "target not found, skipped". The patch now keeps the
+  anonymous class `ForgeVersion$1` and the `new URL(String)` call inside its
+  `run()`, but makes the check a no-op: the thread is never started (`.start()`
+  removed), no request to the dead domain is ever made, and the status is set to
+  `UP_TO_DATE` right away. Hodgepodge's mixin applies normally, the WARN lines are
+  gone, and the update check stays disabled.
 * `[ERROR] Unable to find team for player <uuid> (<name>)` - on player login GTNHLib
   calls `getOrCreateTeam`, which first runs `getTeamByPlayer`; on the normal
   "player has no team yet" path (first login) that query logs an ERROR and returns

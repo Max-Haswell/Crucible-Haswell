@@ -1,11 +1,11 @@
 --- ../src-base/minecraft/net/minecraftforge/common/ForgeVersion.java
 +++ ../src-work/minecraft/net/minecraftforge/common/ForgeVersion.java
-@@ -6,16 +6,8 @@
+@@ -6,16 +6,9 @@
  package net.minecraftforge.common;
  import static net.minecraftforge.common.ForgeVersion.Status.*;
  
 -import java.io.InputStream;
--import java.net.URL;
+ import java.net.URL;
 -import java.util.Map;
 +import io.github.haswellcore.bootstrap.HaswellCoreMetadata;
  
@@ -27,7 +27,7 @@
  
      private static Status status = PENDING;
      private static String target = null;
-@@ -78,71 +70,6 @@
+@@ -78,71 +70,23 @@
  
      public static void startVersionCheck()
      {
@@ -97,6 +97,26 @@
 -                }
 -            }
 -        }.start();
-+        status = UP_TO_DATE; // HaswellCore - Forge changed how the version endpoint works, and there's no real need for checking the version, maybe reuse this for haswellcore's own version check.
++        // HaswellCore - the Forge update check is disabled: files.minecraftforge.net is dead, so
++        // there is nothing to check against. The anonymous thread class (ForgeVersion$1) and the
++        // new URL(String) call inside run() are kept on purpose: Hodgepodge's mixin
++        // MixinForgeVersion_FixUpdateCheck rewrites that exact call (http -> https) and logs
++        // "target not found" when the class is gone. Keeping the class lets the mixin apply and
++        // the update check stay off; the thread is never started, so no network call ever runs.
++        new Thread("Forge Version Check")
++        {
++            @Override
++            public void run()
++            {
++                try
++                {
++                    URL url = new URL("http://files.minecraftforge.net/maven/net/minecraftforge/forge/promotions_slim.json");
++                }
++                catch (Exception e)
++                {
++                }
++            }
++        };
++        status = UP_TO_DATE;
      }
  }
