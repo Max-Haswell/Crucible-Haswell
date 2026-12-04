@@ -1,5 +1,5 @@
 ![release](https://img.shields.io/github/v/release/Max-Haswell/Crucible-Haswell?label=release&style=flat-square)
-![build](https://img.shields.io/github/actions/workflow/status/Max-Haswell/Crucible-Haswell/staging-build.yml?label=build&style=flat-square)
+![build](https://img.shields.io/github/actions/workflow/status/Max-Haswell/Crucible-Haswell/branch-build.yml?label=build&style=flat-square)
 ![HaswellCore](logo.png)
 
 ### Что такое HaswellCore?
@@ -11,9 +11,9 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 поддержку для тех, кто всё ещё использует 1.7.10 — поддержка давно сломанных модов и плагинов,
 исправление серьёзных ошибок по мере их появления.
 
-Точка форка — [Crucible `staging-cd1de3d` (Staging Build cd1de3d | dev-283)](https://github.com/CrucibleMC/Crucible/releases/tag/staging-cd1de3d).
-Все изменения HaswellCore поверх этой базы видны в
-[сравнении `crucible-staging-cd1de3d`…`arena/26aeb1cc-crucible-haswell`](https://github.com/Max-Haswell/Crucible-Haswell/compare/crucible-staging-cd1de3d...arena/26aeb1cc-crucible-haswell).
+Точка форка — [Crucible `staging-cd1de3d` (Staging Build cd1de3d | dev-283)](https://github.com/CrucibleMC/Crucible/releases/tag/staging-cd1de3d),
+коммит `cd1de3d`. Все изменения HaswellCore поверх этой базы видны в
+[сравнении `cd1de3d`…`arena/26aeb1cc-crucible-haswell`](https://github.com/Max-Haswell/Crucible-Haswell/compare/cd1de3dcd8131c5d813ee86f1a502ed9270daca0...arena/26aeb1cc-crucible-haswell).
 
 Преимущества над Crucible:
 + Готовая работа с **GravitLauncher**: ядро само подключается к websocket-сервису лаунчера и
@@ -83,8 +83,8 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
   Hodgepodge и что смотреть в логе
 + [Проверенная совместимость](docs/compatibility.md) — список модов и плагинов, протестированных
   на ядре (совместимость и стабильность)
-+ [Сравнение с базой Crucible](https://github.com/Max-Haswell/Crucible-Haswell/compare/crucible-staging-cd1de3d...arena/26aeb1cc-crucible-haswell) —
-  все изменения HaswellCore поверх точки форка `crucible-staging-cd1de3d`
++ [Сравнение с базой Crucible](https://github.com/Max-Haswell/Crucible-Haswell/compare/cd1de3dcd8131c5d813ee86f1a502ed9270daca0...arena/26aeb1cc-crucible-haswell) —
+  все изменения HaswellCore поверх точки форка `cd1de3d` (Crucible `staging-cd1de3d`)
 + [Список изменений](https://github.com/Max-Haswell/Crucible-Haswell/releases) — changelog каждой сборки
 + [Сообщить об ошибке](https://github.com/Max-Haswell/Crucible-Haswell/issues) — баги и запросы фич
 
