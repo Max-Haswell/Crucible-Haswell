@@ -1,0 +1,12 @@
+# Запрошенные файлы базовых исходников (clean.jar) для авторинга патчей.
+# Формат: путь внутри clean.jar, по одному на строку; '#' и пустые строки игнорируются.
+#
+# Нужно для двух фиксов из разбора UltramineCore-2.0 (docs/ultraminecore.ru.md):
+#   UC #091 - modid модов в стектрейсах исключений  -> EventBus / Loader
+#   UC #113 - позиции чанков у сущностей при сохранении мира -> Chunk / Entity
+#
+# Когда базы будут получены и патчи написаны - этот файл удалить.
+cpw/mods/fml/common/eventhandler/EventBus.java
+cpw/mods/fml/common/Loader.java
+net/minecraft/world/chunk/Chunk.java
+net/minecraft/entity/Entity.java
