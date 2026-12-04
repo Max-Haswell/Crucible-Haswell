@@ -54,6 +54,9 @@ repositories {
         name = "gtnh"
         url = uri("https://nexus.gtnewhorizons.com/repository/public/")
     }
+    // Last-resort fallback: the GTNH nexus proxies central for most artifacts, but the
+    // SLF4J binding below must resolve even if a proxy cache is stale.
+    mavenCentral()
 }
 
 configure<io.github.haswellcore.forgegradle.DevExtension> {
@@ -113,6 +116,11 @@ val deferredLibraries = mapOf("org.openjdk.nashorn:nashorn-core" to 11)
 configurations["implementation"].extendsFrom(libraries)
 
 dependencies {
+    // Compile-only: the SLF4J 1.6-1.8 binding in src/main/java/org/slf4j/impl must compile
+    // against the real API, but at runtime slf4j-api itself comes from ServerWrapper's
+    // class path - bundling our own copy would risk two API versions in one JVM.
+    compileOnly("org.slf4j:slf4j-api:1.7.36")
+
     "libraries"("com.gtnewhorizons.retrofuturabootstrap:RetroFuturaBootstrap:1.1.0") {
         exclude(group = "org.apache.logging.log4j")
     }
