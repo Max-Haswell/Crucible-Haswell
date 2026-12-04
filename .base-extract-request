@@ -2,11 +2,15 @@
 # Формат: путь внутри clean.jar, по одному на строке; '#' и пустые строки игнорируются.
 #
 # Нужны для остатка списка B UltramineCore-2.0 (docs/ultraminecore.ru.md):
-#   UC #095 - рассинхрон итераторов по synchronized-коллекциям -> ServerConfigurationManager
-#   UC #178 - повторный вход с одного аккаунта (CraftBukkit-слой attemptLogin/processLogin)
-#             -> ServerConfigurationManager
-#   UC #196 - двойная популяция чанков при загрузке -> ChunkProviderServer
+#   UC #182 - зависание «полу-мёртвых» мобов (0 HP, которых нельзя убить)
+#             -> EntityLivingBase
+#   UC #187 - дюп через рамку: func_146065_b читает отображаемый предмет и не очищает
+#             его мгновенно (двойной вызов в один тик = дюп; ср. Hodgepodge
+#             MixinEntityItemFrame_FixDupe) -> EntityItemFrame
+#   UC #197 - защита от редких NPE многопоточной очереди загрузки чанков
+#             -> ChunkIOExecutor
 #
 # Когда базы будут получены и патчи написаны - этот файл удалить.
-net/minecraft/server/management/ServerConfigurationManager.java
-net/minecraft/world/gen/ChunkProviderServer.java
+net/minecraft/entity/EntityLivingBase.java
+net/minecraft/entity/item/EntityItemFrame.java
+net/minecraftforge/common/chunkio/ChunkIOExecutor.java
