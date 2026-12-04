@@ -167,7 +167,7 @@ public class WatchdogThread extends Thread {
             if ((lastTick != 0 && currentTime > lastTick + timeoutTime)) {
                 Logger log = Bukkit.getServer().getLogger();
                 log.log(Level.SEVERE, "The server has stopped responding!");
-                log.log(Level.SEVERE, "Please report this to https://github.com/CyberdyneCC/Thermos/issues");
+                log.log(Level.SEVERE, "Please report this to https://github.com/Max-Haswell/HaswellCore/issues"); // HaswellCore - was a dead Thermos tracker link
                 log.log(Level.SEVERE, "Be sure to include ALL relevant console errors and Minecraft crash reports");
                 log.log(Level.SEVERE, "HaswellCore version: " + Bukkit.getServer().getVersion());
 

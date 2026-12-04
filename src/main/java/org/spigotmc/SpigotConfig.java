@@ -39,7 +39,7 @@ public class SpigotConfig {
     public static String outdatedServerMessage = HaswellCoreLang.pick(
         "Outdated server! I'm still on {}", "Устаревший сервер! Всё ещё на {}");
     public static int timeoutTime = 90; // Cauldron - raise to 90
-    public static boolean restartOnCrash = true;
+    public static boolean restartOnCrash = false; // HaswellCore - off by default (owner request, v81); the watchdog still dumps all threads on hang
     public static String restartScript = "./start.sh";
     public static String restartMessage;
     public static boolean bungee;
