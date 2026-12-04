@@ -7,6 +7,11 @@ authentication so that non-premium players logged in through the launcher can jo
 This page documents how to set that up with HaswellCore, and what the core does to stay compatible with
 ServerWrapper (validated against GravitLauncher **v5.4.5**).
 
+By default and in all testing the core is tuned for GravitLauncher **v5.4.5** (ServerWrapper
+v5.4.5-1 lts); nothing stops you from running another version - the launcher auto-detection is not
+version-bound. Report noticeable behaviour differences as an issue with the launcher version from
+your log header.
+
 ## Requirements
 
 * GravitLauncher v5.4.5 or newer (LaunchServer + `ServerWrapper.jar` from the release artifacts).
