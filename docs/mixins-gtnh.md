@@ -47,6 +47,10 @@ log.
   present (rule 2);
 * no `org.spongepowered.asm` lines inside the HaswellCore loader blocks - the core does
   not touch them;
+* no "Attempted to load class ... for invalid side SERVER" (SideTransformer) - the
+  classic crash of client-side mod code on a dedicated server; Hodgepodge does not
+  cause it (it is server-safe), while a stray client-only mod in `mods/` does. Find the
+  culprit in the stack trace, not in the obfuscated class name;
 * player joins: the LoaderFix block stays silent by default (its "LoaderFix: ..." line
   appears only when a Gravit installation is visible - under ServerWrapper it is, and
   that is normal; it never affects joins);
