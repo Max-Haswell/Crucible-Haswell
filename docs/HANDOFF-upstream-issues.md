@@ -1,0 +1,150 @@
+# Готовые тексты issue для апстрима (опубликуются от твоего аккаунта)
+
+Токен GitHub в рабочей песочнице агента не имеет прав на создание issue в
+чужих репозиториях (`Resource not accessible by integration`), поэтому тексты
+подготовлены здесь и ждут публикации. Каждый issue - готовый к вставке текст на
+английском (апстрим-репозитории ведут переписку по-английски), с анализом
+первопричины и предложением исправления. Ссылки на эти issue добавлены в
+`docs/mixins-gtnh.ru.md` / `.md` после публикации.
+
+## Как опубликовать
+
+1. Открой репозиторий, затем Issues → New issue.
+2. Вставь заголовок и тело из секции ниже.
+3. Пришли ссылку - я впишу её в документацию.
+
+---
+
+## Issue 1 — LegacyModdingMC/UniMixins
+
+**Заголовок:**
+`MixinServiceLaunchWrapper.init(): false-positive "doInit() called during a tweak constructor!" when the server is launched from a non-main thread`
+
+**Тело:**
+
+## Environment
+
+- `+unimixins-all-1.7.10-0.3.2` (mixin 0.8.7 fork) + GTNHLib 0.12.14 + Hodgepodge 2.8.19 on a 1.7.10 dedicated server
+- Server core: HaswellCore (Crucible fork), launched through RetroFuturaBootstrap 1.1.0
+- Launcher: GravitLauncher ServerWrapper, which invokes `cpw.mods.fml.relauncher.ServerLaunchWrapper.main` reflectively from one of its own service threads (not the JVM `main` thread)
+
+## What happens
+
+Every startup logs, right after `Installing tweaker org.spongepowered.asm.launch.MixinTweaker`:
+
+```
+[ERROR] MixinBootstrap.doInit() called during a tweak constructor!
+```
+
+Initialization then completes normally (`SpongePowered MIXIN Subsystem ...`, `Initialised Mixin FML Remapper Adapter`, all GTNH mixins apply, gameplay works). The message is purely cosmetic, but it is ERROR-level and scares server admins.
+
+## Root cause
+
+`MixinServiceLaunchWrapper.init()` does:
+
+```java
+if (MixinServiceLaunchWrapper.findInStackTrace("net.minecraft.launchwrapper.Launch", "launch") < 4) {
+    MixinServiceLaunchWrapper.logger.error("MixinBootstrap.doInit() called during a tweak constructor!");
+}
+```
+
+and `findInStackTrace` returns **0** immediately when the current thread is not named `main`:
+
+```java
+if (!"main".equals(currentThread.getName())) {
+    return 0;
+}
+```
+
+So on any launcher that starts the server from a worker thread (GravitLauncher and many others), the check returns `0 < 4` and fires - regardless of the actual call site, which here is the normal production path: `acceptOptions` invoked from inside `Launch.launch` (RFB 1.1.0 line ~234).
+
+This is not specific to any one launcher: the same ERROR appears in plain vanilla Forge dev launches where the thread is named `Client thread` (publicly visible example: a Gradle-run 1.7.10 dev client log showing `[Client thread/ERROR]: MixinBootstrap.doInit() called during a tweak constructor!`).
+
+## Why the obvious workaround is dangerous
+
+Simply renaming the launch thread to `main` does NOT fix the console - it flips a different code path. The same `findInStackTrace` result also feeds `getInitialPhase()` (`> 132` -> `Phase.DEFAULT`). With a `main`-named thread the launch line number (~219 in RFB) exceeds 132, so `MixinBootstrap.start()` takes the `Phase.DEFAULT` branch and logs instead: `Initialising mixin subsystem after game pre-init phase! Some mixins may be skipped.` - trading one false ERROR for another and changing the mixin startup phase of an otherwise working setup.
+
+## Suggested fix
+
+Make the heuristic actually reflect its intent:
+
+- resolve the `Launch.launch` frame independently of the thread name (drop the `main` early-return, or fall back to scanning the stack anyway), and only log when the frame is genuinely absent or the call happens outside the tweaker flow; or
+- downgrade this particular message to `debug`/`warn`, since being called from `acceptOptions` during a tweaker installation is the designed production path.
+
+Happy to test a patch against the GTNH stack if helpful.
+
+---
+
+## Issue 2 — GTNewHorizons/GTNHLib
+
+**Заголовок:**
+`TeamManager.getTeamByPlayer logs ERROR on the normal "player has no team yet" path that getOrCreateTeam takes on first login`
+
+**Тело:**
+
+## What happens
+
+On a 1.7.10 server (GTNHLib 0.12.14, GTNH stack), every player's first login logs:
+
+```
+[ERROR] Unable to find team for player <uuid> (<name>)
+```
+
+Login itself succeeds and the player does get a team - the message is alarming but harmless. On a fresh server it fires for every player who ever logs in, which server owners naturally read as a data problem.
+
+## Root cause
+
+`ServerEventHandler.onPlayerLogin` calls `TeamManager.getOrCreateTeam(name, uuid)`, which is documented to guarantee a non-null team:
+
+```java
+public static Team getOrCreateTeam(String playerName, UUID playerUuid) {
+    Team existing = getTeamByPlayer(playerUuid);
+    if (existing != null) return existing;
+    return createTeam(playerName, playerUuid);
+}
+```
+
+But `getTeamByPlayer` is `@Nullable` by contract ("It is generally recommended to use getOrCreateTeam ... as this guarantees a non-null team!") - and yet it logs at ERROR when it returns null:
+
+```java
+PLAYER_TEAM_CACHE.remove(playerUuid);
+GTNHLib.LOG.error("Unable to find team for player {} ({})", playerUuid, ServerPlayerUtils.getPlayerName(playerUuid));
+return null;
+```
+
+On the first login of any player, "no team yet" is the expected state, not an error: `getOrCreateTeam` then creates the team and `TeamNetwork.sendPlayerAllTeamData` syncs it fine. A nullable query method should not log ERROR for a contractually valid null - callers that need the guarantee are told to use `getOrCreateTeam`.
+
+## Suggested fix
+
+Downgrade the message in `getTeamByPlayer` to `debug`/`trace` (or drop it and let callers that consider null exceptional log it themselves). One-line change; behavior stays identical.
+
+---
+
+## Issue 3 — GTNewHorizons/RetroFuturaBootstrap
+
+**Заголовок:**
+`"Duplicate tweaker class" WARN fires on every repeat even though the GTNH stack intentionally declares MixinTweaker in three jars`
+
+**Тело:**
+
+## What happens
+
+On a standard GTNH 1.7.10 setup (`+unimixins-all`, GTNHLib, Hodgepodge), every server start logs:
+
+```
+[WARN] Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker
+[WARN] Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker
+```
+
+## Context
+
+All three GTNH jars declare `TweakClass: org.spongepowered.asm.launch.MixinTweaker` in their manifests **by design**, so that each jar also works when installed standalone. RFB de-duplicates correctly (`Launch.java`: `dedupTweakClasses` set, one tweaker constructed, deterministic order because the `+`-prefixed unimixins jar sorts first) - the warning is the only artifact, and it repeats on every single startup for a configuration that is the intended one for the whole GTNH ecosystem.
+
+## Suggested fix
+
+Since de-duplication already guarantees exactly one tweaker instance, the per-repeat WARN adds no actionable information for this case. Options:
+
+- log one INFO line listing all jars that declared the tweaker class (e.g. `Tweaker org.spongepowered.asm.launch.MixinTweaker declared by 3 jars (unimixins-all, GTNHLib, Hodgepodge); using first`), or
+- downgrade repeats of the same class to `debug`, keeping a `warn` for genuinely suspicious cases (same class declared by jars with conflicting content is still fine after dedup, but a human-readable single line is better than N identical warnings).
+
+Happy to test a patch.

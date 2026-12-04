@@ -123,7 +123,8 @@ third-party cosmetics, and what can only be fixed upstream.
   after). Renaming the launch thread to `main` from the core was deliberately NOT
   done: the same heuristic also picks the mixin startup phase (`PREINIT` ->
   `DEFAULT`, via a line-number threshold in RFB's Launch), which would change the
-  verified working configuration. An issue was opened against UniMixins.
+  verified working configuration. A ready-to-file issue text lives in
+  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (the sandbox GitHub token cannot open issues on other repos).
 * `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
   org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` - Hodgepodge
   unconditionally warns whenever `org.bukkit.World` is on the class path (it has to
@@ -134,8 +135,9 @@ third-party cosmetics, and what can only be fixed upstream.
   TweakClass is declared in the manifests of all three stack jars (unimixins,
   GTNHLib, Hodgepodge) - upstream does this so each jar also works standalone. RFB
   (RetroFuturaBootstrap) de-duplicates tweakers and warns about every repeat. One
-  instance is constructed, order is deterministic (`+unimixins` sorts first). An
-  issue was opened against RFB about quieter logging.
+  instance is constructed, order is deterministic (`+unimixins` sorts first). A
+  ready-to-file issue text about quieter logging lives in
+  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md).
 * `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` - the
   Hodgepodge mixin `MixinForgeVersion_FixUpdateCheck` fixes the Forge update-check
   URL (http -> https) inside the anonymous thread `ForgeVersion$1`. The core
@@ -148,8 +150,7 @@ third-party cosmetics, and what can only be fixed upstream.
   "player has no team yet" path (first login) that query logs an ERROR and returns
   null, and then the team is created and sync proceeds normally. This is a
   log-level bug in GTNHLib (a @Nullable query should not log ERROR): the player
-  does get a team, login succeeds, no data is lost. An issue was opened against
-  GTNHLib.
+  does get a team, login succeeds, no data is lost. A ready-to-file issue text lives in the same file.
 * `This world was saved by mod ... version X, but now version Y` - normal INFO after
   a core/mod update.
 

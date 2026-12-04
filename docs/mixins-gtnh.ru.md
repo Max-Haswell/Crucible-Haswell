@@ -123,8 +123,9 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   Subsystem ...` и `Initialised Mixin FML Remapper Adapter` сразу после).
   Переименование потока запуска в `main` из ядра сознательно НЕ сделано: та же
   эвристика меняет и стартовую фазу Mixin (`PREINIT` -> `DEFAULT`, порог по номеру
-  строки в RFB Launch), что сломало бы проверенную конфигурацию. Открыт issue в
-  UniMixins.
+  строки в RFB Launch), что сломало бы проверенную конфигурацию. Текст issue подготовлен в
+  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (у агента нет прав
+  публиковать issue в чужих репозиториях).
 * `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
   org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` —
   HodgepodgeCore безусловно предупреждает, если в classpath есть `org.bukkit.World`
@@ -136,7 +137,7 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   Hodgepodge) — так сделано апстримом, чтобы каждый jar работал и по отдельности.
   RFB (RetroFuturaBootstrap) дедуплицирует твикеры и предупреждает о каждом
   дубкате. Конструкция одна, порядок детерминированный (`+unimixins` первый).
-  Открыт issue в RFB о более тихом логировании.
+  Текст issue о более тихом логировании - в том же файле.
 * `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` —
   Hodgepodge-миксин `MixinForgeVersion_FixUpdateCheck` чинит URL проверки
   обновлений Forge (http -> https) в анонимном потоке `ForgeVersion$1`. Ядро
@@ -151,7 +152,7 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   возвращает null; затем команда создаётся и синхронизация проходит нормально.
   Это баг уровня логирования в GTNHLib (nullable-запрос не должен логировать
   ERROR): у игрока команда есть, вход проходит штатно, потери данных нет.
-  Открыт issue в GTNHLib.
+  Текст issue - в том же файле.
 * `Этот мир был сохранён модом ... версия X, а теперь версия Y` — штатный INFO о
   несовпадении версий после обновления ядра/мода.
 * `SLF4J`-строки до обновления ядра до v62 — см. выше; после v62 исчезли.
