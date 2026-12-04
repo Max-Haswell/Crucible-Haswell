@@ -133,11 +133,14 @@ third-party cosmetics, and what can only be fixed upstream.
   there is nothing to update in any config file. Purely informational.
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
   TweakClass is declared in the manifests of all three stack jars (unimixins,
-  GTNHLib, Hodgepodge) - upstream does this so each jar also works standalone. RFB
-  (RetroFuturaBootstrap) de-duplicates tweakers and warns about every repeat. One
-  instance is constructed, order is deterministic (`+unimixins` sorts first). A
-  ready-to-file issue text about quieter logging lives in
-  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md).
+  GTNHLib, Hodgepodge) - upstream does this so each jar also works standalone. Each
+  declaration used to reach the launchwrapper `TweakClasses` queue through
+  `FMLTweaker.injectCascadingTweak` as a plain `add()`, queuing the class three
+  times; RFB (RetroFuturaBootstrap) de-duplicates tweakers but logs a warning for
+  every repeat. The core now queues each distinct tweaker once (patch
+  `FMLTweaker.java.patch`: `injectCascadingTweak` adds only when the class is not
+  already queued), so a single MixinTweaker is queued and constructed
+  (`+unimixins` sorts first) and the warning no longer appears.
 * `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` - the
   Hodgepodge mixin `MixinForgeVersion_FixUpdateCheck` fixes the Forge update-check
   URL (http -> https) by rewriting the `new URL(String)` argument inside the

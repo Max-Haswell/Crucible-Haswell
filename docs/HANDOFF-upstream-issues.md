@@ -122,6 +122,13 @@ Downgrade the message in `getTeamByPlayer` to `debug`/`trace` (or drop it and le
 
 ## Issue 3 — GTNewHorizons/RetroFuturaBootstrap
 
+> **Примечание (HaswellCore):** ядро теперь дедуплицирует каскад твикеров локально —
+> патч `FMLTweaker.java.patch` (`injectCascadingTweak` добавляет класс в очередь
+> `TweakClasses` только если его там ещё нет), поэтому три объявления MixinTweaker из
+> манифестов больше не попадают в очередь тройным `add()`, и это предупреждение при
+> запуске HaswellCore не возникает. Для нашего стека issue больше не требуется; текст
+> ниже оставлен как валидное замечание о поведении RFB для других загрузчиков.
+
 **Заголовок:**
 `"Duplicate tweaker class" WARN fires on every repeat even though the GTNH stack intentionally declares MixinTweaker in three jars`
 

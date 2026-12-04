@@ -11,3 +11,20 @@
          }
          catch (SecurityException se)
          {
+@@ -167,7 +169,15 @@
+     public void injectCascadingTweak(String tweakClassName)
+     {
+         @SuppressWarnings("unchecked")
+         List<String> tweakClasses = (List<String>) Launch.blackboard.get("TweakClasses");
+-        tweakClasses.add(tweakClassName);
++        // HaswellCore - the GTNH stack declares the same TweakClass
++        // (org.spongepowered.asm.launch.MixinTweaker) in the manifests of several jars
++        // (unimixins, GTNHLib, Hodgepodge) so each jar also works standalone. The plain
++        // add() queued it once per jar, and RFB's launch loop then built the first and
++        // logged "Duplicate tweaker class" for each repeat. Queue each distinct class once.
++        if (!tweakClasses.contains(tweakClassName))
++        {
++            tweakClasses.add(tweakClassName);
++        }
+     }
+ }

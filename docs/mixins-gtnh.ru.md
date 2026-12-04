@@ -135,9 +135,13 @@ Hodgepodge. Статусы честные: что исправлено в ядр
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) —
   TweakClass объявлен в манифестах всех трёх jar стека (unimixins, GTNHLib,
   Hodgepodge) — так сделано апстримом, чтобы каждый jar работал и по отдельности.
-  RFB (RetroFuturaBootstrap) дедуплицирует твикеры и предупреждает о каждом
-  дубкате. Конструкция одна, порядок детерминированный (`+unimixins` первый).
-  Текст issue о более тихом логировании - в том же файле.
+  Раньше каждое такое объявление попадало в очередь `TweakClasses` launchwrapper
+  через `FMLTweaker.injectCascadingTweak` обычным `add()`, поэтому класс ставился
+  в очередь трижды, а RFB (RetroFuturaBootstrap), дедуплицируя твикеры, писал
+  предупреждение о каждом дубкате. Ядро теперь ставит каждый уникальный твикер в
+  очередь один раз (патч `FMLTweaker.java.patch`: `injectCascadingTweak` добавляет
+  только если класс ещё не в очереди), поэтому MixinTweaker ставится и
+  конструируется один раз (`+unimixins` первый), и предупреждение исчезло.
 * `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` —
   Hodgepodge-миксин `MixinForgeVersion_FixUpdateCheck` чинит URL проверки
   обновлений Forge (http -> https), подменяя аргумент `new URL(String)` внутри
