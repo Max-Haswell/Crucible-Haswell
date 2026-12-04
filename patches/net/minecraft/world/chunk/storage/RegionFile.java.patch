@@ -1,6 +1,6 @@
 --- ../src-base/minecraft/net/minecraft/world/chunk/storage/RegionFile.java
 +++ ../src-work/minecraft/net/minecraft/world/chunk/storage/RegionFile.java
-@@ -1,373 +1,339 @@
+@@ -1,373 +1,367 @@
  package net.minecraft.world.chunk.storage;
  
 -import java.io.BufferedInputStream;
@@ -45,6 +45,20 @@
 +            return new Deflater();
 +        }
 +    };
++    // HaswellCore (Hodgepodge compat): Hodgepodge's MixinRegionFile_FastChunkCompression
++    // redirects the vanilla single-argument DeflaterOutputStream call in
++    // getChunkDataOutputStream to its pooled stream. Detect Hodgepodge once and delegate
++    // the pooling to it, so both optimizations never fight over the same call site.
++    private static final boolean HASWELL_HODGEPODGE_DEFLATER = detectHodgepodgeDeflater();
++
++    private static boolean detectHodgepodgeDeflater() {
++        try {
++            Class.forName("com.mitchej123.hodgepodge.util.ReusableChunkDeflaterOutputStream", false, RegionFile.class.getClassLoader());
++            return true;
++        } catch (Throwable ignored) {
++            return false;
++        }
++    }
      private final File fileName;
 -    private RandomAccessFile dataFile;
      private final int[] offsets = new int[1024];
@@ -332,11 +346,25 @@
 +        if (this.outOfBounds(x, z)) {
 +            return null;
 +        }
-+        // HaswellCore (UltramineCore #177): reset and reuse this thread's deflater
++        // HaswellCore (UltramineCore #177): with Hodgepodge installed keep the vanilla
++        // single-argument DeflaterOutputStream call - Hodgepodge's @Redirect(NEW
++        // DeflaterOutputStream) must see exactly that call and nothing else.
++        if (HASWELL_HODGEPODGE_DEFLATER) {
++            return new DataOutputStream(new java.io.BufferedOutputStream(new DeflaterOutputStream(new RegionFile.ChunkBuffer(x, z))));
++        }
++        // HaswellCore (UltramineCore #177): pooled deflater via a helper so the
++        // two-argument constructor stays out of getChunkDataOutputStream.
++        return new DataOutputStream(new java.io.BufferedOutputStream(haswellPooledDeflaterStream(new RegionFile.ChunkBuffer(x, z))));
+     }
++
++    // HaswellCore (UltramineCore #177 + Hodgepodge compat): pooled deflater factory in
++    // its own method, so the mixin's NEW-target in getChunkDataOutputStream matches only
++    // the single-argument constructor call above.
++    private static DeflaterOutputStream haswellPooledDeflaterStream(OutputStream out) {
 +        Deflater deflater = HASWELL_DEFLATER.get();
 +        deflater.reset();
-+        return new DataOutputStream(new java.io.BufferedOutputStream(new DeflaterOutputStream(new RegionFile.ChunkBuffer(x, z), deflater))); // Spigot - BufferedOutputStream improves file write performance
-     }
++        return new DeflaterOutputStream(out, deflater);
++    }
  
 -    protected synchronized void write(int p_76706_1_, int p_76706_2_, byte[] p_76706_3_, int p_76706_4_)
 -    {
