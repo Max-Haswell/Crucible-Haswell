@@ -8,7 +8,7 @@
  
  public class EntityItemFrame extends EntityHanging
  {
-@@ -45,6 +46,13 @@
+@@ -45,6 +19,13 @@
          {
              if (!this.worldObj.isRemote)
              {
@@ -22,7 +22,25 @@
                  this.func_146065_b(p_70097_1_.getEntity(), false);
                  this.setDisplayedItem((ItemStack)null);
              }
-@@ -115,7 +123,7 @@
+@@ -82,7 +32,17 @@
+ 
+     public void func_146065_b(Entity p_146065_1_, boolean p_146065_2_)
+     {
+         ItemStack itemstack = this.getDisplayedItem();
++        // HaswellCore start - UltramineCore #187: clear the displayed item the moment it is read
++        // for dropping. Vanilla only clears it afterwards in attackEntityFrom, and onBroken does not
++        // clear it at all, so two drop triggers in the same tick (left-click plus a piston, say)
++        // each read the still-set item and drop it twice. Clearing here makes the second read see
++        // null; the local copy above is what gets dropped, so nothing is lost.
++        if (itemstack != null && !this.worldObj.isRemote)
++        {
++            this.setDisplayedItem((ItemStack)null);
++        }
++        // HaswellCore end
+ 
+         if (p_146065_1_ instanceof EntityPlayer)
+         {
+@@ -115,7 +49,7 @@
              if (p_110131_1_.getItem() == Items.filled_map)
              {
                  MapData mapdata = ((ItemMap)p_110131_1_.getItem()).getMapData(p_110131_1_, this.worldObj);
@@ -31,7 +49,7 @@
              }
  
              p_110131_1_.setItemFrame((EntityItemFrame)null);
-@@ -203,4 +211,11 @@
+@@ -203,4 +56,11 @@
  
          return true;
      }

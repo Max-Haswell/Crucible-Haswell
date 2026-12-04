@@ -7,7 +7,7 @@
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
  import java.util.Collection;
-@@ -20,11 +21,9 @@
+@@ -20,11 +7,9 @@
  import net.minecraft.entity.item.EntityXPOrb;
  import net.minecraft.entity.monster.EntityZombie;
  import net.minecraft.entity.passive.EntityPig;
@@ -19,7 +19,7 @@
  import net.minecraft.item.Item;
  import net.minecraft.item.ItemArmor;
  import net.minecraft.item.ItemStack;
-@@ -50,14 +49,30 @@
+@@ -50,14 +16,30 @@
  import net.minecraft.world.World;
  import net.minecraft.world.WorldServer;
  import net.minecraftforge.common.ForgeHooks;
@@ -52,7 +52,7 @@
      private final ItemStack[] previousEquipment = new ItemStack[5];
      public boolean isSwingInProgress;
      public int swingProgressInt;
-@@ -83,7 +98,7 @@
+@@ -83,7 +46,7 @@
      public float rotationYawHead;
      public float prevRotationYawHead;
      public float jumpMovementFactor = 0.02F;
@@ -61,7 +61,7 @@
      protected int recentlyHit;
      protected boolean dead;
      protected int entityAge;
-@@ -93,7 +108,7 @@
+@@ -93,7 +53,7 @@
      protected float field_70763_ax;
      protected float field_70741_aB;
      protected int scoreValue;
@@ -70,7 +70,7 @@
      protected boolean isJumping;
      public float moveStrafing;
      public float moveForward;
-@@ -104,21 +119,26 @@
+@@ -104,21 +60,26 @@
      protected double newPosZ;
      protected double newRotationYaw;
      protected double newRotationPitch;
@@ -100,7 +100,7 @@
          this.preventEntitySpawning = true;
          this.field_70770_ap = (float)(Math.random() + 1.0D) * 0.01F;
          this.setPosition(this.posX, this.posY, this.posZ);
-@@ -173,7 +193,18 @@
+@@ -173,7 +86,18 @@
              }
              else if (!this.worldObj.isRemote && this.fallDistance > 3.0F)
              {
@@ -120,7 +120,7 @@
              }
  
              block.onFallenUpon(this.worldObj, i, j, k, this, this.fallDistance);
-@@ -234,7 +265,12 @@
+@@ -234,7 +104,12 @@
          }
          else
          {
@@ -134,7 +134,7 @@
          }
  
          if (this.isEntityAlive() && this.isWet())
-@@ -299,6 +335,22 @@
+@@ -299,6 +116,22 @@
          this.worldObj.theProfiler.endSection();
      }
  
@@ -157,7 +157,7 @@
      public boolean isChild()
      {
          return false;
-@@ -308,22 +360,21 @@
+@@ -308,22 +138,21 @@
      {
          ++this.deathTime;
  
@@ -189,7 +189,7 @@
              this.setDead();
  
              for (i = 0; i < 20; ++i)
-@@ -485,6 +536,22 @@
+@@ -485,6 +159,22 @@
              }
          }
  
@@ -212,7 +212,22 @@
          if (p_70037_1_.hasKey("HealF", 99))
          {
              this.setHealth(p_70037_1_.getFloat("HealF"));
-@@ -614,12 +681,14 @@
+@@ -508,7 +181,13 @@
+         }
+ 
+         this.hurtTime = p_70037_1_.getShort("HurtTime");
+-        this.deathTime = p_70037_1_.getShort("DeathTime");
++        // HaswellCore start - UltramineCore #182: clamp the loaded death timer. The death pipeline
++        // fires on deathTime == 20 exactly; a mob saved mid-death-animation (crash or restart inside
++        // the 20-tick window) loads with deathTime >= 20, misses that equality forever and stays
++        // frozen at 0 health, unkillable. Clamping to 19 replays the animation once, so the mob
++        // dies properly on the next tick.
++        this.deathTime = Math.min(p_70037_1_.getShort("DeathTime"), 19);
++        // HaswellCore end
+         this.attackTime = p_70037_1_.getShort("AttackTime");
+     }
+ 
+@@ -614,12 +194,14 @@
  
      public boolean isPotionActive(int p_82165_1_)
      {
@@ -229,7 +244,7 @@
      }
  
      public PotionEffect getActivePotionEffect(Potion p_70660_1_)
-@@ -710,25 +779,66 @@
+@@ -710,25 +208,66 @@
          }
      }
  
@@ -297,7 +312,7 @@
          this.dataWatcher.updateObject(6, Float.valueOf(MathHelper.clamp_float(p_70606_1_, 0.0F, this.getMaxHealth())));
      }
  
-@@ -757,11 +867,12 @@
+@@ -757,11 +274,12 @@
              }
              else
              {
@@ -312,7 +327,7 @@
  
                  this.limbSwingAmount = 1.5F;
                  boolean flag = true;
-@@ -773,16 +884,27 @@
+@@ -773,16 +286,27 @@
                          return false;
                      }
  
@@ -343,7 +358,7 @@
                      this.hurtTime = this.maxHurtTime = 10;
                  }
  
-@@ -938,6 +1060,22 @@
+@@ -938,6 +313,22 @@
  
              if (!ForgeHooks.onLivingDrops(this, p_70645_1_, capturedDrops, i, recentlyHit > 0, j))
              {
@@ -366,7 +381,7 @@
                  for (EntityItem item : capturedDrops)
                  {
                      worldObj.spawnEntityInWorld(item);
-@@ -1010,8 +1148,17 @@
+@@ -1010,8 +335,17 @@
  
          if (i > 0)
          {
@@ -385,7 +400,7 @@
              int j = MathHelper.floor_double(this.posX);
              int k = MathHelper.floor_double(this.posY - 0.20000000298023224D - (double)this.yOffset);
              int l = MathHelper.floor_double(this.posZ);
-@@ -1065,7 +1212,7 @@
+@@ -1065,7 +352,7 @@
          {
              int i = 25 - this.getTotalArmorValue();
              float f1 = p_70655_2_ * (float)i;
@@ -394,7 +409,7 @@
              p_70655_2_ = f1 / 25.0F;
          }
  
-@@ -1089,7 +1236,8 @@
+@@ -1089,7 +359,8 @@
              int j;
              float f1;
  
@@ -404,7 +419,7 @@
              {
                  i = (this.getActivePotionEffect(Potion.resistance).getAmplifier() + 1) * 5;
                  j = 25 - i;
-@@ -1122,26 +1270,218 @@
+@@ -1122,26 +367,218 @@
          }
      }
  
@@ -634,7 +649,7 @@
      }
  
      public CombatTracker func_110142_aN()
-@@ -1558,6 +1898,7 @@
+@@ -1558,6 +585,7 @@
      public void onUpdate()
      {
          if (ForgeHooks.onLivingUpdate(this)) return;
@@ -642,7 +657,7 @@
          super.onUpdate();
  
          if (!this.worldObj.isRemote)
-@@ -1608,7 +1949,9 @@
+@@ -1608,7 +592,9 @@
              }
          }
  
@@ -652,7 +667,7 @@
          double d0 = this.posX - this.prevPosX;
          double d1 = this.posZ - this.prevPosZ;
          float f = (float)(d0 * d0 + d1 * d1);
-@@ -1621,7 +1964,8 @@
+@@ -1621,7 +601,8 @@
          {
              f3 = 1.0F;
              f2 = (float)Math.sqrt((double)f) * 3.0F;
@@ -662,7 +677,7 @@
          }
  
          if (this.swingProgress > 0.0F)
-@@ -1682,6 +2026,7 @@
+@@ -1682,6 +609,7 @@
  
          this.worldObj.theProfiler.endSection();
          this.field_70764_aw += f2;
@@ -670,7 +685,7 @@
      }
  
      protected float func_110146_f(float p_110146_1_, float p_110146_2_)
-@@ -1757,6 +2102,7 @@
+@@ -1757,6 +616,7 @@
              this.motionZ = 0.0D;
          }
  
@@ -678,7 +693,7 @@
          this.worldObj.theProfiler.startSection("ai");
  
          if (this.isMovementBlocked())
-@@ -1783,6 +2129,7 @@
+@@ -1783,6 +623,7 @@
              }
          }
  
@@ -686,7 +701,7 @@
          this.worldObj.theProfiler.endSection();
          this.worldObj.theProfiler.startSection("jump");
  
-@@ -1811,13 +2158,17 @@
+@@ -1811,13 +630,17 @@
          this.moveStrafing *= 0.98F;
          this.moveForward *= 0.98F;
          this.randomYawVelocity *= 0.9F;
@@ -704,7 +719,7 @@
          }
  
          this.worldObj.theProfiler.endSection();
-@@ -1829,17 +2180,36 @@
+@@ -1829,17 +647,36 @@
      {
          List list = this.worldObj.getEntitiesWithinAABBExcludingEntity(this, this.boundingBox.expand(0.20000000298023224D, 0.0D, 0.20000000298023224D));
  

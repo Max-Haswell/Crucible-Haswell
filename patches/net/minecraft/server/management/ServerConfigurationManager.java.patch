@@ -9,7 +9,7 @@
  import cpw.mods.fml.relauncher.Side;
  import cpw.mods.fml.relauncher.SideOnly;
  import java.io.File;
-@@ -19,6 +21,9 @@
+@@ -19,6 +14,9 @@
  import java.util.Map;
  import java.util.UUID;
  import java.util.Map.Entry;
@@ -19,7 +19,7 @@
  import net.minecraft.entity.Entity;
  import net.minecraft.entity.EntityList;
  import net.minecraft.entity.player.EntityPlayer;
-@@ -40,6 +45,7 @@
+@@ -40,6 +23,7 @@
  import net.minecraft.network.play.server.S39PacketPlayerAbilities;
  import net.minecraft.network.play.server.S3EPacketTeams;
  import net.minecraft.network.play.server.S3FPacketCustomPayload;
@@ -27,7 +27,7 @@
  import net.minecraft.potion.PotionEffect;
  import net.minecraft.scoreboard.Score;
  import net.minecraft.scoreboard.ScoreObjective;
-@@ -50,9 +56,7 @@
+@@ -50,9 +30,7 @@
  import net.minecraft.server.MinecraftServer;
  import net.minecraft.stats.StatList;
  import net.minecraft.stats.StatisticsFile;
@@ -37,7 +37,7 @@
  import net.minecraft.util.IChatComponent;
  import net.minecraft.util.MathHelper;
  import net.minecraft.world.Teleporter;
-@@ -63,10 +67,40 @@
+@@ -63,10 +37,40 @@
  import net.minecraft.world.demo.DemoWorldManager;
  import net.minecraft.world.storage.IPlayerFileData;
  import net.minecraft.world.storage.SaveHandler;
@@ -78,12 +78,13 @@
  public abstract class ServerConfigurationManager
  {
      public static final File field_152613_a = new File("banned-players.json");
-@@ -76,14 +110,14 @@
+@@ -76,14 +77,15 @@
      private static final Logger logger = LogManager.getLogger();
      private static final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd \'at\' HH:mm:ss z");
      private final MinecraftServer mcServer;
 -    public final List playerEntityList = new ArrayList();
 +    public final List playerEntityList = new SnapshotIteratingArrayList(); // HaswellCore - async chat and plugins iterate it off the main thread while logins add to it; mods cast it to ArrayList
++    private final java.util.concurrent.ConcurrentHashMap<String, Long> haswell_pendingLogins = new java.util.concurrent.ConcurrentHashMap<String, Long>(); // HaswellCore - UltramineCore #178: in-progress logins by lowercase name; processLogin only sees joined players, so two logins racing through attemptLogin both used to succeed
      private final UserListBans bannedPlayers;
      private final BanList bannedIPs;
      private final UserListOps ops;
@@ -96,7 +97,7 @@
      protected int maxPlayers;
      private int viewDistance;
      private WorldSettings.GameType gameType;
-@@ -91,8 +125,17 @@
+@@ -91,8 +92,17 @@
      private int playerPingIndex;
      private static final String __OBFID = "CL_00001423";
  
@@ -114,7 +115,7 @@
          this.bannedPlayers = new UserListBans(field_152613_a);
          this.bannedIPs = new BanList(field_152614_b);
          this.ops = new UserListOps(field_152615_c);
-@@ -131,12 +174,32 @@
+@@ -131,12 +109,32 @@
              s1 = p_72355_1_.getSocketAddress().toString();
          }
  
@@ -149,7 +150,7 @@
          nethandlerplayserver.sendPacket(new S3FPacketCustomPayload("MC|Brand", this.getServerInstance().getServerModName().getBytes(Charsets.UTF_8)));
          nethandlerplayserver.sendPacket(new S05PacketSpawnPosition(chunkcoordinates.posX, chunkcoordinates.posY, chunkcoordinates.posZ));
          nethandlerplayserver.sendPacket(new S39PacketPlayerAbilities(p_72355_2_.capabilities));
-@@ -145,6 +208,7 @@
+@@ -145,6 +141,7 @@
          p_72355_2_.func_147099_x().func_150884_b(p_72355_2_);
          this.func_96456_a((ServerScoreboard)worldserver.getScoreboard(), p_72355_2_);
          this.mcServer.func_147132_au();
@@ -157,7 +158,7 @@
          ChatComponentTranslation chatcomponenttranslation;
  
          if (!p_72355_2_.getCommandSenderName().equalsIgnoreCase(s))
-@@ -158,6 +222,7 @@
+@@ -158,6 +148,7 @@
  
          chatcomponenttranslation.getChatStyle().setColor(EnumChatFormatting.YELLOW);
          this.sendChatMsg(chatcomponenttranslation);
@@ -165,7 +166,7 @@
          this.playerLoggedIn(p_72355_2_);
          nethandlerplayserver.setPlayerLocation(p_72355_2_.posX, p_72355_2_.posY, p_72355_2_.posZ, p_72355_2_.rotationYaw, p_72355_2_.rotationPitch);
          this.updateTimeAndWeatherForPlayer(p_72355_2_, worldserver);
-@@ -172,6 +237,7 @@
+@@ -172,6 +155,7 @@
          while (iterator.hasNext())
          {
              PotionEffect potioneffect = (PotionEffect)iterator.next();
@@ -173,7 +174,7 @@
              nethandlerplayserver.sendPacket(new S1DPacketEntityEffect(p_72355_2_.getEntityId(), potioneffect));
          }
  
-@@ -192,7 +258,7 @@
+@@ -192,7 +162,7 @@
          }
      }
  
@@ -182,7 +183,7 @@
      {
          HashSet hashset = new HashSet();
          Iterator iterator = p_96456_1_.getTeams().iterator();
-@@ -225,6 +291,7 @@
+@@ -225,6 +169,7 @@
  
      public void setPlayerManager(WorldServer[] p_72364_1_)
      {
@@ -190,7 +191,7 @@
          this.playerNBTManagerObj = p_72364_1_[0].getSaveHandler().getSaveHandler();
      }
  
-@@ -248,7 +315,7 @@
+@@ -248,7 +176,7 @@
  
      public NBTTagCompound readPlayerDataFromFile(EntityPlayerMP p_72380_1_)
      {
@@ -199,7 +200,7 @@
          NBTTagCompound nbttagcompound1;
  
          if (p_72380_1_.getCommandSenderName().equals(this.mcServer.getServerOwner()) && nbttagcompound != null)
-@@ -279,6 +346,7 @@
+@@ -279,6 +183,7 @@
              return ((SaveHandler)this.playerNBTManagerObj).getPlayerNBT(player);
          }
      }
@@ -207,7 +208,7 @@
      protected void writePlayerData(EntityPlayerMP p_72391_1_)
      {
          if (p_72391_1_.playerNetServerHandler == null) return;
-@@ -294,18 +362,60 @@
+@@ -294,18 +190,61 @@
  
      public void playerLoggedIn(EntityPlayerMP p_72377_1_)
      {
@@ -215,6 +216,7 @@
 +        cserver.detectListNameConflict(p_72377_1_); // CraftBukkit
 +        // this.sendPacketToAllPlayers(new S38PacketPlayerListItem(p_72377_1_.getCommandSenderName(), true, 1000)); // CraftBukkit - replaced with loop below
          this.playerEntityList.add(p_72377_1_);
++        haswell_pendingLogins.remove(p_72377_1_.getCommandSenderName().toLowerCase(java.util.Locale.ENGLISH)); // HaswellCore - UltramineCore #178: the join completed; free the in-progress slot so the next login for this account is not blocked
          WorldServer worldserver = this.mcServer.worldServerForDimension(p_72377_1_.dimension);
 +        // CraftBukkit start
 +        PlayerJoinEvent playerJoinEvent = new PlayerJoinEvent(this.cserver.getPlayer(p_72377_1_), "\u00A7e" + p_72377_1_.getCommandSenderName()
@@ -272,7 +274,7 @@
      }
  
      public void updatePlayerPertinentChunks(EntityPlayerMP p_72358_1_)
-@@ -313,14 +423,33 @@
+@@ -313,14 +251,33 @@
          p_72358_1_.getServerForPlayer().getPlayerManager().updatePlayerPertinentChunks(p_72358_1_);
      }
  
@@ -308,7 +310,7 @@
          {
              worldserver.removePlayerEntityDangerously(p_72367_1_.ridingEntity);
              logger.debug("removing player mount");
-@@ -329,9 +458,35 @@
+@@ -329,9 +284,35 @@
          worldserver.removeEntity(p_72367_1_);
          worldserver.getPlayerManager().removePlayer(p_72367_1_);
          this.playerEntityList.remove(p_72367_1_);
@@ -347,7 +349,7 @@
      }
  
      public String allowUserToConnect(SocketAddress p_148542_1_, GameProfile p_148542_2_)
-@@ -352,7 +507,7 @@
+@@ -352,7 +319,7 @@
          }
          else if (!this.func_152607_e(p_148542_2_))
          {
@@ -356,7 +358,7 @@
          }
          else if (this.bannedIPs.func_152708_a(p_148542_1_))
          {
-@@ -368,10 +523,77 @@
+@@ -368,10 +326,97 @@
          }
          else
          {
@@ -428,6 +430,26 @@
 +            return null;
 +        }
 +        
++        // HaswellCore start - UltramineCore #178: an account may only be in one login at a time.
++        // CraftBukkit's processLogin kicks same-name players that have already joined, but two
++        // logins racing through attemptLogin both saw an empty player list and both succeeded.
++        // This registry closes that window: a second login while the first is still passing
++        // through attemptLogin..playerLoggedIn is kicked with the standard message. Entries
++        // older than 15s count as stale (client died between attempt and join) and are taken
++        // over, so a reconnect after a crash is never locked out for long.
++        String haswell_loginKey = gameprofile.getName().toLowerCase(java.util.Locale.ENGLISH);
++        Long haswell_prevLogin = haswell_pendingLogins.putIfAbsent(haswell_loginKey, Long.valueOf(System.currentTimeMillis()));
++
++        if (haswell_prevLogin != null && System.currentTimeMillis() - haswell_prevLogin.longValue() < 15000L)
++        {
++            loginlistener.func_147322_a("You logged in from another location");
++            return null;
++        }
++        else if (haswell_prevLogin != null)
++        {
++            haswell_pendingLogins.put(haswell_loginKey, Long.valueOf(System.currentTimeMillis()));
++        }
++        // HaswellCore end
 +        return entity;
 +    }
 +    // CraftBukkit end
@@ -435,7 +457,7 @@
      public EntityPlayerMP createPlayerForUser(GameProfile p_148545_1_)
      {
          UUID uuid = EntityPlayer.func_146094_a(p_148545_1_);
-@@ -410,80 +632,309 @@
+@@ -410,80 +423,309 @@
          return new EntityPlayerMP(this.mcServer, this.mcServer.worldServerForDimension(0), p_148545_1_, (ItemInWorldManager)object);
      }
  
@@ -783,7 +805,7 @@
          return entityplayermp1;
      }
  
-@@ -492,34 +943,112 @@
+@@ -492,34 +732,112 @@
          transferPlayerToDimension(p_72356_1_, p_72356_2_, mcServer.worldServerForDimension(p_72356_2_).getDefaultTeleporter());
      }
  
@@ -916,7 +938,7 @@
      }
  
      public void transferEntityToWorld(Entity p_82448_1_, int p_82448_2_, WorldServer p_82448_3_, WorldServer p_82448_4_, Teleporter teleporter)
-@@ -605,17 +1134,140 @@
+@@ -605,17 +844,140 @@
          p_82448_1_.setWorld(p_82448_4_);
      }
  
@@ -1061,7 +1083,7 @@
          }
      }
  
-@@ -877,13 +1529,24 @@
+@@ -877,13 +984,24 @@
          for (int j = 0; j < this.playerEntityList.size(); ++j)
          {
              EntityPlayerMP entityplayermp = (EntityPlayerMP)this.playerEntityList.get(j);
@@ -1088,7 +1110,7 @@
                  if (d4 * d4 + d5 * d5 + d6 * d6 < p_148543_8_ * p_148543_8_)
                  {
                      entityplayermp.playerNetServerHandler.sendPacket(p_148543_11_);
-@@ -941,13 +1604,16 @@
+@@ -941,13 +1008,16 @@
              p_72354_1_.playerNetServerHandler.sendPacket(new S2BPacketChangeGameState(1, 0.0F));
              p_72354_1_.playerNetServerHandler.sendPacket(new S2BPacketChangeGameState(7, p_72354_2_.getRainStrength(1.0F)));
              p_72354_1_.playerNetServerHandler.sendPacket(new S2BPacketChangeGameState(8, p_72354_2_.getWeightedThunderStrength(1.0F)));
@@ -1106,7 +1128,7 @@
          p_72385_1_.playerNetServerHandler.sendPacket(new S09PacketHeldItemChange(p_72385_1_.inventory.currentItem));
      }
  
-@@ -961,9 +1627,17 @@
+@@ -961,9 +1024,17 @@
          return this.maxPlayers;
      }
  
@@ -1125,7 +1147,7 @@
      }
  
      public void setWhiteListEnabled(boolean p_72371_1_)
-@@ -1032,12 +1706,30 @@
+@@ -1032,12 +1041,30 @@
  
      public void removeAllPlayers()
      {
@@ -1158,7 +1180,7 @@
      public void sendChatMsgImpl(IChatComponent p_148544_1_, boolean p_148544_2_)
      {
          this.mcServer.addChatMessage(p_148544_1_);
-@@ -1058,17 +1750,18 @@
+@@ -1058,17 +1071,18 @@
          {
              File file1 = new File(this.mcServer.worldServerForDimension(0).getSaveHandler().getWorldDirectory(), "stats");
              File file2 = new File(file1, uuid.toString() + ".json");

@@ -1,16 +1,9 @@
-# Запрошенные файлы базовых исходников (clean.jar) для авторинга патчей.
-# Формат: путь внутри clean.jar, по одному на строке; '#' и пустые строки игнорируются.
+# HaswellCore base-source extract request - round 3
 #
-# Нужны для остатка списка B UltramineCore-2.0 (docs/ultraminecore.ru.md):
-#   UC #182 - зависание «полу-мёртвых» мобов (0 HP, которых нельзя убить)
-#             -> EntityLivingBase
-#   UC #187 - дюп через рамку: func_146065_b читает отображаемый предмет и не очищает
-#             его мгновенно (двойной вызов в один тик = дюп; ср. Hodgepodge
-#             MixinEntityItemFrame_FixDupe) -> EntityItemFrame
-#   UC #197 - защита от редких NPE многопоточной очереди загрузки чанков
-#             -> ChunkIOExecutor
+# Round 1 (v73 part 1) delivered ServerConfigurationManager + ChunkProviderServer;
+# round 2 (v73 part 2) delivered EntityLivingBase + EntityItemFrame + ChunkIOExecutor.
+# All verified by sha256, all consumed. This round is for the UC #197 hardening
+# (world-liveness guard on the async chunk-load executor stages).
 #
-# Когда базы будут получены и патчи написаны - этот файл удалить.
-net/minecraft/entity/EntityLivingBase.java
-net/minecraft/entity/item/EntityItemFrame.java
-net/minecraftforge/common/chunkio/ChunkIOExecutor.java
+# Files needed (exact paths as used in round 2 annotations):
+net/minecraftforge/common/chunkio/ChunkIOProvider.java
