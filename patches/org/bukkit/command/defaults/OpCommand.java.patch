@@ -16,7 +16,7 @@
  
 -        Command.broadcastCommandMessage(sender, "Opped " + args[0]);
 -        return true;
-+        if(HaswellCoreConfigs.configs.thermos_opConsoleOnly) {
++        if(HaswellCoreConfigs.configs.haswell_opConsoleOnly) {
 +
 +            if(!(sender instanceof Player)) {
 +                player.setOp(true);

@@ -142,16 +142,16 @@ public class HaswellCoreConfigs extends YamlConfig {
     public boolean cauldron_protection_noFallbackAlias = true;
 
     @Comment("Set the OP command to only be allowed to run in console")
-    public boolean thermos_opConsoleOnly = false;
+    public boolean haswell_opConsoleOnly = false;
 
     @Comment("Log material injection event")
-    public boolean thermos_logging_materialInjection = false;
+    public boolean haswell_logging_materialInjection = false;
 
     @Comment("Print the client's full mod list during the join handshake. Default false: the join line keeps only the mod count, so the console stays quiet on modded servers where the list is long. Set true while debugging client/server mod mismatches.")
-    public boolean thermos_logging_clientModList = false;
+    public boolean haswell_logging_clientModList = false;
 
     @Comment("Allow nether portals in dimensions besides overworld")
-    public boolean thermos_allowNetherPortal = false;
+    public boolean haswell_allowNetherPortal = false;
 
     @Comments({"Enable Oversized Chunk to be saved",
             "What is an oversized chunk?",
@@ -298,6 +298,52 @@ public class HaswellCoreConfigs extends YamlConfig {
         } catch (InvalidConfigurationException e) {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * v64: the four settings that lived under the legacy {@code thermos:} config section moved to
+     * {@code haswell:} - the Thermos-era prefix is being phased out. An old HaswellCore.yml still
+     * carries {@code thermos.*} keys, which no field maps to any more: without a migration they
+     * would trip warnUnknownKeys() on every start and their values would be lost. This runs after
+     * the YAML is parsed but before fields are filled, so it copies each old key to its new
+     * {@code haswell.*} path (only when the new path is absent, so an admin's explicit value wins
+     * over the new default) and then drops the whole {@code thermos} section. Idempotent: a config
+     * that already uses {@code haswell.*} has no {@code thermos} section and is left untouched.
+     */
+    @Override
+    public void update(ConfigSection section) {
+        if (section == null || !section.has("thermos")) {
+            return;
+        }
+        boolean migrated = false;
+        migrated |= migrateLegacyThermosKey(section, "opConsoleOnly");
+        migrated |= migrateLegacyThermosKey(section, "logging.materialInjection");
+        migrated |= migrateLegacyThermosKey(section, "logging.clientModList");
+        migrated |= migrateLegacyThermosKey(section, "allowNetherPortal");
+        // The thermos: section maps to no field now - remove it so its stale keys neither warn
+        // as unknown nor linger in the rewritten file.
+        section.remove("thermos");
+        if (migrated) {
+            System.out.println("[HaswellCore] Migrated legacy thermos: config keys to haswell:.");
+        }
+    }
+
+    /**
+     * Copies one {@code thermos.<subPath>} value to {@code haswell.<subPath>} when the old key is
+     * present and the new one is not. Returns true when a value was copied.
+     */
+    private static boolean migrateLegacyThermosKey(ConfigSection section, String subPath) {
+        String legacyPath = "thermos." + subPath;
+        String modernPath = "haswell." + subPath;
+        if (!section.has(legacyPath) || section.has(modernPath)) {
+            return false;
+        }
+        Object value = section.get(legacyPath);
+        if (value == null) {
+            return false;
+        }
+        section.set(modernPath, value);
+        return true;
     }
 
     public void save() {
