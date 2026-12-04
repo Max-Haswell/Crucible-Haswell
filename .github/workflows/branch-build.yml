@@ -239,6 +239,7 @@ jobs:
         java -Dfile.encoding=UTF-8 -cp "$jar:/tmp/selftest" ConsoleLangSelfTest
 
     - name: Boot smoke test
+      timeout-minutes: 15
       run: |
         # Start the shipped jar headless in a scratch dir: the first run materializes the
         # runtime libraries next to the jar, the second one must reach the Done banner.
@@ -252,8 +253,8 @@ jobs:
         rm -rf /tmp/smoke && mkdir -p /tmp/smoke && cd /tmp/smoke
         cp "$jar" ./server.jar
         echo "eula=true" > eula.txt
-        timeout 300 java -Xmx1G -jar server.jar nogui > boot-1.log 2>&1 || true
-        timeout 300 java -Xmx1G -jar server.jar nogui > boot-2.log 2>&1 || true
+        timeout -k 15 300 java -Xmx1G -jar server.jar nogui > boot-1.log 2>&1 || true
+        timeout -k 15 300 java -Xmx1G -jar server.jar nogui > boot-2.log 2>&1 || true
         echo "--- tail of second boot log ---"
         tail -40 boot-2.log
         # Keep the full boot logs as a workflow artifact: runner logs are not reliably
@@ -284,6 +285,7 @@ jobs:
         fi
 
     - name: RU console smoke test
+      timeout-minutes: 15
       run: |
         # v19 shipped with every log4j2-rendered console line still in English while only
         # the bootstrap "[HaswellCore]" lines were Russian. This third boot runs the shipped
@@ -304,7 +306,7 @@ jobs:
         # Reuse the libraries the English smoke test already downloaded, so this boot does
         # not depend on the download hosts being up.
         cp -r /tmp/smoke/libraries ./libraries 2>/dev/null || true
-        timeout 300 java -Xmx1G -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar server.jar nogui > boot-ru.log 2>&1 || true
+        timeout -k 15 300 java -Xmx1G -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar server.jar nogui > boot-ru.log 2>&1 || true
         mkdir -p "$GITHUB_WORKSPACE/smoke-logs"
         cp boot-ru.log "$GITHUB_WORKSPACE/smoke-logs/" 2>/dev/null || true
         echo "--- RU boot log: translated lines ---"
