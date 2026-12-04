@@ -111,39 +111,52 @@ Hodgepodge. Статусы честные: что исправлено в ядр
   (по образцу официального биндинга slf4j-jdk14), который направляет slf4j-лог
   в java.util.logging. Предупреждение исчезает, логи обёртки больше не теряются.
 
-### Безвредная косметика третьих сторон (косметика консоли; где можно - подавлена локально)
+### Безвредная косметика третьих сторон (исправлена локально там, где это возможно)
 
 * `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` — эвристика
-  самого Mixin (MixinServiceLaunchWrapper.init): она требует, чтобы поток запуска
-  назывался `main`, иначе считает инициализацию «неправильной» и пишет эту строку.
-  RFB (RetroFuturaBootstrap) запускает сервер в потоке, который переименовывает в
-  `RFB-Main` (MainStartOnFirstThread), поэтому поток не `main` и проверка
-  срабатывает: `findInStackTrace` возвращает 0 для любого потока не-`main`, а
-  `0 < 4` и пишет ERROR. Тот же ERROR виден и в чистых dev-запусках ванильной Forge
-  (поток `Client thread`) — это не связано ни с GravitLauncher, ни с HaswellCore.
-  Инициализация при этом полностью штатная (см. строки `SpongePowered MIXIN
-  Subsystem ...` и `Initialised Mixin FML Remapper Adapter` сразу после).
-  Переименование потока запуска в `main` из ядра сознательно НЕ сделано: та же
-  эвристика меняет и стартовую фазу Mixin (`PREINIT` -> `DEFAULT`, порог по номеру
-  строки в RFB Launch), что сломало бы проверенную конфигурацию. Начиная с v65 ядро
-  подавляет эту строку локально: `ConsoleNoiseFilter` в
-  `HaswellCoreConsoleStream` отсекает её от консоли по точному тексту (через него
-  проходят все строки консольных аппендеров log4j2 с `follow="true"` и резервного
-  JUL-обработчика).
-  Строка исчезает только с консоли - в `logs/latest.log` она сохраняется полностью.
+  самого Mixin (MixinServiceLaunchWrapper.init): `findInStackTrace` возвращает 0 для
+  любого потока, не названного `main`, а условие `0 < 4` пишет ERROR. GravitLauncher
+  вызывает сервер из своего рабочего потока, поэтому строка появлялась при каждом
+  старте (тот же ERROR виден и в dev-запусках ванильной Forge с потоком
+  `Client thread`). Инициализация при этом полностью штатная (см. строки
+  `SpongePowered MIXIN Subsystem ...` и `Initialised Mixin FML Remapper Adapter`
+  сразу после). **Исправлено по-настоящему с v66:** RFB спроектирован под запуск в
+  потоке `main` - в его `Launch.java` вызов `rfb$realLaunch` держится на строке 35 с
+  прямым комментарием «Hack for mixin line-number-based stacktrace detection, the
+  line number of the realLaunch() call has to be less than 132» (Launch.java:31-35).
+  RFB-плагин HaswellCore в `onConstruction` (выполняется внутри `rfb$realLaunch` до
+  цикла установки твикеров, Launch.java:197) переименовывает поток запуска в `main`,
+  и эвристика работает как задумано: `35 >= 4` - ERROR не пишется; `35 <= 132` -
+  стартовая фаза Mixin остаётся `PREINIT`, ровно как и раньше (0 тоже даёт
+  `PREINIT`), поведение Mixin не меняется вообще. Рисков нет: единственная проверка
+  имени потока во всём стеке (UniMixins, RFB, ServerWrapper, Forge, Bukkit) - и есть
+  эта эвристика. `ConsoleNoiseFilter` (v65) сохранён как страховка на случай
+  экзотических лаунчеров; в нормальном старте он теперь ничего не отсекает.
   Текст issue подготовлен в
   [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (у агента нет прав
-  публиковать issue в чужих репозиториях; апстрим-фикс всё равно желателен - он чинит
-  саму эвристику, а не только консоль).
+  публиковать issue в чужих репозиториях; апстрим-фикс всё равно желателен - он
+  починит эвристику для всех лаунчеров, а не только для HaswellCore).
 * `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
   org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` —
-  HodgepodgeCore безусловно предупреждает, если в classpath есть `org.bukkit.World`
-  (он обязан быть: HaswellCore — Bukkit/Forge-гибрид, и от этого никуда). Отключки
-  в конфиге Hodgepodge нет. Показанный класс CraftServer верный для ядра
-  (`v1_7_R4`), конфиг трогать не нужно. Строка чисто информационная; начиная с v65
-  весь этот баннер из четырёх строк (вместе с разделителями `====`) локально
-  отсекается тем же `ConsoleNoiseFilter` — только с консоли, в `logs/latest.log`
-  остаётся. Текст issue
+  HodgepodgeCore в конструкторе пробует `Launch.classLoader.getClassBytes("org.bukkit.World")`
+  и при успехе печатает четырёхстрочный баннер «unsupported configuration». Для
+  HaswellCore это гарантированная ложная тревога: ядро и есть Bukkit/Forge-гибрид
+  (проба никогда не вернёт null), отключки в конфиге Hodgepodge нет, а сам
+  Hodgepodge содержит выделенные Thermos/Bukkit-миксины (`MixinWorldServer_SimulationDistanceThermosFix`,
+  `MixinWorld_BukkitSpawnReason`, `MixinChunkProviderServer_EntityGuard_Bukkit`,
+  `ThermosFurnaceSledgeHammer`) - то есть гибриды он по факту поддерживает.
+  Показанный класс CraftServer верный для ядра (`v1_7_R4`), конфиг трогать не нужно.
+  **Исправлено по-настоящему с v66:** RFB-трансформер `HodgepodgeBukkitProbeTransformer`
+  при загрузке класса переписывает пробу в байткоде конструктора `HodgepodgeCore` на
+  константу `null` (GETSTATIC + LDC + INVOKEVIRTUAL -> ACONST_NULL; чистый
+  стек-эффект тот же, локальные переменные и ветвления не трогаются), поэтому блок
+  баннера физически недостижим - при любом тексте сообщений и любой конфигурации. Вторая
+  проба в том же конструкторе (детект CoFH) не затрагивается: совпадение проверяется
+  по имени класса, полю `Launch.classLoader` и строке `"org.bukkit.World"`. Если
+  апстрим перестроит пробующий код, трансформер молча пропустит класс - и останется
+  страховка `ConsoleNoiseFilter` (v65, только уровень консоли; в `logs/latest.log`
+  строки пишутся в любом случае). При срабатывании трансформера в лог печатается
+  одна INFO-строка «neutralized Hodgepodge's false-alarm ...». Текст issue
   подготовлен в [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
   (Issue 4 - у агента нет прав публиковать issue в чужих репозиториях).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) —

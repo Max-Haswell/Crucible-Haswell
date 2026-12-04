@@ -17,10 +17,13 @@
 
 ## Issue 1 — LegacyModdingMC/UniMixins
 
-> **Локально смягчено (HaswellCore, v65+):** строка ERROR отсекается от консоли
-> точечным фильтром `ConsoleNoiseFilter` (в `HaswellCoreConsoleStream`); в
-> `logs/latest.log` строка сохраняется. Issue всё равно стоит опубликовать:
-> апстрим-фикс чинит саму эвристику `findInStackTrace`, а не только консоль.
+> **Локально исправлено (HaswellCore, v66+):** поток запуска переименовывается в `main`
+> в `onConstruction` RFB-плагина - ровно то, ради чего RFB держит строку вызова
+> `rfb$realLaunch` на 35 (< 132, см. комментарий в Launch.java:31) и ради чего
+> эвристика и была спроектирована. ERROR больше не порождается, фаза Mixin остаётся
+> `PREINIT` (без изменений). `ConsoleNoiseFilter` (v65) оставлен как страховка.
+> Issue всё равно стоит опубликовать: эвристика не должна зависеть от имени потока -
+> она ложно срабатывает у любого лаунчера, запускающего сервер не из `main`.
 
 **Заголовок:**
 `MixinServiceLaunchWrapper.init(): false-positive "doInit() called during a tweak constructor!" when the server is launched from a non-main thread`
@@ -65,9 +68,11 @@ So on any launcher that starts the server from a worker thread (GravitLauncher a
 
 This is not specific to any one launcher: the same ERROR appears in plain vanilla Forge dev launches where the thread is named `Client thread` (publicly visible example: a Gradle-run 1.7.10 dev client log showing `[Client thread/ERROR]: MixinBootstrap.doInit() called during a tweak constructor!`).
 
-## Why the obvious workaround is dangerous
+## Why renaming the thread to `main` is actually safe here
 
-Simply renaming the launch thread to `main` does NOT fix the console - it flips a different code path. The same `findInStackTrace` result also feeds `getInitialPhase()` (`> 132` -> `Phase.DEFAULT`). With a `main`-named thread the launch line number (~219 in RFB) exceeds 132, so `MixinBootstrap.start()` takes the `Phase.DEFAULT` branch and logs instead: `Initialising mixin subsystem after game pre-init phase! Some mixins may be skipped.` - trading one false ERROR for another and changing the mixin startup phase of an otherwise working setup.
+The line number `findInStackTrace` would return with a `main`-named thread is the line of the `rfb$realLaunch(args)` call inside RFB 1.1.0's `Launch.launch` - **line 35**, deliberately kept below 132 by RFB (see the comment at Launch.java:31: "Hack for mixin line-number-based stacktrace detection, the line number of the realLaunch() call has to be less than 132", linking straight to `getInitialPhase()`). So `35 <= 132` and `getInitialPhase()` still returns `Phase.PREINIT` - exactly what the current `0 -> PREINIT` mapping already gives - while `35 >= 4` suppresses the false ERROR. HaswellCore v66 does precisely this rename (in its RFB plugin's `onConstruction`, which runs inside `rfb$realLaunch` before the tweaker-construction loop, so the launch frame is on the stack and the rename provably precedes the heuristic).
+
+The heuristic should still not depend on the thread name - dev environments (`Client thread`) and every other worker-thread launcher hit the same false positive - but for RFB-based launches the rename is a safe, behaviour-preserving local fix. It would only become a trade-off on a launch stack whose `Launch.launch` delegation line exceeds 132, where a `main`-named thread would instead flip the phase to `DEFAULT` and log `Initialising mixin subsystem after game pre-init phase! Some mixins may be skipped.`
 
 ## Suggested fix
 
@@ -165,11 +170,14 @@ Happy to test a patch.
 
 ## Issue 4 — GTNewHorizons/Hodgepodge
 
-> **Локально смягчено (HaswellCore, v65+):** весь баннер из четырёх строк (включая
-> разделители `====`) отсекается от консоли тем же `ConsoleNoiseFilter`; в
-> `logs/latest.log` строки сохраняются. Issue всё равно стоит опубликовать: на
-> стороне Hodgepodge фикс убрал бы ложное предупреждение у всех гидридов
-> (Crucible, Thermos, Crucible-форки) и дал бы админам переключатель.
+> **Локально исправлено (HaswellCore, v66+):** RFB-трансформер
+> `HodgepodgeBukkitProbeTransformer` переписывает пробу Bukkit в конструкторе
+> `HodgepodgeCore` на `null` при загрузке класса - код баннера физически
+> недостижим, независимо от формулировок сообщений. `ConsoleNoiseFilter` (v65)
+> оставлен как страховка уровня консоли. Issue всё равно стоит опубликовать: сам
+> Hodgepodge поставляет выделенные Thermos/Bukkit-миксины, так что предупреждение
+> «unsupported» противоречит его же коду; апстрим-фикс (конфиг-гейт или понижение
+> уровня) убрал бы ложную тревогу у всех гидридов (Crucible, Thermos, форки).
 
 **Заголовок:**
 `Unconditional "Thermos/Bukkit detected; unsupported configuration" WARN with no way to disable it - a false alarm for a deliberate Bukkit/Forge hybrid`

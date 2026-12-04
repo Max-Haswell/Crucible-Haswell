@@ -3,22 +3,25 @@ package io.github.haswellcore.bootstrap;
 /**
  * Drops a small, exact set of known-benign upstream log lines from the console.
  *
- * <p>Two third-party messages fire on every boot of a HaswellCore server even though
- * everything is configured correctly, and neither component offers a way to silence
- * them (see docs/HANDOFF-upstream-issues.md, Issues 1 and 4):</p>
+ * <p><b>Fallback layer.</b> Both messages this filter knows about have a primary, behavioural
+ * fix in the core, so in a healthy boot the needles below never match anything:</p>
  *
  * <ul>
- *   <li>Hodgepodge's {@code HodgepodgeCore} constructor probes for {@code org.bukkit.World}
- *       and, finding it, logs a four-line "Thermos/Bukkit detected; This is an unsupported
- *       configuration" banner. HaswellCore <em>is</em> the Bukkit/Forge hybrid, so the probe
- *       can never come back empty - the warning is a guaranteed false alarm.</li>
- *   <li>UniMixins' {@code MixinServiceLaunchWrapper.init()} logs
- *       "MixinBootstrap.doInit() called during a tweak constructor!" because its
- *       {@code findInStackTrace} heuristic returns 0 for any thread not named {@code main}
- *       (RFB launches on {@code RFB-Main}), and {@code 0 < 4} trips the ERROR. Renaming the
- *       launch thread would flip the mixin startup phase instead, so the thread is left
- *       alone and only the message is dropped.</li>
+ *   <li>Hodgepodge's "Thermos/Bukkit detected" banner - {@code HodgepodgeBukkitProbeTransformer}
+ *       rewrites the false-alarm Bukkit probe in {@code HodgepodgeCore}'s constructor to a
+ *       constant {@code null}, so the banner code can never execute (HANDOFF Issue 4).</li>
+ *   <li>UniMixins' "MixinBootstrap.doInit() called during a tweak constructor!" ERROR -
+ *       {@code HaswellCoreRfbPlugin.nameLaunchThreadMain()} names the launch thread {@code main},
+ *       which is exactly what RFB's line-number hack (Launch.java:31-35) and the UniMixins
+ *       heuristic are designed for; the ERROR no longer fires and the mixin phase stays
+ *       {@code PREINIT} (HANDOFF Issue 1).</li>
  * </ul>
+ *
+ * <p>This filter stays as the safety net for the cases where a primary fix cannot engage: a
+ * future Hodgepodge release restructuring the probe pattern, or an exotic launcher path that
+ * renames/retreads the thread after plugin construction. Both messages originally fired on every
+ * boot even though everything was configured correctly, and neither component offers a way to
+ * silence them, which is why the safety net exists at all.</p>
  *
  * <p>The filter runs in {@link HaswellCoreConsoleStream#flushPending()}, the single choke
  * point every console line passes through (log4j2 console appenders are configured with

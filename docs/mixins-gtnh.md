@@ -110,38 +110,52 @@ third-party cosmetics, and what can only be fixed upstream.
   after the official slf4j-jdk14 binding) that routes slf4j logging to
   java.util.logging. The warning disappears and the wrapper's logs are no longer lost.
 
-### Harmless third-party cosmetics (console noise; suppressed locally where possible)
+### Harmless third-party cosmetics (fixed locally where possible)
 
 * `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` - a heuristic
-  inside Mixin itself (MixinServiceLaunchWrapper.init): it requires the launching
-  thread to be named `main` and otherwise considers the initialisation "wrong" and
-  prints this line. RFB (RetroFuturaBootstrap) runs the launch on a thread it
-  renames to `RFB-Main` (MainStartOnFirstThread), so the thread is not `main` and
-  the check trips - `findInStackTrace` returns 0 for any non-`main` thread, and
-  `0 < 4` logs the ERROR. The same ERROR appears in plain vanilla Forge dev
-  launches (thread `Client thread`) - it is tied to neither GravitLauncher nor
-  HaswellCore. Initialisation itself is fully normal (see the `SpongePowered
-  MIXIN Subsystem ...` and `Initialised Mixin FML Remapper Adapter` lines right
-  after). Renaming the launch thread to `main` from the core was deliberately NOT
-  done: the same heuristic also picks the mixin startup phase (`PREINIT` ->
-  `DEFAULT`, via a line-number threshold in RFB's Launch), which would change the
-  verified working configuration. Since v65 the core suppresses this line locally
-  instead: `ConsoleNoiseFilter` in `HaswellCoreConsoleStream` drops it from the
-  console by exact text match (every line passes through there - the log4j2
-  console appenders use `follow="true"` and the JUL fallback prints via
-  `System.out`). The line disappears from the console only; `logs/latest.log`
-  keeps it in full. A ready-to-file issue text lives in
-  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (the sandbox GitHub token cannot open issues on other repos; an upstream fix is still wanted - it repairs the heuristic itself, not just the console).
+  inside Mixin itself (MixinServiceLaunchWrapper.init): `findInStackTrace` returns 0
+  for any thread not named `main`, and the `0 < 4` condition logs the ERROR.
+  GravitLauncher invokes the server from one of its worker threads, so the line
+  appeared on every boot (the same ERROR shows up in plain vanilla Forge dev
+  launches with the `Client thread`). Initialisation itself is fully normal (see the
+  `SpongePowered MIXIN Subsystem ...` and `Initialised Mixin FML Remapper Adapter`
+  lines right after). **Really fixed since v66:** RFB is designed for a
+  `main`-named launch - its `Launch.java` keeps the `rfb$realLaunch` delegation on
+  line 35 under the explicit comment "Hack for mixin line-number-based stacktrace
+  detection, the line number of the realLaunch() call has to be less than 132"
+  (Launch.java:31-35). The HaswellCore RFB plugin renames the launch thread to
+  `main` in `onConstruction` (which runs inside `rfb$realLaunch`, before the
+  tweaker-construction loop, at Launch.java:197), and the heuristic then evaluates
+  as designed: `35 >= 4` - no ERROR; `35 <= 132` - the mixin startup phase stays
+  `PREINIT`, exactly what it was before (0 also maps to `PREINIT`), so no mixin
+  behaviour changes at all. No risk: the single thread-name check in the whole
+  stack (UniMixins, RFB, ServerWrapper, Forge, Bukkit) is this very heuristic.
+  `ConsoleNoiseFilter` (v65) stays as a safety net for exotic launchers; on a
+  normal boot it now drops nothing. A ready-to-file issue text lives in
+  [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md) (the sandbox GitHub token cannot open issues on other repos; an upstream fix is still wanted - it repairs the heuristic for every launcher, not just HaswellCore).
 * `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
-  org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` - Hodgepodge
-  unconditionally warns whenever `org.bukkit.World` is on the class path (it has to
-  be: HaswellCore is a Bukkit/Forge hybrid). Hodgepodge has no config to disable
-  this. The CraftServer class shown is the correct one for the core (`v1_7_R4`), so
-  there is nothing to update in any config file. Purely informational; since v65
-  the whole four-line banner (including the `====` separator lines) is dropped
-  locally by the same `ConsoleNoiseFilter` - console only, `logs/latest.log` keeps
-  it. A
-  ready-to-file issue text lives in [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
+  org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` - Hodgepodge's
+  `HodgepodgeCore` constructor probes `Launch.classLoader.getClassBytes("org.bukkit.World")`
+  and prints the four-line "unsupported configuration" banner when it hits. For
+  HaswellCore that is a guaranteed false alarm: the core IS the Bukkit/Forge hybrid
+  (the probe can never come back empty), Hodgepodge has no config to disable it,
+  and Hodgepodge itself ships dedicated Thermos/Bukkit mixins
+  (`MixinWorldServer_SimulationDistanceThermosFix`, `MixinWorld_BukkitSpawnReason`,
+  `MixinChunkProviderServer_EntityGuard_Bukkit`, `ThermosFurnaceSledgeHammer`) - it
+  does support hybrids in practice. The CraftServer class shown is the correct one
+  for the core (`v1_7_R4`), so there is nothing to update in any config file.
+  **Really fixed since v66:** the `HodgepodgeBukkitProbeTransformer` RFB transformer
+  rewrites the probe in `HodgepodgeCore`'s constructor bytecode to a constant
+  `null` at class-load time (GETSTATIC + LDC + INVOKEVIRTUAL -> ACONST_NULL; same
+  net stack effect, no locals or branch targets touched), so the banner block is
+  physically unreachable - whatever the message text and config. The second probe
+  in the same constructor (CoFH detection) is not matched: the class name, the
+  `Launch.classLoader` field and the `"org.bukkit.World"` string are all verified.
+  If an upstream release restructures the probe, the transformer silently passes
+  the class through - and the `ConsoleNoiseFilter` (v65, console-level only;
+  `logs/latest.log` always keeps the lines) remains as the safety net. When the
+  transformer fires, one INFO line "neutralized Hodgepodge's false-alarm ..." is
+  logged. A ready-to-file issue text lives in [docs/HANDOFF-upstream-issues.md](HANDOFF-upstream-issues.md)
   (Issue 4 - the sandbox GitHub token cannot open issues on other repos).
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
   TweakClass is declared in the manifests of all three stack jars (unimixins,
