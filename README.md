@@ -11,6 +11,10 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 поддержку для тех, кто всё ещё использует 1.7.10 — поддержка давно сломанных модов и плагинов,
 исправление серьёзных ошибок по мере их появления.
 
+Точка форка — [Crucible `staging-cd1de3d` (Staging Build cd1de3d | dev-283)](https://github.com/CrucibleMC/Crucible/releases/tag/staging-cd1de3d).
+Все изменения HaswellCore поверх этой базы видны в
+[сравнении `crucible-staging-cd1de3d`…`arena/26aeb1cc-crucible-haswell`](https://github.com/Max-Haswell/Crucible-Haswell/compare/crucible-staging-cd1de3d...arena/26aeb1cc-crucible-haswell).
+
 Преимущества над Crucible:
 + Готовая работа с **GravitLauncher**: ядро само подключается к websocket-сервису лаунчера и
   проходит проверку сессии (LoaderFix вшит в ядро, отдельный мод не нужен), а проверки
@@ -41,6 +45,21 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
   [NecroTempus](https://github.com/CrucibleMC/NecroTempus))
 + Все изменения — в журнале [релизов](https://github.com/Max-Haswell/Crucible-Haswell/releases)
 
+## Проверенная совместимость
+
+Что проверено на совместимость и стабильность с ядром HaswellCore. Список дополняется по
+мере проверки работы модов и плагинов на ядре (полная таблица и описание статусов -
+в [docs/compatibility.md](docs/compatibility.md)).
+
+| Мод / плагин | Версия | Сторона | Совместимость | Стабильность |
+|---|---|---|---|---|
+| UniMixins (`+unimixins-all`) | 0.3.2 | сервер + клиент | ✅ | ✅ |
+| GTNHLib | 0.12.13 | сервер + клиент | ✅ | ✅ |
+| Hodgepodge | 2.7.x | сервер + клиент | ✅ | ✅ |
+
+✅ — проверено на ядре. Правила установки GTNH-стека и чеклист проверки лога -
+в [документации про mixin-моды](docs/mixins-gtnh.ru.md).
+
 ## Требования к сборке
 * JDK Java 8
 * `JAVA_HOME`, определённый в системе
@@ -62,6 +81,10 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
   локализация консоли и политики ядра
 + [Моды на mixin (GTNH-стек)](docs/mixins-gtnh.ru.md) — правила установки UniMixins, GTNHLib,
   Hodgepodge и что смотреть в логе
++ [Проверенная совместимость](docs/compatibility.md) — список модов и плагинов, протестированных
+  на ядре (совместимость и стабильность)
++ [Сравнение с базой Crucible](https://github.com/Max-Haswell/Crucible-Haswell/compare/crucible-staging-cd1de3d...arena/26aeb1cc-crucible-haswell) —
+  все изменения HaswellCore поверх точки форка `crucible-staging-cd1de3d`
 + [Список изменений](https://github.com/Max-Haswell/Crucible-Haswell/releases) — changelog каждой сборки
 + [Сообщить об ошибке](https://github.com/Max-Haswell/Crucible-Haswell/issues) — баги и запросы фич
 

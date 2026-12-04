@@ -392,6 +392,16 @@ jobs:
           echo "$changelog"
           echo "CHANGELOG_EOF"
         } >> "$GITHUB_OUTPUT"
+        # Compatibility column (owner request): the verified-mods table lives between
+        # release markers in docs/compatibility.md, so the README section and every release
+        # body stay in sync from one source - extending the list is a one-file edit. The
+        # sed pair lifts the snippet out and drops the marker comment lines themselves.
+        {
+          echo "compat<<COMPAT_EOF"
+          sed -n '/<!-- release:start -->/,/<!-- release:end -->/p' docs/compatibility.md \
+            | sed '/<!-- release:/d'
+          echo "COMPAT_EOF"
+        } >> "$GITHUB_OUTPUT"
 
     - name: Create GitHub release
       uses: softprops/action-gh-release@v1
@@ -413,6 +423,12 @@ jobs:
           Изменения ядра с предыдущего релиза, по коммитам - номер кликабелен и ведёт к полному описанию коммита:
 
           ${{ steps.meta.outputs.changelog }}
+
+          ## Проверенная совместимость
+          Моды и плагины, проверенные на совместимость и стабильность с этим ядром (список
+          дополняется по мере проверки работы модов и плагинов на HaswellCore):
+
+          ${{ steps.meta.outputs.compat }}
 
           ## Русская консоль и русские конфиги
 
