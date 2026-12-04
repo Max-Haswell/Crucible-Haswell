@@ -14,12 +14,18 @@ log.
    UniMixins requires its jar to come first in alphabetical sort order (mods carrying
    mixins must not be discovered before the loader itself). If renaming the jar breaks
    anything, the prefix can be swapped for `!`.
+   **When running through ServerWrapper (GravitLauncher) and the plus sign misbehaves:**
+   `libraries/` and `mods/` file names go through `UnsafeFilenameComparator`, so UniMixins
+   may end up sorting after a mixin-carrying mod - rename the jar to
+   `!unimixins-all-1.7.10-0.3.2.jar` (the exclamation mark sorts before everything).
 2. **Do not place other mixin loaders next to it**: separate `gtnhmixins`,
    `spongemixins`, `mixinbooterlegacy`, `grimoire`, `gasstation` jars together with
    `unimixins-all` produce duplicate mod sources and a startup crash. `unimixins-all`
    already bundles them.
 3. **Hodgepodge, Angelica, ArchaicFix and other GTNH mods depend on UniMixins** - they
    need `unimixins-all` itself (or the module set), not an old standalone loader.
+   Hodgepodge 2.7.x officially requires UniMixins 0.1.14+ and GTNHLib 0.2.2+; the
+   0.3.2 generation covers both.
 4. **GTNHLib 0.12.13** is an ordinary library mod; drop it in `mods/` with the rest, it
    needs no separate configuration. Keep it from the same build generation as UniMixins
    (0.3.2 <-> 0.12.x), as in the GTNH packs.
@@ -28,6 +34,9 @@ log.
    "Client attempting to join with N mods" line shows only the count - the full list of
    client mods is toggled in `HaswellCore.yml` via
    `thermos.logging.clientModList: true`).
+6. **lwjgl3ify is not needed on a dedicated server and must not sit in `mods/`** - it is a
+   client-side layer (Java 17 + LWJGL 3). HaswellCore picks it up reflectively only when
+   the mod is actually present; its absence on the server is normal, not an error.
 
 ## What to check in the log on the first boot with these mods
 
@@ -38,8 +47,12 @@ log.
   present (rule 2);
 * no `org.spongepowered.asm` lines inside the HaswellCore loader blocks - the core does
   not touch them;
-* player joins: the LoaderFix block stays silent (by default) and the join line shows
-  only the client-mod count.
+* player joins: the LoaderFix block stays silent by default (its "LoaderFix: ..." line
+  appears only when a Gravit installation is visible - under ServerWrapper it is, and
+  that is normal; it never affects joins);
+* UniMixins/Hodgepodge tweakers start in the common FML order - the core does not filter
+  the tweaker chain, and the lwjgl3ify transformers (com.sun/javax/...) activate only
+  when lwjgl3ify itself is present.
 
 ## What the core does and does not do
 
