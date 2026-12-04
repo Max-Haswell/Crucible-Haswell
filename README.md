@@ -86,6 +86,23 @@ Engineering проверен владельцем на своём сервере
   * `git pull origin <ветка>`
   * Пересоздание workspace: `./gradlew clean setupHaswellCore`
 
+## Документация
+
+Точка входа для владельцу сервера — [docs/ru-wiki.md](docs/ru-wiki.md): установка, первый
+запуск, конфиги, локализация, производительность, GravitLauncher, диагностики, бэкапы и
+troubleshooting-чеклист. Подробные доки:
+
++ [GravitLauncher / ServerWrapper, офлайн-режим](docs/gravitlauncher.ru.md)
++ [Конфиги: HaswellCore.yml и spigot.yml](docs/config-files.md)
++ [Локализация консоли и подавление шума](docs/localization.md)
++ [Производительность](docs/performance.md)
++ [GTNH-стек: UniMixins / GTNHLib / Hodgepodge](docs/mixins-gtnh.ru.md)
++ [Проверенная совместимость модов и плагинов](docs/compatibility.md)
++ [Офлайн-библиотеки](docs/offline-libraries.ru.md)
++ [ASM / StackMapTables / Mixin на Java 9+](docs/asm-frame-safety.ru.md)
++ [Roadmap и статусы](docs/roadmap.md) · [Улучшения поверх базы](docs/improvements.md)
++ [Портированные фиксы UltramineCore](docs/ultraminecore.ru.md) · [Upstream-PR Crucible](docs/upstream-crucible-prs.ru.md)
+
 ## Полезные ссылки
 + [Документация HaswellCore](docs/gravitlauncher.ru.md) — запуск под GravitLauncher, офлайн-библиотеки,
   локализация консоли и политики ядра
