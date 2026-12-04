@@ -1,0 +1,12 @@
+# Запрошенные файлы базовых исходников (clean.jar) для авторинга патчей.
+# Формат: путь внутри clean.jar, по одному на строке; '#' и пустые строки игнорируются.
+#
+# Нужны для остатка списка B UltramineCore-2.0 (docs/ultraminecore.ru.md):
+#   UC #095 - рассинхрон итераторов по synchronized-коллекциям -> ServerConfigurationManager
+#   UC #178 - повторный вход с одного аккаунта (CraftBukkit-слой attemptLogin/processLogin)
+#             -> ServerConfigurationManager
+#   UC #196 - двойная популяция чанков при загрузке -> ChunkProviderServer
+#
+# Когда базы будут получены и патчи написаны - этот файл удалить.
+net/minecraft/server/management/ServerConfigurationManager.java
+net/minecraft/world/gen/ChunkProviderServer.java
