@@ -219,3 +219,13 @@ For a deliberate Bukkit/Forge hybrid this is the intended configuration, not an 
 - downgrade the message to `debug`/`info`, since a correctly-configured hybrid is a supported setup.
 
 Happy to test a patch.
+
+---
+
+## Ревю открытых PR апстрима (CrucibleMC/Crucible)
+
+Отдельный трек, к текстам issue ниже не относится: четыре открытых PR
+[CrucibleMC/Crucible](https://github.com/CrucibleMC/Crucible/pulls) разобраны в
+[upstream-crucible-prs.ru.md](upstream-crucible-prs.ru.md) - что взято в HaswellCore (PR #193,
+релиз v68), что отложено (PR #215 и PR #166, с причинами и рецептами) и что отклонено
+(PR #192 - он удаляет наш `TerminalTransformer`-патч с исключением `net/md_5/specialsource`).

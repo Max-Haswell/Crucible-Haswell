@@ -70,6 +70,11 @@ log.
   `compat` module, Forge may fail to detect it - the UniMixins docs then call for
   `-Dunimixins.compat.hackClasspathModDiscovery=true`; on the `+unimixins-all` + GTNH-mod
   combination this is usually not needed.
+* on Java 9+ a Mixin pack can die with `VerifyError: Expecting a stackmap frame at branch
+  target N` - a COMPUTE_MAXS-only pass leaves stale StackMapTables and the split verifier
+  rejects the class (Java 8 is unaffected: its verifier fails over to type-inference). The
+  `haswell.asm.frameSafety` transformer repairs it and is **off** by default; see
+  [asm-frame-safety.md](asm-frame-safety.md).
 ## Crash on v60 with Hodgepodge 2.8.19 — fixed in v61
 
 Hodgepodge's `MixinRegionFile_FastChunkCompression` uses `@Redirect(at=@At(value="NEW",

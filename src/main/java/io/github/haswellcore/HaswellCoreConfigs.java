@@ -69,6 +69,12 @@ public class HaswellCoreConfigs extends YamlConfig {
     @Comment("LoaderFix: log every launcher request the bridge forwards (invoke, arguments, forwarding, return). The bridge fires on every player join, so with this on each login adds a block of lines to the console. Default false: on success the bridge stays silent, failures and the once-per-launch startup diagnostics are logged either way. Enable only while debugging the GravitLauncher connection.")
     public boolean haswell_loaderfix_verbose = false;
 
+    @Comment("Force-recompute stale StackMapTables as the LAST class-transform step, so a Mixin/unimixins pass that only recomputes COMPUTE_MAXS cannot leave a class the split bytecode verifier rejects (VerifyError: Expecting a stackmap frame at branch target N; the textbook case is ChunkProviderServer.func_73153_a, which Dynmap reflectively scans for fields in postInit, so the server dies before Done). Measured on modern JDKs (21-25). Java 8 is unaffected - its verifier fails over to the old type-inference algorithm - so the transformer is refused on Java 8 and this stays off by default. Cost when enabled: every in-scope class is rewritten at load, which adds boot time. -Dhaswellcore.frameSafety=true|false overrides this setting.")
+    public boolean haswell_asm_frameSafety = false;
+
+    @Comment("Comma-separated prefixes: only classes whose deobfuscated name starts with one of them get their StackMapTables recomputed. The stale frames come from passes that target net.minecraft.*, so that is the default; all (or an empty value) rewrites thousands of mod classes at load for no benefit. -Dhaswellcore.frameSafety.scope=... overrides this setting.")
+    public String haswell_asm_frameSafetyScope = "net.minecraft.";
+
     @Comment("Enable the HaswellCoreProtection API (io.github.haswellcore.api.HaswellCoreProtection): mods can then ask WorldGuard 6.1 whether a block may be broken/placed/interacted with or an entity damaged, without firing public Bukkit events. Requires WorldGuard to be installed; without it every check reports 'allowed' (vanilla behaviour). GriefPreventionPlus is not targeted. Default false.")
     public boolean haswell_protection_enabled = false;
 

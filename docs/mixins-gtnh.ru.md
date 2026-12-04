@@ -68,6 +68,12 @@ HaswellCore не вмешивается в mixin-стек: ядро не доб�
   `compat` UniMixins, Forge может не обнаружить его — тогда по документации UniMixins
   нужен флаг `-Dunimixins.compat.hackClasspathModDiscovery=true`; на связке
   `+unimixins-all` + GTNH-моды это обычно не требуется.
+* на Java 9+ Mixin-пак может упасть с `VerifyError: Expecting a stackmap frame at branch
+  target N` - проход с только `COMPUTE_MAXS` оставляет устаревшие StackMapTable, и split
+  верификатор отвергает класс (на Java 8 этого нет: её верификатор откатывается к
+  type-inference). Лечится трансформером `haswell.asm.frameSafety`, который по умолчанию
+  **выключен**; подробности, цена включения и происхождение -
+  [asm-frame-safety.ru.md](asm-frame-safety.ru.md).
 ## Краш на v60 с Hodgepodge 2.8.19 — исправлено в v61
 
 Что происходило (лог с сервера): при загрузке мира миксин Hodgepodge
