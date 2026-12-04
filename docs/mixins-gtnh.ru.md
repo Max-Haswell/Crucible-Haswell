@@ -87,27 +87,82 @@ target="Ljava/util/zip/DeflaterOutputStream;"))` ожидает ванильны
 `ThreadLocal<Deflater>`-пулинг через хелпер `haswellPooledDeflaterStream` —
 двухаргументный вызов конструктора живёт в отдельном методе, и миксин его не видит.
 
-Чеклист повторного теста на v61+:
-* в логе нет `InvalidInjectionException` и `Mixin apply for mod hodgepodge_2 failed`;
+Результат повторного теста (v61, подтверждено логом сервера от 2026-12-04):
+* нет `InvalidInjectionException` и `Mixin apply for mod hodgepodge_2 failed`;
 * нет `NoClassDefFoundError: net/minecraft/world/chunk/storage/RegionFile`;
-* сервер доходит до строки «Готово»/«Done», region-файлы в `world/region/` сохраняются.
+* сервер доходит до «Готово (1,552с)», игрок заходит, мир выгружается и сохраняется
+  без ошибок. Hodgepodge 2.8.19 + GTNHLib 0.12.14 + UniMixins 0.3.2 работают.
 
-## Ожидаемые предупреждения на HaswellCore (не баги)
+## Сообщения консоли GTNH-стека на HaswellCore: причины и статусы
 
-* `SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder"` — сообщение самого
-  ServerWrapper, к ядру и модам отношения не имеет.
-* `Thermos/Bukkit detected; This is an unsupported configuration` и `Using
-  org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` — Hodgepodge
-  всегда предупреждает о Bukkit-гибридах (HaswellCore — именно такой). Показанное
-  значение для нас верное; предупреждение косметическое.
-* `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) — TweakClass
-  объявлен в манифестах всех трёх jar (unimixins, GTNHLib, Hodgepodge); LaunchWrapper
-  инсталлирует твикер один раз. Для этой связки ожидаемо.
-* `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` — реакция
-  UniMixins на дубли твикеров выше; подсистема инициализируется штатно после (см. строку
-  `SpongePowered MIXIN Subsystem ... loading`). Некритично в этой связке.
-* `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` — миксин
-  Hodgepodge на анонимный класс Forge, которого нет в ванильной Forge 1614; эта одна
-  правка (проверка обновлений) просто не применяется. Безвредно.
+Разбор каждой строки, которую видно при запуске с `+unimixins-all` + GTNHLib +
+Hodgepodge. Статусы честные: что исправлено в ядре, что — безвредная косметика
+третьих сторон, а что исправляется только апстримом.
+
+### Исправлено в ядре
+
+* `SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder"` (×3 строки) —
+  **исправлено в v62**. Причина: ServerWrapper использует slf4j-api, но биндинг
+  отсутствует (в самом slf4j-api-артефакте классов `org/slf4j/impl` нет, а fat-jar
+  ServerWrapper намеренно исключает `org/slf4j/**`). Без биндинга все slf4j-вызовы
+  обёртки и её библиотек молча отбрасывались. HaswellCore работает на
+  том же classpath (`java -cp ServerWrapper.jar:HaswellCore-...jar`), поэтому ядро
+  с v62 поставляет собственный биндинг `org.slf4j.impl.StaticLoggerBinder`
+  (по образцу официального биндинга slf4j-jdk14), который направляет slf4j-лог
+  в java.util.logging. Предупреждение исчезает, логи обёртки больше не теряются.
+
+### Безвредная косметика третьих сторон (исправляется только апстримом)
+
+* `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` — эвристика
+  самого Mixin (MixinServiceLaunchWrapper.init): она требует, чтобы поток запуска
+  назывался `main`, иначе считает инициализацию «неправильной» и пишет эту строку.
+  GravitLauncher вызывает сервер из своего служебного потока (не `main`), поэтому
+  проверка срабатывает. Тот же ERROR виден и в чистых dev-запусках ванильной Forge
+  (поток `Client thread`) — это не связано ни с GravitLauncher, ни с HaswellCore.
+  Инициализация при этом полностью штатная (см. строки `SpongePowered MIXIN
+  Subsystem ...` и `Initialised Mixin FML Remapper Adapter` сразу после).
+  Переименование потока запуска в `main` из ядра сознательно НЕ сделано: та же
+  эвристика меняет и стартовую фазу Mixin (`PREINIT` -> `DEFAULT`, порог по номеру
+  строки в RFB Launch), что сломало бы проверенную конфигурацию. Открыт issue в
+  UniMixins.
+* `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
+  org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` —
+  HodgepodgeCore безусловно предупреждает, если в classpath есть `org.bukkit.World`
+  (он обязан быть: HaswellCore — Bukkit/Forge-гибрид, и от этого никуда). Отключки
+  в конфиге Hodgepodge нет. Показанный класс CraftServer верный для ядра
+  (`v1_7_R4`), конфиг трогать не нужно. Строка чисто информационная.
+* `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (×2) —
+  TweakClass объявлен в манифестах всех трёх jar стека (unimixins, GTNHLib,
+  Hodgepodge) — так сделано апстримом, чтобы каждый jar работал и по отдельности.
+  RFB (RetroFuturaBootstrap) дедуплицирует твикеры и предупреждает о каждом
+  дубкате. Конструкция одна, порядок детерминированный (`+unimixins` первый).
+  Открыт issue в RFB о более тихом логировании.
+* `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` —
+  Hodgepodge-миксин `MixinForgeVersion_FixUpdateCheck` чинит URL проверки
+  обновлений Forge (http -> https) в анонимном потоке `ForgeVersion$1`. Ядро
+  (патч `ForgeVersion.java.patch`) удалило эту проверку целиком: домен
+  files.minecraftforge.net мертв уже несколько лет, и запускать проверку к мёртвому
+  домену незачем. Миксин объявлен как необязательный, поэтому вместо краша даёт
+  два WARN-строки «цель не найдена, пропущено». Восстановить мёртвый код ради
+  галочки в логе — вреднее, чем оставить два WARN.
+* `[ERROR] Unable to find team for player <uuid> (<name>)` — GTNHLib при входе
+  игрока вызывает `getOrCreateTeam`, а тот внутри сначала делает `getTeamByPlayer`,
+  который на штатном пути «у игрока ещё нет команды» (первый вход) пишет ERROR и
+  возвращает null; затем команда создаётся и синхронизация проходит нормально.
+  Это баг уровня логирования в GTNHLib (nullable-запрос не должен логировать
+  ERROR): у игрока команда есть, вход проходит штатно, потери данных нет.
+  Открыт issue в GTNHLib.
 * `Этот мир был сохранён модом ... версия X, а теперь версия Y` — штатный INFO о
   несовпадении версий после обновления ядра/мода.
+* `SLF4J`-строки до обновления ядра до v62 — см. выше; после v62 исчезли.
+
+### Что ядро меняет в идентификации (шаг за шагом, без потери совместимости)
+
+HaswellCore — форк Crucible, Crucible — форк Thermos; строки идентификации ядра
+постепенно переводятся на HaswellCore, при этом классы-шимы (`thermos.*`,
+`org.bukkit.*`) и старые манифест-атрибуты сохраняются: по ним работают старые
+моды и плагины (например, GTNHLib по `thermos.ThermosRemapper` включает
+command-wrapper для brigadier-команд — это фича, а не баг, и её отключение
+сломало бы команды gtnhlib). С v62: атрибуты манифеста `HaswellCore-*` дублируют
+легаси-атрибуты `Thermos-*` (новый код должен читать HaswellCore-*), а вывод
+`[Thermos]` в конфиг-классе заменён на `[HaswellCore]`.

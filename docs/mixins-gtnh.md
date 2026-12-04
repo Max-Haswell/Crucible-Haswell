@@ -86,26 +86,80 @@ runs and deflater pooling is delegated to Hodgepodge; without Hodgepodge our own
 `ThreadLocal<Deflater>` pooling runs via the `haswellPooledDeflaterStream` helper -
 the two-argument constructor call lives in a separate method the mixin never sees.
 
-Retest checklist: no `InvalidInjectionException` / `Mixin apply for mod hodgepodge_2
-failed`, no `NoClassDefFoundError: ...RegionFile`, server reaches "Done", region files
-in `world/region/` save normally.
+Retest result (v61, confirmed by a real server log on 2026-12-04): no
+`InvalidInjectionException` / `Mixin apply for mod hodgepodge_2 failed`, no
+`NoClassDefFoundError: ...RegionFile`, the server reached "Done (1,552s)", a player
+joined, and the world unloaded and saved cleanly. Hodgepodge 2.8.19 + GTNHLib
+0.12.14 + UniMixins 0.3.2 all work on the core.
 
-## Warnings expected on HaswellCore (not bugs)
+## GTNH stack console messages on HaswellCore: causes and statuses
 
-* `SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder"` - ServerWrapper's
-  own message, unrelated to the core or mods.
-* `Thermos/Bukkit detected; This is an unsupported configuration` and `Using
+A line-by-line breakdown of everything visible when starting with `+unimixins-all` +
+GTNHLib + Hodgepodge. Honest statuses: what the core fixes, what is harmless
+third-party cosmetics, and what can only be fixed upstream.
+
+### Fixed in the core
+
+* `SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder"` (3 lines) -
+  **fixed in v62**. Cause: ServerWrapper runs against slf4j-api but has no binding
+  (the published slf4j-api artifact contains no `org/slf4j/impl` classes at all, and
+  ServerWrapper's fat jar excludes `org/slf4j/**` on purpose). Without a binding
+  every slf4j call from the wrapper and its libraries was silently dropped.
+  HaswellCore runs on the same class path (`java -cp ServerWrapper.jar:HaswellCore-...jar`),
+  so since v62 the core ships its own `org.slf4j.impl.StaticLoggerBinder` (shaped
+  after the official slf4j-jdk14 binding) that routes slf4j logging to
+  java.util.logging. The warning disappears and the wrapper's logs are no longer lost.
+
+### Harmless third-party cosmetics (fixable only upstream)
+
+* `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` - a heuristic
+  inside Mixin itself (MixinServiceLaunchWrapper.init): it requires the launching
+  thread to be named `main` and otherwise considers the initialisation "wrong" and
+  prints this line. GravitLauncher invokes the server from one of its service
+  threads (not `main`), so the check trips. The same ERROR appears in plain vanilla
+  Forge dev launches (thread `Client thread`) - it is tied to neither GravitLauncher
+  nor HaswellCore. Initialisation itself is fully normal (see the `SpongePowered
+  MIXIN Subsystem ...` and `Initialised Mixin FML Remapper Adapter` lines right
+  after). Renaming the launch thread to `main` from the core was deliberately NOT
+  done: the same heuristic also picks the mixin startup phase (`PREINIT` ->
+  `DEFAULT`, via a line-number threshold in RFB's Launch), which would change the
+  verified working configuration. An issue was opened against UniMixins.
+* `Thermos/Bukkit detected; This is an unsupported configuration` + `Using
   org.bukkit.craftbukkit.v1_7_R4.CraftServer for CraftServer Package` - Hodgepodge
-  always warns about Bukkit hybrids (HaswellCore is one). The value shown is correct
-  for us; the warning is cosmetic.
+  unconditionally warns whenever `org.bukkit.World` is on the class path (it has to
+  be: HaswellCore is a Bukkit/Forge hybrid). Hodgepodge has no config to disable
+  this. The CraftServer class shown is the correct one for the core (`v1_7_R4`), so
+  there is nothing to update in any config file. Purely informational.
 * `Duplicate tweaker class org.spongepowered.asm.launch.MixinTweaker` (x2) - the
-  TweakClass is declared in the manifests of all three jars (unimixins, GTNHLib,
-  Hodgepodge); LaunchWrapper installs the tweaker once. Expected for this combo.
-* `[ERROR] MixinBootstrap.doInit() called during a tweak constructor!` - UniMixins
-  reacting to the duplicate tweakers above; the subsystem initialises normally
-  right after (see `SpongePowered MIXIN Subsystem ... loading`). Not fatal here.
-* `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` - a Hodgepodge
-  mixin on a Forge anonymous class that vanilla Forge 1614 does not have; that one fix
-  (update check) is simply skipped. Harmless.
-* `This world was saved by mod ... version X, but now version Y` - normal INFO after a
-  core/mod update.
+  TweakClass is declared in the manifests of all three stack jars (unimixins,
+  GTNHLib, Hodgepodge) - upstream does this so each jar also works standalone. RFB
+  (RetroFuturaBootstrap) de-duplicates tweakers and warns about every repeat. One
+  instance is constructed, order is deterministic (`+unimixins` sorts first). An
+  issue was opened against RFB about quieter logging.
+* `@Mixin target net/minecraftforge/common/ForgeVersion$1 was not found` - the
+  Hodgepodge mixin `MixinForgeVersion_FixUpdateCheck` fixes the Forge update-check
+  URL (http -> https) inside the anonymous thread `ForgeVersion$1`. The core
+  (patch `ForgeVersion.java.patch`) removed that update check entirely: the domain
+  files.minecraftforge.net has been dead for years and there is no point calling
+  it. The mixin is optional, so instead of a crash it logs two WARN lines "target
+  not found, skipped". Restoring dead code just for a clean log would be worse.
+* `[ERROR] Unable to find team for player <uuid> (<name>)` - on player login GTNHLib
+  calls `getOrCreateTeam`, which first runs `getTeamByPlayer`; on the normal
+  "player has no team yet" path (first login) that query logs an ERROR and returns
+  null, and then the team is created and sync proceeds normally. This is a
+  log-level bug in GTNHLib (a @Nullable query should not log ERROR): the player
+  does get a team, login succeeds, no data is lost. An issue was opened against
+  GTNHLib.
+* `This world was saved by mod ... version X, but now version Y` - normal INFO after
+  a core/mod update.
+
+### Core identity: migrating away from Thermos/Bukkit step by step
+
+HaswellCore is a fork of Crucible, and Crucible is a fork of Thermos; core identity
+strings are gradually moving to HaswellCore while the compatibility shims
+(`thermos.*` classes, `org.bukkit.*` API, legacy manifest attributes) stay, because
+old mods and plugins rely on them - for example GTNHLib enables its brigadier
+command wrapper by finding `thermos.ThermosRemapper`, which is a feature we must
+keep, not a mislabel. Since v62: `HaswellCore-*` manifest attributes mirror the
+legacy `Thermos-*` ones (new code should read HaswellCore-*), and the `[Thermos]`
+prefix in config-class messages became `[HaswellCore]`.
