@@ -3,8 +3,9 @@ package io.github.haswellcore.bootstrap;
 /**
  * Drops a small, exact set of known-benign upstream log lines from the console.
  *
- * <p><b>Fallback layer.</b> Both messages this filter knows about have a primary, behavioural
- * fix in the core, so in a healthy boot the needles below never match anything:</p>
+ * <p>Two of the messages this filter knows about have a primary, behavioural fix in the core,
+ * so in a healthy boot their needles never match anything; the third has no safe primary fix and
+ * is suppressed here directly:</p>
  *
  * <ul>
  *   <li>Hodgepodge's "Thermos/Bukkit detected" banner - {@code HodgepodgeBukkitProbeTransformer}
@@ -15,13 +16,21 @@ package io.github.haswellcore.bootstrap;
  *       which is exactly what RFB's line-number hack (Launch.java:31-35) and the UniMixins
  *       heuristic are designed for; the ERROR no longer fires and the mixin phase stays
  *       {@code PREINIT} (HANDOFF Issue 1).</li>
+ *   <li>GTNHLib's "Unable to find team for player &lt;uuid&gt; (&lt;name&gt;)" ERROR -
+ *       {@code TeamManager.getTeamByPlayer} logs ERROR on the contractually-valid null path that
+ *       {@code getOrCreateTeam} takes on a player's first login, then creates the team anyway;
+ *       login succeeds and no data is lost (HANDOFF Issue 2). This is a third-party mod's own
+ *       logging bug - there is no HaswellCore-side behavioural fix short of transforming a class
+ *       inside GTNHLib's RFB classloader, which would be brittle across GTNHLib releases - so the
+ *       console layer is the suppression point. Unlike the two above, this needle is expected to
+ *       match on every fresh-server first login; that is correct, not a regression.</li>
  * </ul>
  *
- * <p>This filter stays as the safety net for the cases where a primary fix cannot engage: a
- * future Hodgepodge release restructuring the probe pattern, or an exotic launcher path that
- * renames/retreads the thread after plugin construction. Both messages originally fired on every
- * boot even though everything was configured correctly, and neither component offers a way to
- * silence them, which is why the safety net exists at all.</p>
+ * <p>For the first two, this filter stays as the safety net for the cases where a primary fix
+ * cannot engage: a future Hodgepodge release restructuring the probe pattern, or an exotic
+ * launcher path that renames/retreads the thread after plugin construction. All three messages
+ * originally fired on every (first) boot even though everything was configured correctly, and
+ * none of the three components offers a way to silence them, which is why this filter exists.</p>
  *
  * <p>The filter runs in {@link HaswellCoreConsoleStream#flushPending()}, the single choke
  * point every console line passes through (log4j2 console appenders are configured with
@@ -53,6 +62,12 @@ final class ConsoleNoiseFilter {
             // UniMixins MixinServiceLaunchWrapper.init(): thread-name heuristic false
             // positive (HANDOFF Issue 1).
             "MixinBootstrap.doInit() called during a tweak constructor",
+            // GTNHLib TeamManager.getTeamByPlayer(): logs ERROR on the contractually-valid
+            // null path that getOrCreateTeam takes on a player's first login, then creates
+            // the team anyway (HANDOFF Issue 2). No safe primary fix exists (it would mean
+            // transforming a class inside GTNHLib's RFB classloader), so this is the
+            // suppression point. Expected to match on every fresh-server first login.
+            "Unable to find team for player",
     };
 
     /**

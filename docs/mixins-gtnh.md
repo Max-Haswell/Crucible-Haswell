@@ -190,7 +190,10 @@ third-party cosmetics, and what can only be fixed upstream.
   "player has no team yet" path (first login) that query logs an ERROR and returns
   null, and then the team is created and sync proceeds normally. This is a
   log-level bug in GTNHLib (a @Nullable query should not log ERROR): the player
-  does get a team, login succeeds, no data is lost. A ready-to-file issue text lives in the same file.
+  does get a team, login succeeds, no data is lost. **As of v78 the core suppresses
+  this message at the console layer** (`ConsoleNoiseFilter`, HANDOFF Issue 2) - it
+  no longer appears in the console/wrapper log; `logs/latest.log` still receives the
+  line (full diagnostics). A ready-to-file issue text lives in the same file.
 * `This world was saved by mod ... version X, but now version Y` - normal INFO after
   a core/mod update.
 

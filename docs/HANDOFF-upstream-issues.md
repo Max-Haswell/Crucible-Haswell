@@ -87,6 +87,17 @@ Happy to test a patch against the GTNH stack if helpful.
 
 ## Issue 2 — GTNewHorizons/GTNHLib
 
+> **Локально подавлено (HaswellCore, v78+):** сообщение «Unable to find team for
+> player» добавлено в `ConsoleNoiseFilter` (консольный слой). Это benign-баг
+> логирования самого GTNHLib, а не дефект ядра: `getTeamByPlayer` пишет ERROR на
+> штатном null-пути, который `getOrCreateTeam` проходит при первом входе, и затем
+> команда всё равно создаётся - вход проходит, данные не теряются. Первичного
+> поведенческого фикса без трансформации класса внутри RFB-загрузчика GTNHLib
+> (хрупко между релизами) нет, поэтому подавление живёт на консольном слое;
+> `logs/latest.log` продолжает получать строку (полная диагностика). Issue всё
+> равно стоит опубликовать: апстрим-фикс (понижение уровня до debug/trace) убрал
+> бы ложную тревогу у всех серверов с GTNHLib, а не только у нас.
+
 **Заголовок:**
 `TeamManager.getTeamByPlayer logs ERROR on the normal "player has no team yet" path that getOrCreateTeam takes on first login`
 
