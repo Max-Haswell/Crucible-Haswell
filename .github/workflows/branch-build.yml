@@ -36,6 +36,9 @@ jobs:
     - name: Check patch files
       run: python3 scripts/check-patches.py patches
 
+    - name: Test config reference generator
+      run: python3 -m unittest discover -s scripts -p 'test_generate_config_reference.py'
+
     - name: Compute build version
       id: version
       run: |
@@ -86,7 +89,9 @@ jobs:
         # runtime library plus its .md5 checksum, so a server with no working download
         # source can be set up by extracting it next to the jar - like the original
         # Tiger/GravitLauncher distributions shipped core + libraries separately.
-        ./gradlew buildPackages packageLibraries -PhaswellcoreReleaseTag=haswellcore-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
+        # The generated config reference is a checked-in doc; fail if its source annotations
+        # or Russian comment translations changed without regenerating it.
+        ./gradlew checkConfigReference buildPackages packageLibraries -PhaswellcoreReleaseTag=haswellcore-v${{ steps.version.outputs.v }} > packages.log 2>&1 || {
           echo "::error::buildPackages failed; last lines of the Gradle output: $(tail -60 packages.log | tr '\n' '|' | cut -c1-6000)"
           exit 1
         }

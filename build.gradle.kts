@@ -1,5 +1,6 @@
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.bundling.Zip
+import org.gradle.api.tasks.Exec
 import org.gradle.api.publish.maven.MavenPublication
 import io.github.haswellcore.forgegradle.tasks.DelayedJar
 import org.gradle.api.artifacts.ModuleVersionIdentifier
@@ -146,6 +147,41 @@ dependencies {
     "libraries"("com.koloboke:koloboke-impl-jdk8:1.0.0")
     "libraries"("java3d:vecmath:1.3.1")
     "libraries"("net.minecraft:server:1.7.10")
+}
+
+// Keep the checked-in config reference in sync with the annotated source of truth and its RU catalog.
+val configReferenceScript = file("scripts/generate_config_reference.py")
+val configSource = file("src/main/java/io/github/haswellcore/HaswellCoreConfigs.java")
+val configCommentCatalog = file("src/main/resources/assets/haswellcore/lang/comments.properties")
+val configReference = file("docs/config-reference.md")
+val pythonCommand = if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+    listOf("py", "-3")
+} else {
+    listOf("python3")
+}
+val configReferenceArguments = listOf(
+    configReferenceScript.absolutePath,
+    "--source", configSource.absolutePath,
+    "--catalog", configCommentCatalog.absolutePath,
+    "--output", configReference.absolutePath
+)
+
+tasks.register<Exec>("generateConfigReference") {
+    group = "documentation"
+    description = "Generates docs/config-reference.md from HaswellCore config annotations and translations."
+    workingDir(projectDir)
+    commandLine(*(pythonCommand + configReferenceArguments).toTypedArray())
+    inputs.files(configReferenceScript, configSource, configCommentCatalog)
+    outputs.file(configReference)
+    outputs.upToDateWhen { false }
+}
+
+tasks.register<Exec>("checkConfigReference") {
+    group = "verification"
+    description = "Checks that docs/config-reference.md matches the config source and translations."
+    workingDir(projectDir)
+    commandLine(*(pythonCommand + configReferenceArguments + "--check").toTypedArray())
+    inputs.files(configReferenceScript, configSource, configCommentCatalog, configReference)
 }
 
 tasks.register<Jar>("packageJavadoc") {

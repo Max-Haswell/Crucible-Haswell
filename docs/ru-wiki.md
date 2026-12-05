@@ -19,8 +19,9 @@
 
 ## 2. Конфиги
 
-- **`HaswellCore.yml`** — ядерные настройки HaswellCore (см. поля в
-  [config-files.md](config-files.md)): watchdog-дампы, affinity, GTNH-совместимость и т.д.
+- **`HaswellCore.yml`** — ядерные настройки HaswellCore (полный перечень ключей, типов,
+  значений по умолчанию и EN/RU-описаний — в [справочнике параметров](config-reference.md); обзор файлов —
+  в [config-files.md](config-files.md)): watchdog-дампы, affinity, GTNH-совместимость и т.д.
 - **`spigot.yml`** — Bukkit/Spigot-настройки. Важно для продакшена:
   - `settings.timeout-time` — порог зависания тика в секундах (default 90);
   - `settings.restart-on-crash` — авто-рестарт при зависании; **по умолчанию выключен**

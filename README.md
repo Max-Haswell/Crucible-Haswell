@@ -93,7 +93,8 @@ Engineering проверен владельцем на своём сервере
 troubleshooting-чеклист. Подробные доки:
 
 + [GravitLauncher / ServerWrapper, офлайн-режим](docs/gravitlauncher.ru.md)
-+ [Конфиги: HaswellCore.yml и spigot.yml](docs/config-files.md)
++ [Справочник HaswellCore.yml (ключи, типы, значения по умолчанию, EN/RU)](docs/config-reference.md)
++ [Обзор конфиг-файлов](docs/config-files.md)
 + [Локализация консоли и подавление шума](docs/localization.md)
 + [Производительность](docs/performance.md)
 + [GTNH-стек: UniMixins / GTNHLib / Hodgepodge](docs/mixins-gtnh.ru.md)

@@ -52,3 +52,7 @@ hs_err_pid*
 
 # Local base-source cache (extracted clean.jar files for patch authoring)
 .base-cache/
+
+# Python tooling (config-reference generator/tests)
+__pycache__/
+*.py[cod]
