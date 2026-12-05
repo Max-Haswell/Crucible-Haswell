@@ -324,8 +324,10 @@ jobs:
         # jar with -Dhaswellcore.language=ru and asserts that real log4j2 lines (net.
         # minecraft's "Preparing level") and the Done banner come out translated - the
         # end-to-end gate for the whole console-localization pipeline (console wrapper ->
-        # bundled catalog -> rules). LANG=C.UTF-8 makes the JVM pick UTF-8 for stdout, so
-        # the translated log file is not mangled into '?' by an ASCII default locale.
+        # bundled catalog -> rules). After Done it invokes /haswellcore and checks its usage,
+        # proving the FML server-starting hook registered the command (not an unknown-command
+        # fallback). LANG=C.UTF-8 makes the JVM pick UTF-8 for stdout, so translated output
+        # is not mangled into '?' by an ASCII default locale.
         export LANG=C.UTF-8
         jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
         if [ -z "$jar" ]; then
@@ -338,7 +340,19 @@ jobs:
         # Reuse the libraries the English smoke test already downloaded, so this boot does
         # not depend on the download hosts being up.
         cp -r /tmp/smoke/libraries ./libraries 2>/dev/null || true
-        timeout -k 15 300 java -Xmx1G -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar server.jar nogui > boot-ru.log 2>&1 || true
+        (
+          attempt=0
+          while [ "$attempt" -lt 300 ]; do
+            if grep -q 'Готово (' boot-ru.log 2>/dev/null; then
+              printf 'haswellcore\n'
+              sleep 2
+              printf 'stop\n'
+              exit 0
+            fi
+            sleep 1
+            attempt=$((attempt + 1))
+          done
+        ) | timeout -k 15 300 java -Xmx1G -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar server.jar nogui > boot-ru.log 2>&1 || true
         mkdir -p "$GITHUB_WORKSPACE/smoke-logs"
         cp boot-ru.log "$GITHUB_WORKSPACE/smoke-logs/" 2>/dev/null || true
         echo "--- RU boot log: translated lines ---"
@@ -350,6 +364,10 @@ jobs:
         fi
         if ! grep -q 'Готово (' boot-ru.log; then
           echo "::error::RU smoke: server never printed the translated Done banner under -Dhaswellcore.language=ru"
+          fail=1
+        fi
+        if ! grep -Fq 'haswellcore mods' boot-ru.log; then
+          echo "::error::RU smoke: /haswellcore was not registered or did not print its usage after the Russian boot banner"
           fail=1
         fi
         if ! grep -q 'Console self-check (ru): plain=ok' boot-ru.log; then
