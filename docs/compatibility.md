@@ -13,24 +13,28 @@
 | [UniMixins](https://github.com/LegacyModdingMC/UniMixins) (`+unimixins-all`) | 0.3.2 | ✅ | ✅ |
 | [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) | 0.12.14 | ✅ | ✅ |
 | [Hodgepodge](https://github.com/GTNewHorizons/Hodgepodge) | 2.8.19 | ✅ | ✅ |
-| [Immersive Engineering](https://github.com/Max-Haswell/Immersive-Engineering) | [0.7.10](https://github.com/Max-Haswell/Immersive-Engineering/releases/tag/mc1.7.10-build-47339929107-1) | ✅ | ✅ |
+| [NotEnoughItems (NEI)](https://github.com/GTNewHorizons/NotEnoughItems) | 2.9.27-GTNH | ✅ | ✅ |
+| [CodeChickenCore](https://github.com/GTNewHorizons/CodeChickenCore) | 1.5.2-GTNH | ✅ | ✅ |
+| [Immersive Engineering](https://github.com/Max-Haswell/Immersive-Engineering) | 0.7.49 | ✅ | ✅ |
+<!-- release:end -->
 
 ✅ — проверено на выделенном сервере с ядром HaswellCore: мод загружается и
-работает на серверной стороне без ошибок (подтверждено логом запуска). Имена модов
-в таблице - ссылки на репозитории авторов; исключение - моды, для которых у нас
-есть свой форк (Immersive Engineering): ссылка ведёт на наш форк, а версия - на
-тег проверявшейся сборки. Immersive Engineering проверен владельцем на своём
-сервере: старт прошёл без единой ошибки или предупреждения (сборка v0.7.10).
-Работа модов на клиенте в этой таблице не оценивается - ядро серверное,
-проверяется сервер. GTNH-стек (UniMixins + GTNHLib + Hodgepodge) проверен в
-связке на ядре v61: сервер запускается, игрок заходит, мир сохраняется
-(лог от 2026-12-04); краш v60 с Hodgepodge исправлен патчем RegionFile и более
-не воспроизводится.
+работает на серверной стороне (подтверждено логом запуска). Имена модов ведут на
+репозитории авторов; версии в таблице — обычный текст, без ссылок на теги. Работа
+модов на клиенте в этой таблице не оценивается — ядро серверное, проверяется
+сервер.
+
+Immersive Engineering v0.7.49 проверен владельцем на своём сервере: ядро дошло
+до Done, игрок подключился, мир сохранился. Мир ранее был сохранён на v0.7.47,
+поэтому в логе есть сообщения о миграции версии и сбросе отдельных настроек.
+GTNH-стек (UniMixins + GTNHLib + Hodgepodge + NEI + CodeChickenCore) проверен
+вместе на HaswellCore v99: FML успешно загрузил 19 модов, игрок подключился, мир
+сохранился при остановке сервера. Прежний краш v60 с Hodgepodge исправлен
+патчем RegionFile и больше не воспроизводится.
 
 Правила установки GTNH-стека, разбор каждого сообщения консоли и чеклист проверки
-лога - в [docs/mixins-gtnh.ru.md](mixins-gtnh.ru.md). Английская версия -
+лога — в [docs/mixins-gtnh.ru.md](mixins-gtnh.ru.md). Английская версия —
 [docs/mixins-gtnh.md](mixins-gtnh.md).
-<!-- release:end -->
 
 ## Как устроен список
 
@@ -47,5 +51,5 @@
 описанием и ссылкой на исправление, а не оставляется ✅.
 
 Чтобы добавить мод в список: допишите строку в таблицу между маркерами `release:start` /
-`release:end` (она же попадает в тело каждого релиза) и продублируйте её в секцию
-«Проверенная совместимость» в README.
+`release:end` и продублируйте её в секцию «Проверенная совместимость» в README. В описание
+релиза попадают только заголовок и таблица; пояснения ниже маркеров остаются только в документации.

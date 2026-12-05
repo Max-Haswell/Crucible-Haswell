@@ -577,10 +577,9 @@ jobs:
           echo "$changelog"
           echo "CHANGELOG_EOF"
         } >> "$GITHUB_OUTPUT"
-        # Compatibility column (owner request): the verified-mods table lives between
-        # release markers in docs/compatibility.md, so the README section and every release
-        # body stay in sync from one source - extending the list is a one-file edit. The
-        # sed pair lifts the snippet out and drops the marker comment lines themselves.
+        # Compatibility table (owner request): only its heading and rows are enclosed by
+        # release markers in docs/compatibility.md. Release bodies get this compact table;
+        # explanatory prose below it stays in the docs. Mirror table edits in README.md too.
         {
           echo "compat<<COMPAT_EOF"
           sed -n '/<!-- release:start -->/,/<!-- release:end -->/p' docs/compatibility.md \
@@ -597,10 +596,9 @@ jobs:
         target_commitish: ${{ github.sha }}
         name: HaswellCore v${{ needs.build.outputs.version }}
         prerelease: false
-        # Body layout (owner request, v32/v33): the one-line build intro, then three useful
-        # sections - the per-commit changelog (clickable), the Russian-console instructions
-        # and the offline-launch instructions. No technical header: GitHub itself shows the
-        # tag, the target commit and the assets on the release page.
+        # Body layout (owner request): the one-line intro, per-commit changelog, compact
+        # compatibility table, Russian-console instructions and offline-launch instructions.
+        # No technical header: GitHub itself shows the tag, target commit and assets.
         body: |
           Автоматическая сборка ядра HaswellCore.
 
