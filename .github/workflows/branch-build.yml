@@ -602,7 +602,6 @@ jobs:
         target_commitish: ${{ github.sha }}
         name: HaswellCore v${{ needs.build.outputs.version }}
         prerelease: false
-        make_latest: true
         # Body layout (owner request): the one-line intro, per-commit changelog, compact
         # compatibility table, Russian-console instructions and offline-launch instructions.
         # No technical header: GitHub itself shows the tag, target commit and assets.
