@@ -82,6 +82,9 @@ Properties, кодировки). Effort: XS · Risk: нет.
 ### A.6. Dependabot для actions и gradle wrapper
 `.github/dependabot.yml`: еженедельные PR на обновления actions (checkout@v6 и т.д.)
 и gradle-wrapper. Effort: XS · Risk: нет.
+**Статус:** Dependabot запускается по понедельникам (UTC) для GitHub Actions и Gradle;
+лимит — 5 открытых PR на экосистему. Заголовки/коммиты обновлений начинаются с `ci`
+(со scope), чтобы попадать в changelog-группу CI.
 
 ### A.7. Русские PR-шаблоны и чек-лист
 `.github/PULL_REQUEST_TEMPLATE.md`: что изменено, как проверено (смоук-тест),
