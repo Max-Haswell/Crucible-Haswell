@@ -15,6 +15,12 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 коммит `cd1de3d`. Все изменения HaswellCore поверх этой базы видны в
 [сравнении `cd1de3d`…`arena/26aeb1cc-crucible-haswell`](https://github.com/Max-Haswell/Crucible-Haswell/compare/cd1de3dcd8131c5d813ee86f1a502ed9270daca0...arena/26aeb1cc-crucible-haswell).
 
+## Скачать последнюю сборку
+
+Откройте [последний релиз HaswellCore (Latest)](https://github.com/Max-Haswell/HaswellCore/releases/latest).
+В разделе **Assets** скачайте серверный `HaswellCore-1.7.10-vN.jar`; для запуска без доступа
+к Maven рядом с ним распакуйте `HaswellCore-libraries.zip` из того же релиза.
+
 Преимущества над Crucible:
 + Готовая работа с **GravitLauncher**: ядро само подключается к websocket-сервису лаунчера и
   проходит проверку сессии (LoaderFix вшит в ядро, отдельный мод не нужен), а проверки
