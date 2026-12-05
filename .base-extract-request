@@ -1,7 +1,1 @@
-net/minecraft/nbt/NBTBase.java
-net/minecraft/nbt/NBTTagCompound.java
-net/minecraft/nbt/NBTTagList.java
-net/minecraft/nbt/NBTTagByteArray.java
-net/minecraft/nbt/NBTTagIntArray.java
-net/minecraft/nbt/CompressedStreamTools.java
-net/minecraft/world/chunk/storage/AnvilChunkLoader.java
+net/minecraft/nbt/NBTSizeTracker.java
