@@ -270,6 +270,17 @@ jobs:
         javac -encoding UTF-8 -cp "$jar" -d /tmp/selftest scripts/ConsoleLangSelfTest.java
         java -Dfile.encoding=UTF-8 -cp "$jar:/tmp/selftest" ConsoleLangSelfTest
 
+    - name: Crash-report JVM argument redaction self-test
+      run: |
+        jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
+        if [ -z "$jar" ]; then
+          echo "::error::JVM argument redaction self-test: server jar not found"
+          exit 1
+        fi
+        mkdir -p /tmp/jvm-argument-redactor-test
+        javac -encoding UTF-8 -cp "$jar" -d /tmp/jvm-argument-redactor-test scripts/JvmArgumentRedactorSelfTest.java
+        java -cp "$jar:/tmp/jvm-argument-redactor-test" JvmArgumentRedactorSelfTest
+
     - name: Boot smoke test
       timeout-minutes: 15
       run: |

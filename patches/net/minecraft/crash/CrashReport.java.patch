@@ -20,7 +20,7 @@
  
  public class CrashReport
  {
-@@ -51,6 +58,78 @@
+@@ -51,6 +58,96 @@
                  return "1.7.10";
              }
          });
@@ -94,6 +94,24 @@
 +                } catch (Throwable t) {
 +                    return "unavailable: " + t;
 +                }
++            }
++        });
++        // Avoid printing obvious credentials from user-supplied JVM properties in crash reports.
++        this.theReportCategory.addCrashSectionCallable("JVM Arguments", new Callable<String>() {
++            @Override
++            public String call() throws Exception {
++                try {
++                    return io.github.haswellcore.util.JvmArgumentRedactor.formatArguments(
++                            java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments());
++                } catch (Throwable t) {
++                    return "unavailable: " + t;
++                }
++            }
++        });
++        this.theReportCategory.addCrashSectionCallable("HaswellCore Issue Tracker", new Callable<String>() {
++            @Override
++            public String call() {
++                return "https://github.com/Max-Haswell/HaswellCore/issues";
 +            }
 +        });
          this.theReportCategory.addCrashSectionCallable("Operating System", new Callable()
