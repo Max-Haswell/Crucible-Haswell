@@ -42,6 +42,9 @@ public class GenDevProjectsTask extends DefaultTask {
                       
           // source set definition
           %s
+
+          // optional compiler diagnostics (enabled for the Cauldron project only)
+          %s
                     
           processResources {
             duplicatesStrategy = DuplicatesStrategy.INCLUDE
@@ -94,6 +97,8 @@ public class GenDevProjectsTask extends DefaultTask {
 
   @Input
   protected boolean useLibrariesConfiguration = false;
+
+  private boolean enableDeprecationAndUncheckedLint = false;
 
   @Input
   @Optional
@@ -222,7 +227,12 @@ public class GenDevProjectsTask extends DefaultTask {
     var srcSet = o.toString();
     o.setLength(0);
 
-    String buildFile = String.format(TEMPLATE, repos, deps, srcSet);
+    String lint = enableDeprecationAndUncheckedLint
+            ? "tasks.withType(JavaCompile).configureEach {\n"
+              + "  options.compilerArgs.add('-Xlint:deprecation,unchecked')\n"
+              + "}\n"
+            : "";
+    String buildFile = String.format(TEMPLATE, repos, deps, srcSet, lint);
     Files.asCharSink(file, Charset.defaultCharset()).write(buildFile);
   }
 
@@ -330,5 +340,14 @@ public class GenDevProjectsTask extends DefaultTask {
 
   public void setUseLibrariesConfiguration(boolean useLibrariesConfiguration) {
     this.useLibrariesConfiguration = useLibrariesConfiguration;
+  }
+
+  @Input
+  public boolean isEnableDeprecationAndUncheckedLint() {
+    return enableDeprecationAndUncheckedLint;
+  }
+
+  public void setEnableDeprecationAndUncheckedLint(boolean enableDeprecationAndUncheckedLint) {
+    this.enableDeprecationAndUncheckedLint = enableDeprecationAndUncheckedLint;
   }
 }

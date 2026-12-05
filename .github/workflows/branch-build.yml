@@ -87,6 +87,30 @@ jobs:
           echo "::error::buildPackages failed; last lines of the Gradle output: $(tail -60 packages.log | tr '\n' '|' | cut -c1-6000)"
           exit 1
         }
+        # Gradle output is redirected above to keep the normal build log readable. Surface
+        # the requested javac lint report on successful builds too, with each exact warning
+        # location/message so legacy call sites can be reviewed without enabling -Werror.
+        python3 - <<'PY'
+        import pathlib
+        import re
+
+        pattern = re.compile(r"warning: \[(deprecation|unchecked)\]")
+        warnings = []
+        for line in pathlib.Path("packages.log").read_text(errors="replace").splitlines():
+            match = pattern.search(line)
+            if match:
+                warnings.append((match.group(1), line.strip()))
+
+        print("--- javac -Xlint:deprecation,unchecked report ---")
+        print(f"total: {len(warnings)} warning(s)")
+        for kind in ("deprecation", "unchecked"):
+            entries = [message for warning_kind, message in warnings if warning_kind == kind]
+            print(f"{kind}: {len(entries)} warning(s)")
+            for message in entries:
+                print(f"  {message}")
+        if not warnings:
+            print("No deprecation or unchecked warnings.")
+        PY
 
     - name: Upload remapped-clean base sources
       # build/tmp/clean.jar is the exact source tree the root patches/ apply to:

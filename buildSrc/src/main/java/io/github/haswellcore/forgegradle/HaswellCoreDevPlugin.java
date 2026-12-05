@@ -241,6 +241,7 @@ public class HaswellCoreDevPlugin extends DevBasePlugin {
       task.setJson(delayedFile(EXTRA_JSON_DEV));
       task.setTargetDir(delayedFile(ECLIPSE_CDN));
       task.setUseLibrariesConfiguration(true);
+      task.setEnableDeprecationAndUncheckedLint(true);
 
       task.addSource(delayedFile(ECLIPSE_CDN_SRC));
       task.addSource(delayedFile(EXTRA_SOURCES));
