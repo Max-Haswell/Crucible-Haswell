@@ -15,24 +15,6 @@ plugins {
     id("haswellcore") // Assuming this is a custom plugin still available
 }
 
-buildscript {
-    repositories {
-        mavenCentral()
-        // mavenLocal() // for testing plugin pre release
-        maven {
-            name = "juanmuscaria"
-            url = uri("https://github.com/juanmuscaria/maven/raw/master")
-        }
-        maven {
-            name = "forge"
-            url = uri("https://maven.minecraftforge.net/")
-        }
-    }
-    dependencies {
-        classpath("com.anatawa12.forge:ForgeGradle:1.2-1.1.0")
-    }
-}
-
 repositories {
     maven {
         name = "juanmuscaria"

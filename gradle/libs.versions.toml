@@ -1,0 +1,5 @@
+[versions]
+forgegradle = "1.2-1.1.1"
+
+[libraries]
+forgegradle = { module = "com.anatawa12.forge:ForgeGradle", version.ref = "forgegradle" }

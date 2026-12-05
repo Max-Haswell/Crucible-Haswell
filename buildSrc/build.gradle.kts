@@ -33,7 +33,7 @@ dependencies {
     implementation("de.oceanlabs.mcp:mcinjector:3.2-SNAPSHOT")
     implementation("net.minecraftforge:Srg2Source:4.2.7")
 
-    api("com.anatawa12.forge:ForgeGradle:1.2-1.1.1")
+    api(libs.forgegradle)
     testImplementation(platform("org.junit:junit-bom:5.9.1"))
     testImplementation("org.junit.jupiter:junit-jupiter")
 
