@@ -150,6 +150,13 @@ foreach ($run in $runs) {
         $stderrTask = $stderrReader.ReadLineAsync()
         $stdoutFinished = $false
         $stderrFinished = $false
+        if ($run.EnableAffinity) {
+            $affinityPattern = '\[HaswellCore\] We''re locked in!|\[HaswellCore\] Couldn''t bind to a CPU core!'
+        } else {
+            $affinityPattern = '\[HaswellCore\] Refusing to lock affinity, disabled in HaswellCore\.yml'
+        }
+        $affinityObserved = $false
+        $affinityDeadline = $null
 
         $deadline = [DateTime]::UtcNow.AddMinutes(5)
         $done = $false
@@ -178,8 +185,26 @@ foreach ($run in $runs) {
             }
 
             $consoleText = $consoleBuffer.ToString()
+            if ($consoleText -match $affinityPattern) {
+                $affinityObserved = $true
+            }
             if ($consoleText.Contains('Готово (')) {
                 $done = $true
+            }
+            if ($done -and -not $affinityObserved) {
+                $latestDuringStartup = Read-EncodedLog -Path $latestLog -CodePage $run.CodePage
+                if ($latestDuringStartup -match $affinityPattern) {
+                    $affinityObserved = $true
+                } elseif (-not $affinityDeadline) {
+                    # The readiness banner can precede the first tick, where MinecraftServer
+                    # emits its affinity result. Keep draining both streams before stopping it.
+                    $affinityDeadline = [DateTime]::UtcNow.AddSeconds(30)
+                }
+            }
+            if ($done -and $affinityObserved) {
+                break
+            }
+            if ($done -and $affinityDeadline -and [DateTime]::UtcNow -ge $affinityDeadline) {
                 break
             }
             if ($process.HasExited -and $stdoutFinished -and $stderrFinished) {
@@ -223,12 +248,21 @@ foreach ($run in $runs) {
             throw 'The server log is missing the expected HaswellCore version banner.'
         }
 
-        if ($run.EnableAffinity) {
-            if ($latestText -notmatch '\[HaswellCore\] We''re locked in!|\[HaswellCore\] Couldn''t bind to a CPU core!') {
-                throw 'Affinity opt-in produced neither a lock result nor the expected graceful Windows fallback.'
+        if ($latestText -notmatch $affinityPattern) {
+            if ($run.EnableAffinity) {
+                $affinityFailure = 'Affinity opt-in produced neither a lock result nor the expected graceful Windows fallback.'
+            } else {
+                $affinityFailure = 'Affinity locking was not disabled by default on Windows.'
             }
-        } elseif ($latestText -notmatch '\[HaswellCore\] Refusing to lock affinity, disabled in HaswellCore\.yml') {
-            throw 'Affinity locking was not disabled by default on Windows.'
+            $latestTail = ($latestText -split "`r?`n" | Select-Object -Last 25) -join [Environment]::NewLine
+            $consoleTail = ($consoleText -split "`r?`n" | Select-Object -Last 25) -join [Environment]::NewLine
+            if ($latestTail.Length -gt 1600) {
+                $latestTail = $latestTail.Substring($latestTail.Length - 1600)
+            }
+            if ($consoleTail.Length -gt 1600) {
+                $consoleTail = $consoleTail.Substring($consoleTail.Length - 1600)
+            }
+            throw "$affinityFailure`nlatest.log tail:`n$latestTail`nconsole tail:`n$consoleTail"
         }
 
         Write-Host "PASS $($run.Name): start.bat booted $serverJarName from a Unicode path with spaces; Russian output round-tripped through code page $($run.CodePage)."
