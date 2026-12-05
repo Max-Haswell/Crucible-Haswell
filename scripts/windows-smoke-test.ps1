@@ -84,6 +84,7 @@ foreach ($run in $runs) {
     $runDirectory = Join-Path $smokeRoot $run.Name
     New-Item -ItemType Directory -Path $runDirectory -Force | Out-Null
     $process = $null
+    $writer = $null
     $bootLog = Join-Path $runDirectory 'boot.log'
     $latestLog = Join-Path $runDirectory 'logs\latest.log'
 
@@ -121,7 +122,7 @@ foreach ($run in $runs) {
         $runnerLines = @(
             '@echo off',
             "chcp $($run.CodePage) > codepage.txt",
-            'call start.bat > boot.log 2>&1',
+            'call start.bat 2>&1',
             'exit /b %errorlevel%'
         )
         [System.IO.File]::WriteAllLines($runnerPath, [string[]]$runnerLines, [System.Text.Encoding]::ASCII)
@@ -129,30 +130,66 @@ foreach ($run in $runs) {
         $env:LANG_OPTS = '-Dhaswellcore.language=ru'
         $env:JAVA_TOOL_OPTIONS = "-Dfile.encoding=$($run.Charset)"
 
+        $encoding = [System.Text.Encoding]::GetEncoding($run.CodePage)
         $startInfo = New-Object System.Diagnostics.ProcessStartInfo
         $startInfo.FileName = $env:ComSpec
         $startInfo.Arguments = "/d /c `"$runnerPath`""
         $startInfo.WorkingDirectory = $runDirectory
         $startInfo.UseShellExecute = $false
         $startInfo.CreateNoWindow = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        $startInfo.StandardOutputEncoding = $encoding
+        $startInfo.StandardErrorEncoding = $encoding
         $process = [System.Diagnostics.Process]::Start($startInfo)
+        $writer = [System.IO.StreamWriter]::new($bootLog, $false, $encoding)
+        $consoleBuffer = [System.Text.StringBuilder]::new()
+        $stdoutReader = $process.StandardOutput
+        $stderrReader = $process.StandardError
+        $stdoutTask = $stdoutReader.ReadLineAsync()
+        $stderrTask = $stderrReader.ReadLineAsync()
+        $stdoutFinished = $false
+        $stderrFinished = $false
 
         $deadline = [DateTime]::UtcNow.AddMinutes(5)
         $done = $false
         while ([DateTime]::UtcNow -lt $deadline) {
-            $consoleText = Read-EncodedLog -Path $bootLog -CodePage $run.CodePage
+            if (-not $stdoutFinished -and $stdoutTask.IsCompleted) {
+                $line = $stdoutTask.Result
+                if ($null -eq $line) {
+                    $stdoutFinished = $true
+                } else {
+                    $writer.WriteLine($line)
+                    $writer.Flush()
+                    [void]$consoleBuffer.AppendLine($line)
+                    $stdoutTask = $stdoutReader.ReadLineAsync()
+                }
+            }
+            if (-not $stderrFinished -and $stderrTask.IsCompleted) {
+                $line = $stderrTask.Result
+                if ($null -eq $line) {
+                    $stderrFinished = $true
+                } else {
+                    $writer.WriteLine($line)
+                    $writer.Flush()
+                    [void]$consoleBuffer.AppendLine($line)
+                    $stderrTask = $stderrReader.ReadLineAsync()
+                }
+            }
+
+            $consoleText = $consoleBuffer.ToString()
             if ($consoleText.Contains('Готово (')) {
                 $done = $true
                 break
             }
-            if ($process.HasExited) {
+            if ($process.HasExited -and $stdoutFinished -and $stderrFinished) {
                 break
             }
-            Start-Sleep -Seconds 2
+            Start-Sleep -Milliseconds 100
         }
 
         if (-not $done) {
-            $consoleText = Read-EncodedLog -Path $bootLog -CodePage $run.CodePage
+            $consoleText = $consoleBuffer.ToString()
             $consoleTail = ($consoleText -split "`r?`n" | Select-Object -Last 35) -join [Environment]::NewLine
             Write-Host "--- $($run.Name) console tail ---"
             Write-Host $consoleTail
@@ -166,8 +203,11 @@ foreach ($run in $runs) {
             & taskkill.exe /PID $process.Id /T /F | Out-Null
             $process.WaitForExit(10000) | Out-Null
         }
+        $writer.Flush()
+        $writer.Dispose()
+        $writer = $null
 
-        $consoleText = Read-EncodedLog -Path $bootLog -CodePage $run.CodePage
+        $consoleText = $consoleBuffer.ToString()
         $latestText = Read-EncodedLog -Path $latestLog -CodePage $run.CodePage
         if ($consoleText -notmatch [regex]::Escape("Starting $serverJarName")) {
             throw "start.bat did not select the current release jar ($serverJarName)."
@@ -197,9 +237,17 @@ foreach ($run in $runs) {
             & taskkill.exe /PID $process.Id /T /F | Out-Null
             $process.WaitForExit(10000) | Out-Null
         }
+        if ($writer) {
+            $writer.Flush()
+            $writer.Dispose()
+            $writer = $null
+        }
         Start-Sleep -Milliseconds 500
         Copy-IfPresent -Source $bootLog -Destination (Join-Path $logRoot "$($run.Name)-console.log")
         Copy-IfPresent -Source $latestLog -Destination (Join-Path $logRoot "$($run.Name)-latest.log")
+        if ($process) {
+            $process.Dispose()
+        }
     }
 }
 
