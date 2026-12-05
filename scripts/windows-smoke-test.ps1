@@ -26,7 +26,18 @@ $jarTool = Join-Path $env:JAVA_HOME 'bin\jar.exe'
 $smokeRoot = Join-Path $env:RUNNER_TEMP 'HaswellCore smoke тест with spaces'
 $logRoot = Join-Path $repoRoot 'windows-smoke-logs'
 
-foreach ($requiredPath in @($serverJar, $libraryArchive, $startScript, $jarTool)) {
+$requiredPaths = @($serverJar, $libraryArchive, $startScript, $jarTool)
+New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
+$preflight = @("version=$Version", "workspace=$repoRoot")
+foreach ($requiredPath in $requiredPaths) {
+    $preflight += "exists=$([bool](Test-Path -LiteralPath $requiredPath -PathType Leaf)) path=$requiredPath"
+}
+[System.IO.File]::WriteAllLines(
+    (Join-Path $logRoot 'preflight.txt'),
+    [string[]]$preflight,
+    [System.Text.Encoding]::UTF8
+)
+foreach ($requiredPath in $requiredPaths) {
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
         throw "Required Windows smoke input is missing: $requiredPath"
     }
@@ -36,7 +47,6 @@ if (Test-Path -LiteralPath $smokeRoot) {
     Remove-Item -LiteralPath $smokeRoot -Recurse -Force
 }
 New-Item -ItemType Directory -Path $smokeRoot -Force | Out-Null
-New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
 
 function Read-EncodedLog {
     param(

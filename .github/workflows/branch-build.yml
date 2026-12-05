@@ -408,10 +408,48 @@ jobs:
         name: branch-distribution
         path: windows-smoke-input
 
+    - name: Validate Windows smoke inputs and script syntax
+      shell: pwsh
+      run: |
+        $version = '${{ needs.build.outputs.version }}'
+        $inputDir = Join-Path $env:GITHUB_WORKSPACE 'windows-smoke-input'
+        $required = @(
+          (Join-Path $inputDir "HaswellCore-1.7.10-v$version.jar"),
+          (Join-Path $inputDir 'HaswellCore-libraries.zip'),
+          (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows-smoke-test.ps1'),
+          (Join-Path $env:GITHUB_WORKSPACE 'scripts/start.bat'),
+          (Join-Path $env:JAVA_HOME 'bin/jar.exe')
+        )
+        $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
+        foreach ($path in $missing) {
+          Write-Output "::error title=Windows smoke preflight::Missing required input: $path"
+        }
+        if ($missing.Count -gt 0) { exit 1 }
+        $tokens = $null
+        $parseErrors = $null
+        [void][System.Management.Automation.Language.Parser]::ParseFile(
+          (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows-smoke-test.ps1'),
+          [ref]$tokens,
+          [ref]$parseErrors
+        )
+        foreach ($parseError in $parseErrors) {
+          $message = $parseError.Message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+          Write-Output "::error file=scripts/windows-smoke-test.ps1,line=$($parseError.Extent.StartLineNumber)::$message"
+        }
+        if ($parseErrors.Count -gt 0) { exit 1 }
+
     - name: Run Windows smoke tests
       shell: pwsh
       run: |
-        & ./scripts/windows-smoke-test.ps1 -Version '${{ needs.build.outputs.version }}'
+        $ErrorActionPreference = 'Stop'
+        try {
+          & ./scripts/windows-smoke-test.ps1 -Version '${{ needs.build.outputs.version }}'
+        } catch {
+          $details = $_.Exception.ToString() + "`n" + $_.ScriptStackTrace
+          $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+          Write-Output "::error title=Windows smoke failure::$details"
+          exit 1
+        }
 
     - name: Upload Windows smoke logs
       if: always()
