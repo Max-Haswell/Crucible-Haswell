@@ -156,7 +156,10 @@ foreach ($run in $runs) {
             $consoleTail = ($consoleText -split "`r?`n" | Select-Object -Last 35) -join [Environment]::NewLine
             Write-Host "--- $($run.Name) console tail ---"
             Write-Host $consoleTail
-            throw "Windows smoke did not reach the Russian Done banner for $($run.Name)."
+            if ($consoleTail.Length -gt 2500) {
+                $consoleTail = $consoleTail.Substring($consoleTail.Length - 2500)
+            }
+            throw "Windows smoke did not reach the Russian Done banner for $($run.Name).`nConsole tail:`n$consoleTail"
         }
 
         if ($process -and -not $process.HasExited) {
