@@ -23,7 +23,8 @@ public final class JvmArgumentRedactor {
         }
 
         StringBuilder formatted = new StringBuilder();
-        for (String argument : arguments) {
+        for (int i = 0; i < arguments.size(); i++) {
+            String argument = arguments.get(i);
             if (argument == null || argument.isEmpty()) {
                 continue;
             }
@@ -31,6 +32,19 @@ public final class JvmArgumentRedactor {
                 formatted.append(' ');
             }
             formatted.append(redactArgument(argument));
+
+            // Some launchers pass secrets as two tokens (for example, --password hunter2).
+            // Redacting only the option leaves the following value exposed. Mask that value
+            // too, unless it is itself another separated sensitive option; in that case the
+            // next loop iteration will mask its value as well.
+            if (isSeparatedSensitiveOption(argument) && i + 1 < arguments.size()
+                    && !isSeparatedSensitiveOption(arguments.get(i + 1))) {
+                String value = arguments.get(++i);
+                if (value != null && !value.isEmpty()) {
+                    formatted.append(' ');
+                    formatted.append("<redacted>");
+                }
+            }
         }
         return formatted.length() == 0 ? "(none)" : formatted.toString();
     }
@@ -41,16 +55,31 @@ public final class JvmArgumentRedactor {
         }
 
         String normalized = argument.toLowerCase(Locale.ROOT);
-        for (String marker : SENSITIVE_MARKERS) {
-            if (normalized.contains(marker)) {
-                // Keep a -D property name to help diagnose configuration, but never its value.
-                int separator = argument.indexOf('=');
-                if (normalized.startsWith("-d") && separator > 2) {
-                    return argument.substring(0, separator) + "=<redacted>";
-                }
-                return "<redacted>";
+        if (containsSensitiveMarker(normalized)) {
+            // Keep a -D property name to help diagnose configuration, but never its value.
+            int separator = argument.indexOf('=');
+            if (normalized.startsWith("-d") && separator > 2) {
+                return argument.substring(0, separator) + "=<redacted>";
             }
+            return "<redacted>";
         }
         return argument;
+    }
+
+    private static boolean isSeparatedSensitiveOption(String argument) {
+        if (argument == null || argument.length() < 2 || argument.charAt(0) != '-'
+                || argument.startsWith("-D") || argument.indexOf('=') >= 0 || argument.indexOf(':') >= 0) {
+            return false;
+        }
+        return containsSensitiveMarker(argument.toLowerCase(Locale.ROOT));
+    }
+
+    private static boolean containsSensitiveMarker(String normalized) {
+        for (String marker : SENSITIVE_MARKERS) {
+            if (normalized.contains(marker)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

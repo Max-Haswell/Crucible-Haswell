@@ -16,6 +16,14 @@ public final class JvmArgumentRedactorSelfTest {
         checkArgument("marker matching ignores case", "-DAPI_TOKEN=abc123", "-DAPI_TOKEN=<redacted>");
         checkFormatted("formatted arguments", Arrays.asList("-Xmx4G", "-Ddb.password=secret", "-Dhaswellcore.language=ru"),
                 "-Xmx4G -Ddb.password=<redacted> -Dhaswellcore.language=ru");
+        checkFormatted("separated password value redacted", Arrays.asList("--password", "hunter2"),
+                "<redacted> <redacted>");
+        checkFormatted("separated API key value redacted", Arrays.asList("--api-key", "key-123"),
+                "<redacted> <redacted>");
+        checkFormatted("consecutive sensitive options do not leak", Arrays.asList("--password", "--token", "abc123"),
+                "<redacted> <redacted> <redacted>");
+        checkFormatted("inline value leaves following argument intact", Arrays.asList("--password=hunter2", "-Xmx4G"),
+                "<redacted> -Xmx4G");
         checkFormatted("empty argument list", Collections.<String>emptyList(), "(none)");
         checkFormatted("null argument list", null, "(none)");
 
@@ -23,7 +31,7 @@ public final class JvmArgumentRedactorSelfTest {
             System.err.println("JvmArgumentRedactorSelfTest: " + failures + " failure(s)");
             System.exit(1);
         }
-        System.out.println("JvmArgumentRedactorSelfTest: all 9 cases passed");
+        System.out.println("JvmArgumentRedactorSelfTest: all 13 cases passed");
     }
 
     private static void checkArgument(String name, String input, String expected) {
