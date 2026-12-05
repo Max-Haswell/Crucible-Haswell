@@ -418,7 +418,7 @@ jobs:
           (Join-Path $inputDir 'HaswellCore-libraries.zip'),
           (Join-Path $env:GITHUB_WORKSPACE 'scripts/windows-smoke-test.ps1'),
           (Join-Path $env:GITHUB_WORKSPACE 'scripts/start.bat'),
-          (Join-Path $env:JAVA_HOME 'bin/jar.exe')
+          (Join-Path $env:JAVA_HOME 'bin/java.exe')
         )
         $missing = @($required | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
         foreach ($path in $missing) {

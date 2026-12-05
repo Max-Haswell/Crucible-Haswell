@@ -22,11 +22,10 @@ $serverJarName = "HaswellCore-1.7.10-v$Version.jar"
 $serverJar = Join-Path $inputDirectory $serverJarName
 $libraryArchive = Join-Path $inputDirectory 'HaswellCore-libraries.zip'
 $startScript = Join-Path $PSScriptRoot 'start.bat'
-$jarTool = Join-Path $env:JAVA_HOME 'bin\jar.exe'
 $smokeRoot = Join-Path $env:RUNNER_TEMP 'HaswellCore smoke тест with spaces'
 $logRoot = Join-Path $repoRoot 'windows-smoke-logs'
 
-$requiredPaths = @($serverJar, $libraryArchive, $startScript, $jarTool)
+$requiredPaths = @($serverJar, $libraryArchive, $startScript)
 New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
 $preflight = @("version=$Version", "workspace=$repoRoot")
 foreach ($requiredPath in $requiredPaths) {
@@ -98,8 +97,14 @@ foreach ($run in $runs) {
         if (-not $jansiJar) {
             throw 'The offline libraries archive does not contain JANSI 1.18.'
         }
-        $jansiEntries = & $jarTool tf $jansiJar.FullName
-        if ($LASTEXITCODE -ne 0 -or $jansiEntries -notcontains 'org/fusesource/jansi/WindowsAnsiOutputStream.class') {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $jansiArchive = [System.IO.Compression.ZipFile]::OpenRead($jansiJar.FullName)
+        try {
+            $windowsAnsiClass = $jansiArchive.GetEntry('org/fusesource/jansi/WindowsAnsiOutputStream.class')
+        } finally {
+            $jansiArchive.Dispose()
+        }
+        if (-not $windowsAnsiClass) {
             throw 'JANSI 1.18 is present, but its WindowsAnsiOutputStream class is missing.'
         }
 
