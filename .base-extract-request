@@ -1,7 +1,7 @@
-# HaswellCore base-source extract request - COMPLETE
-#
-# Round 1 (v73): ServerConfigurationManager + ChunkProviderServer - 5 annotations, delivered.
-# Round 2 (v73): EntityLivingBase + EntityItemFrame + ChunkIOExecutor - 7 annotations, delivered.
-# Round 3 (v73): ChunkIOProvider - 1 annotation, delivered.
-# All bases sha256-verified. #095/#178/#182/#187/#196/#197 are code-complete.
-# No further bases needed at this time.
+net/minecraft/nbt/NBTBase.java
+net/minecraft/nbt/NBTTagCompound.java
+net/minecraft/nbt/NBTTagList.java
+net/minecraft/nbt/NBTTagByteArray.java
+net/minecraft/nbt/NBTTagIntArray.java
+net/minecraft/nbt/CompressedStreamTools.java
+net/minecraft/world/chunk/storage/AnvilChunkLoader.java
