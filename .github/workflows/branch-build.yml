@@ -324,9 +324,10 @@ jobs:
         # jar with -Dhaswellcore.language=ru and asserts that real log4j2 lines (net.
         # minecraft's "Preparing level") and the Done banner come out translated - the
         # end-to-end gate for the whole console-localization pipeline (console wrapper ->
-        # bundled catalog -> rules). After Done it invokes /haswellcore and checks its usage,
-        # proving the FML server-starting hook registered the command (not an unknown-command
-        # fallback). LANG=C.UTF-8 makes the JVM pick UTF-8 for stdout, so translated output
+        # bundled catalog -> rules). After Done it invokes /haswellcore and /timings, checking
+        # each command's help/usage so registration regressions cannot pass as unknown-command
+        # fallbacks. The timings check never starts a profile or uploads a report. LANG=C.UTF-8
+        # makes the JVM pick UTF-8 for stdout, so translated output
         # is not mangled into '?' by an ASCII default locale.
         export LANG=C.UTF-8
         jar=$(find "$GITHUB_WORKSPACE"/build/distributions -maxdepth 1 -name 'HaswellCore-1.7.10-v*.jar' | head -n 1)
@@ -341,11 +342,26 @@ jobs:
         # not depend on the download hosts being up.
         cp -r /tmp/smoke/libraries ./libraries 2>/dev/null || true
         (
+          wait_for_output() {
+            expected=$1
+            command_attempt=0
+            while [ "$command_attempt" -lt 30 ]; do
+              if grep -Fq "$expected" boot-ru.log 2>/dev/null; then
+                return 0
+              fi
+              sleep 1
+              command_attempt=$((command_attempt + 1))
+            done
+            return 1
+          }
           attempt=0
           while [ "$attempt" -lt 300 ]; do
             if grep -q 'Готово (' boot-ru.log 2>/dev/null; then
               printf 'haswellcore\n'
-              sleep 2
+              if wait_for_output 'haswellcore mods'; then
+                printf 'timings\n'
+                wait_for_output 'Timings V.2' || true
+              fi
               printf 'stop\n'
               exit 0
             fi
@@ -370,6 +386,10 @@ jobs:
           echo "::error::RU smoke: /haswellcore was not registered or did not print its usage after the Russian boot banner"
           fail=1
         fi
+        if ! grep -Fq 'Timings V.2' boot-ru.log; then
+          echo "::error::RU smoke: /timings was not registered or did not print its help"
+          fail=1
+        fi
         if ! grep -q 'Console self-check (ru): plain=ok' boot-ru.log; then
           echo "::error::RU smoke: bootstrap console self-check missing or failed - wrapper/catalog/head-split regressed"
           fail=1
@@ -390,7 +410,7 @@ jobs:
           echo "::error::boot-ru tail: $(tail -30 boot-ru.log | pack)"
           exit 1
         fi
-        echo "RU SMOKE OK: log4j2 console lines are translated"
+        echo "RU SMOKE OK: console lines translated; /haswellcore and /timings registered"
 
     - name: Upload boot logs
       if: always()
