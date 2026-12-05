@@ -68,12 +68,15 @@ group = "io.github.haswellcore"
 
 // Last-resort version for builds with no git metadata at all (no branch, no tag).
 val haswellCoreVersion = "5.4"
-// Release tag (haswellcore-vN) for the build. CI passes the tag it is about to publish
-// (-PhaswellcoreReleaseTag=haswellcore-vN) so the jar's Implementation-Version - and therefore
-// the boot banner - matches the release name; locally a real git tag on HEAD is used.
+// GitHub release tags use fixed-width HaswellCore-vNNN names. CI keeps the historical
+// lowercase implementation-version label (-PhaswellcoreReleaseTag=haswellcore-vN) so the
+// jar banner remains stable; local builds detect either normalized or legacy tag on HEAD.
 val releaseTag: String? = (findProperty("haswellcoreReleaseTag") as String?)?.trim()?.takeIf { it.isNotEmpty() }
     ?: try {
-        runGit("tag", "--points-at", "HEAD", "--list", "haswellcore-v*", "haswell-v*").lineSequence().firstOrNull { it.isNotBlank() }
+        runGit("tag", "--points-at", "HEAD", "--list", "HaswellCore-v*", "haswellcore-v*", "haswell-v*")
+            .lineSequence()
+            .firstOrNull { it.isNotBlank() }
+            ?.replaceFirst(Regex("^HaswellCore-v"), "haswellcore-v")
     } catch (e: Exception) {
         null
     }

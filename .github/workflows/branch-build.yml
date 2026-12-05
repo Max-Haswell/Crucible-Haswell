@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.v }}
+      tag: ${{ steps.version.outputs.tag }}
 
     steps:
     - name: Checkout repository
@@ -42,21 +43,23 @@ jobs:
     - name: Compute build version
       id: version
       run: |
-        # Sequential build number taken from the git tags alone (no API auth involved on the
-        # runner, where a GitHub API call proved unreliable): the next free haswellcore-vN tag
-        # wins, so versions stay unique and sequential even if two branches race or an old
-        # release/tag is deleted from the repo. Releases up to v17 used the pre-rename
-        # haswell-vN prefix, so both prefixes are scanned and the count continues from them.
-        # The number is also passed to Gradle (-PhaswellcoreReleaseTag) so the jar's
-        # Implementation-Version matches the release.
-        last=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
-          | sed -n 's|.*refs/tags/haswell\(core\)\?-v\([0-9][0-9]*\)$|\2|p' | sort -n | tail -n 1)
+        # Sequential build number taken from git tags alone (no API auth): new release tags
+        # use fixed-width HaswellCore-vNNN names. Legacy haswellcore-vN / haswell-vN tags
+        # are still scanned to avoid reusing a version; they are not renamed by this workflow.
+        # The jar keeps its lowercase implementation-version label for
+        # banner compatibility; the release tag itself is emitted separately.
+        last=$({ git ls-remote --tags origin 'refs/tags/HaswellCore-v*'; git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
+          | sed -nE 's#.*refs/tags/(HaswellCore|haswellcore|haswell)-v([0-9]+)$#\2#p' | sort -n | tail -n 1 | sed -E 's/^0*([0-9])/\1/')
         n=$(( ${last:-0} + 1 ))
-        while { git ls-remote --tags origin "refs/tags/haswellcore-v$n"; git ls-remote --tags origin "refs/tags/haswell-v$n"; } | grep -q .; do
+        release_tag() { printf 'HaswellCore-v%03d' "$1"; }
+        tag=$(release_tag "$n")
+        while { git ls-remote --tags origin "refs/tags/$tag"; git ls-remote --tags origin "refs/tags/HaswellCore-v$n"; git ls-remote --tags origin "refs/tags/haswellcore-v$n"; git ls-remote --tags origin "refs/tags/haswell-v$n"; } | grep -q .; do
           n=$((n + 1))
+          tag=$(release_tag "$n")
         done
         echo "v=$n" >> "$GITHUB_OUTPUT"
-        echo "Next free build number: v$n (highest existing haswell/haswellcore tag: ${last:-none})"
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        echo "Next free build number: v$n ($tag; highest existing release number: ${last:-none})"
 
     - name: Set up JDK 8
       uses: actions/setup-java@v5
@@ -543,8 +546,8 @@ jobs:
         n="${{ needs.build.outputs.version }}"
         # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
         # and fetch just that one tag so the log range resolves; fall back to recent commits.
-        prev=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
-          | sed -n 's|.*refs/tags/haswell\(core\)\?-v\([0-9][0-9]*\)$|\2|p' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1)
+        prev=$({ git ls-remote --tags origin 'refs/tags/HaswellCore-v*'; git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
+          | sed -nE 's#.*refs/tags/(HaswellCore|haswellcore|haswell)-v([0-9]+)$#\2#p' | sort -n | awk -v n="$n" '$1 < n' | sort -n | tail -n 1 | sed -E 's/^0*([0-9])/\1/')
         # "Внесённые изменения": group commits by feat/fix/docs/ci prefixes (unprefixed
         # legacy commits go under "Прочее"); keep each short hash linked to the full commit.
         # The renderer caps the list at 60 and adds a compare link for overflow.
@@ -552,11 +555,14 @@ jobs:
         max_commits=60
         changelog=""
         if [ -n "$prev" ]; then
-          # The previous release can carry either tag prefix (haswell-v17 was pre-rename).
-          if git ls-remote --tags origin "refs/tags/haswellcore-v${prev}" | grep -q .; then
-            prevTag="haswellcore-v${prev}"
-          else
-            prevTag="haswell-v${prev}"
+          # Prefer the normalized tag; retain fallbacks for historical lowercase tags.
+          prevTag=$(printf 'HaswellCore-v%03d' "$prev")
+          if ! git ls-remote --tags origin "refs/tags/$prevTag" | grep -q .; then
+            if git ls-remote --tags origin "refs/tags/haswellcore-v${prev}" | grep -q .; then
+              prevTag="haswellcore-v${prev}"
+            else
+              prevTag="haswell-v${prev}"
+            fi
           fi
           git fetch --quiet origin "refs/tags/${prevTag}:refs/tags/${prevTag}" 2>/dev/null || true
           if git rev-parse --verify "${prevTag}^{commit}" >/dev/null 2>&1; then
@@ -590,12 +596,13 @@ jobs:
     - name: Create GitHub release
       uses: softprops/action-gh-release@v1
       with:
-        tag_name: haswellcore-v${{ needs.build.outputs.version }}
+        tag_name: ${{ needs.build.outputs.tag }}
         # Without this the action tags the release at the default branch head, which detaches
         # the tag (and the changelog range) from the commit that was actually built.
         target_commitish: ${{ github.sha }}
         name: HaswellCore v${{ needs.build.outputs.version }}
         prerelease: false
+        make_latest: true
         # Body layout (owner request): the one-line intro, per-commit changelog, compact
         # compatibility table, Russian-console instructions and offline-launch instructions.
         # No technical header: GitHub itself shows the tag, target commit and assets.

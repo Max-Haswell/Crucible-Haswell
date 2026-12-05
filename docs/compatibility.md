@@ -3,7 +3,8 @@
 Что проверено на совместимость и стабильность с ядром HaswellCore. Список дополняется
 по мере проверки работы модов и плагинов на ядре - это живой документ. Статусы честные:
 ✅ означает только то, что реально подтверждено логом запуска на ядре, а не только
-установкой модов рядом.
+установкой модов рядом. — означает, что в предоставленном логе подтверждения нет,
+поэтому совместимость и стабильность не заявляются.
 
 <!-- release:start -->
 Статусы совместимости с HaswellCore:
@@ -16,6 +17,7 @@
 | [NotEnoughItems (NEI)](https://github.com/GTNewHorizons/NotEnoughItems) | 2.9.27-GTNH | ✅ | ✅ |
 | [CodeChickenCore](https://github.com/GTNewHorizons/CodeChickenCore) | 1.5.2-GTNH | ✅ | ✅ |
 | [Immersive Engineering](https://github.com/Max-Haswell/Immersive-Engineering) | 0.7.49 | ✅ | ✅ |
+| [Industrial.Craft.2](https://github.com/IndustrialCraftMC/IndustrialCraft2) | 2.2.830 | — | — |
 <!-- release:end -->
 
 ✅ — проверено на выделенном сервере с ядром HaswellCore: мод загружается и

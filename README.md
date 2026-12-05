@@ -65,11 +65,13 @@ CraftBukkit и Forge для Minecraft 1.7.10, умеющая загружать 
 | [NotEnoughItems (NEI)](https://github.com/GTNewHorizons/NotEnoughItems) | 2.9.27-GTNH | ✅ | ✅ |
 | [CodeChickenCore](https://github.com/GTNewHorizons/CodeChickenCore) | 1.5.2-GTNH | ✅ | ✅ |
 | [Immersive Engineering](https://github.com/Max-Haswell/Immersive-Engineering) | 0.7.49 | ✅ | ✅ |
+| [Industrial.Craft.2](https://github.com/IndustrialCraftMC/IndustrialCraft2) | 2.2.830 | — | — |
 
 ✅ — проверено на выделенном сервере с ядром HaswellCore (подтверждено логом
 запуска): мод загружается и работает на серверной стороне. Имена модов ведут на
-репозитории авторов; версии в таблице — обычный текст, без ссылок на теги. Работа
-модов на клиенте в этой таблице не оценивается: ядро — серверное, проверяется
+репозитории авторов; версии в таблице — обычный текст, без ссылок на теги. `—` означает,
+что подтверждения в предоставленном логе нет и совместимость/стабильность не заявляются.
+Работа модов на клиенте в этой таблице не оценивается: ядро — серверное, проверяется
 сервер.
 
 Immersive Engineering v0.7.49 проверен владельцем на своём сервере: ядро дошло
