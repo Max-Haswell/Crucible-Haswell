@@ -1,8 +1,9 @@
 name: Branch build
 
 # Automatic build for every change pushed outside of staging (dev/feature branches).
-# Every build gets the next sequential version number (v1, v2, v3, ...) and publishes a
-# full GitHub release "HaswellCore vN" whose server jar is renamed to
+# Every build gets the next sequential version number (v1, v2, v3, ...). The Linux
+# build and Windows smoke test must both pass before a full GitHub release is published.
+# The server jar is renamed to
 # HaswellCore-1.7.10-vN.jar (the "-server-" infix was dropped in v20 at the owner's
 # request; pre-v20 releases used HaswellCore-1.7.10-server-vN.jar). Mirrors what
 # "Pre-release build" does for staging.
@@ -23,6 +24,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.v }}
 
     steps:
     - name: Checkout repository
@@ -374,6 +377,68 @@ jobs:
         path: smoke-logs
         if-no-files-found: warn
 
+    - name: Upload distribution for Windows smoke and release
+      uses: actions/upload-artifact@v4
+      with:
+        name: branch-distribution
+        path: |
+          build/distributions/HaswellCore-1.7.10-v*.jar
+          build/distributions/HaswellCore-libraries.zip
+        if-no-files-found: error
+        retention-days: 1
+
+  windows-smoke:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v6
+
+    - name: Set up JDK 8
+      uses: actions/setup-java@v5
+      with:
+        java-version: '8'
+        distribution: 'temurin'
+
+    - name: Download Linux-built distribution
+      uses: actions/download-artifact@v4
+      with:
+        name: branch-distribution
+        path: windows-smoke-input
+
+    - name: Run Windows smoke tests
+      shell: pwsh
+      run: |
+        & ./scripts/windows-smoke-test.ps1 -Version '${{ needs.build.outputs.version }}'
+
+    - name: Upload Windows smoke logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: windows-smoke-logs
+        path: windows-smoke-logs
+        if-no-files-found: warn
+
+  release:
+    needs:
+      - build
+      - windows-smoke
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: Download verified distribution
+      uses: actions/download-artifact@v4
+      with:
+        name: branch-distribution
+        path: build/distributions
+
     - name: Collect release metadata
       id: meta
       run: |
@@ -383,7 +448,7 @@ jobs:
           exit 1
         fi
         name=$(basename "$jar")
-        n="${{ steps.version.outputs.v }}"
+        n="${{ needs.build.outputs.version }}"
         # Find the previous release tag via ls-remote (the checkout may not carry tags at all)
         # and fetch just that one tag so the log range resolves; fall back to recent commits.
         prev=$({ git ls-remote --tags origin 'refs/tags/haswellcore-v*'; git ls-remote --tags origin 'refs/tags/haswell-v*'; } \
@@ -434,11 +499,11 @@ jobs:
     - name: Create GitHub release
       uses: softprops/action-gh-release@v1
       with:
-        tag_name: haswellcore-v${{ steps.version.outputs.v }}
+        tag_name: haswellcore-v${{ needs.build.outputs.version }}
         # Without this the action tags the release at the default branch head, which detaches
         # the tag (and the changelog range) from the commit that was actually built.
         target_commitish: ${{ github.sha }}
-        name: HaswellCore v${{ steps.version.outputs.v }}
+        name: HaswellCore v${{ needs.build.outputs.version }}
         prerelease: false
         # Body layout (owner request, v32/v33): the one-line build intro, then three useful
         # sections - the per-commit changelog (clickable), the Russian-console instructions
@@ -462,7 +527,7 @@ jobs:
 
           Добавьте в строку запуска (старый ключ -Dhaswell.language=ru тоже работает):
 
-          java -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar HaswellCore-1.7.10-v${{ steps.version.outputs.v }}.jar nogui
+          java -Dfile.encoding=UTF-8 -Dhaswellcore.language=ru -jar HaswellCore-1.7.10-v${{ needs.build.outputs.version }}.jar nogui
 
           Консоль переключается сразу же. Описания конфигов (HaswellCore.yml, bukkit.yml,
           commands.yml, spigot.yml) пишутся по-русски только при ПЕРВОЙ генерации файла:

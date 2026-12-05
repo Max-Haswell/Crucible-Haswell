@@ -499,10 +499,31 @@
 +                AffinityLock al = null;
 +                if(HaswellCoreConfigs.configs.cauldron_optimization_affinityLocking)
 +                {
-+                	al = AffinityLock.acquireCore();
-+                	if(al.isAllocated())
-+                		logger.log(org.apache.logging.log4j.Level.INFO, "[HaswellCore] We're locked in! " + AffinityLock.dumpLocks());
-+                	else logger.log(org.apache.logging.log4j.Level.WARN, "[HaswellCore] Couldn't bind to a CPU core!");
++                    try
++                    {
++                        al = AffinityLock.acquireCore();
++                        if (al != null && al.isAllocated())
++                            logger.log(org.apache.logging.log4j.Level.INFO, "[HaswellCore] We're locked in! " + AffinityLock.dumpLocks());
++                        else
++                            logger.log(org.apache.logging.log4j.Level.WARN, "[HaswellCore] Couldn't bind to a CPU core!");
++                    }
++                    catch (RuntimeException | LinkageError affinityFailure)
++                    {
++                        // OpenHFT may have no usable native affinity backend on this OS/JVM.
++                        if (al != null)
++                        {
++                            try
++                            {
++                                al.release();
++                            }
++                            catch (RuntimeException | LinkageError releaseFailure)
++                            {
++                                affinityFailure.addSuppressed(releaseFailure);
++                            }
++                            al = null;
++                        }
++                        logger.log(org.apache.logging.log4j.Level.WARN, "[HaswellCore] Couldn't bind to a CPU core!", affinityFailure);
++                    }
 +                }
 +                else
 +                {

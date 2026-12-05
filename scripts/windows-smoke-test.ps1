@@ -1,0 +1,190 @@
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidatePattern('^\d+$')]
+    [string]$Version
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+try {
+    [System.Text.Encoding]::RegisterProvider([System.Text.CodePagesEncodingProvider]::Instance)
+} catch {
+    # Windows PowerShell/.NET Framework already has the legacy encodings built in.
+}
+
+$repoRoot = $env:GITHUB_WORKSPACE
+if (-not $repoRoot) {
+    $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+}
+$inputDirectory = Join-Path $repoRoot 'windows-smoke-input'
+$serverJarName = "HaswellCore-1.7.10-v$Version.jar"
+$serverJar = Join-Path $inputDirectory $serverJarName
+$libraryArchive = Join-Path $inputDirectory 'HaswellCore-libraries.zip'
+$startScript = Join-Path $PSScriptRoot 'start.bat'
+$jarTool = Join-Path $env:JAVA_HOME 'bin\jar.exe'
+$smokeRoot = Join-Path $env:RUNNER_TEMP 'HaswellCore smoke тест with spaces'
+$logRoot = Join-Path $repoRoot 'windows-smoke-logs'
+
+foreach ($requiredPath in @($serverJar, $libraryArchive, $startScript, $jarTool)) {
+    if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+        throw "Required Windows smoke input is missing: $requiredPath"
+    }
+}
+
+if (Test-Path -LiteralPath $smokeRoot) {
+    Remove-Item -LiteralPath $smokeRoot -Recurse -Force
+}
+New-Item -ItemType Directory -Path $smokeRoot -Force | Out-Null
+New-Item -ItemType Directory -Path $logRoot -Force | Out-Null
+
+function Read-EncodedLog {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][int]$CodePage
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        return ''
+    }
+
+    for ($attempt = 0; $attempt -lt 4; $attempt++) {
+        try {
+            $encoding = [System.Text.Encoding]::GetEncoding($CodePage)
+            return $encoding.GetString([System.IO.File]::ReadAllBytes($Path))
+        } catch {
+            Start-Sleep -Milliseconds 250
+        }
+    }
+    return ''
+}
+
+function Copy-IfPresent {
+    param([string]$Source, [string]$Destination)
+    if (Test-Path -LiteralPath $Source -PathType Leaf) {
+        Copy-Item -LiteralPath $Source -Destination $Destination -Force
+    }
+}
+
+$runs = @(
+    @{ Name = 'cp1251-default-affinity'; CodePage = 1251; Charset = 'windows-1251'; EnableAffinity = $false },
+    @{ Name = 'cp866-affinity-opt-in'; CodePage = 866; Charset = 'IBM866'; EnableAffinity = $true }
+)
+
+foreach ($run in $runs) {
+    $runDirectory = Join-Path $smokeRoot $run.Name
+    New-Item -ItemType Directory -Path $runDirectory -Force | Out-Null
+    $process = $null
+    $bootLog = Join-Path $runDirectory 'boot.log'
+    $latestLog = Join-Path $runDirectory 'logs\latest.log'
+
+    try {
+        Copy-Item -LiteralPath $serverJar -Destination (Join-Path $runDirectory $serverJarName)
+        Copy-Item -LiteralPath $startScript -Destination (Join-Path $runDirectory 'start.bat')
+        Expand-Archive -LiteralPath $libraryArchive -DestinationPath $runDirectory -Force
+        Set-Content -LiteralPath (Join-Path $runDirectory 'eula.txt') -Value 'eula=true' -Encoding ASCII
+
+        $jansiJar = Get-ChildItem -LiteralPath (Join-Path $runDirectory 'libraries') -Recurse -File -Filter 'jansi-1.18.jar' | Select-Object -First 1
+        if (-not $jansiJar) {
+            throw 'The offline libraries archive does not contain JANSI 1.18.'
+        }
+        $jansiEntries = & $jarTool tf $jansiJar.FullName
+        if ($LASTEXITCODE -ne 0 -or $jansiEntries -notcontains 'org/fusesource/jansi/WindowsAnsiOutputStream.class') {
+            throw 'JANSI 1.18 is present, but its WindowsAnsiOutputStream class is missing.'
+        }
+
+        if ($run.EnableAffinity) {
+            $config = "cauldron:`r`n  optimization:`r`n    affinityLocking: true`r`n"
+            [System.IO.File]::WriteAllText(
+                (Join-Path $runDirectory 'HaswellCore.yml'),
+                $config,
+                [System.Text.UTF8Encoding]::new($false)
+            )
+        }
+
+        $runnerPath = Join-Path $runDirectory 'run-smoke.cmd'
+        $runnerLines = @(
+            '@echo off',
+            "chcp $($run.CodePage) > codepage.txt",
+            'call start.bat > boot.log 2>&1',
+            'exit /b %errorlevel%'
+        )
+        [System.IO.File]::WriteAllLines($runnerPath, [string[]]$runnerLines, [System.Text.Encoding]::ASCII)
+
+        $env:LANG_OPTS = '-Dhaswellcore.language=ru'
+        $env:JAVA_TOOL_OPTIONS = "-Dfile.encoding=$($run.Charset)"
+
+        $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $startInfo.FileName = $env:ComSpec
+        $startInfo.Arguments = "/d /c `"$runnerPath`""
+        $startInfo.WorkingDirectory = $runDirectory
+        $startInfo.UseShellExecute = $false
+        $startInfo.CreateNoWindow = $true
+        $process = [System.Diagnostics.Process]::Start($startInfo)
+
+        $deadline = [DateTime]::UtcNow.AddMinutes(5)
+        $done = $false
+        while ([DateTime]::UtcNow -lt $deadline) {
+            $consoleText = Read-EncodedLog -Path $bootLog -CodePage $run.CodePage
+            if ($consoleText.Contains('Готово (')) {
+                $done = $true
+                break
+            }
+            if ($process.HasExited) {
+                break
+            }
+            Start-Sleep -Seconds 2
+        }
+
+        if (-not $done) {
+            $consoleText = Read-EncodedLog -Path $bootLog -CodePage $run.CodePage
+            $consoleTail = ($consoleText -split "`r?`n" | Select-Object -Last 35) -join [Environment]::NewLine
+            Write-Host "--- $($run.Name) console tail ---"
+            Write-Host $consoleTail
+            throw "Windows smoke did not reach the Russian Done banner for $($run.Name)."
+        }
+
+        if ($process -and -not $process.HasExited) {
+            & taskkill.exe /PID $process.Id /T /F | Out-Null
+            $process.WaitForExit(10000) | Out-Null
+        }
+
+        $consoleText = Read-EncodedLog -Path $bootLog -CodePage $run.CodePage
+        $latestText = Read-EncodedLog -Path $latestLog -CodePage $run.CodePage
+        if ($consoleText -notmatch [regex]::Escape("Starting $serverJarName")) {
+            throw "start.bat did not select the current release jar ($serverJarName)."
+        }
+        if ($consoleText -notmatch [regex]::Escape('Готово (')) {
+            throw "Russian console output was not decoded correctly under code page $($run.CodePage)."
+        }
+        if ($consoleText -match 'Unable to instantiate org\.fusesource\.jansi\.WindowsAnsiOutputStream|WindowsAnsiOutputStream.*missing the proper constructor') {
+            Write-Warning 'JANSI could not attach to this hosted runner''s redirected console; the native interactive Windows color path must be checked in a real terminal.'
+        }
+        $expectedBanner = 'This server is running HaswellCore version 1\.7\.10-haswellcore-v' + [regex]::Escape($Version)
+        if ($latestText -notmatch $expectedBanner) {
+            throw 'The server log is missing the expected HaswellCore version banner.'
+        }
+
+        if ($run.EnableAffinity) {
+            if ($latestText -notmatch '\[HaswellCore\] We''re locked in!|\[HaswellCore\] Couldn''t bind to a CPU core!') {
+                throw 'Affinity opt-in produced neither a lock result nor the expected graceful Windows fallback.'
+            }
+        } elseif ($latestText -notmatch '\[HaswellCore\] Refusing to lock affinity, disabled in HaswellCore\.yml') {
+            throw 'Affinity locking was not disabled by default on Windows.'
+        }
+
+        Write-Host "PASS $($run.Name): start.bat booted $serverJarName from a Unicode path with spaces; Russian output round-tripped through code page $($run.CodePage)."
+    } finally {
+        if ($process -and -not $process.HasExited) {
+            & taskkill.exe /PID $process.Id /T /F | Out-Null
+            $process.WaitForExit(10000) | Out-Null
+        }
+        Start-Sleep -Milliseconds 500
+        Copy-IfPresent -Source $bootLog -Destination (Join-Path $logRoot "$($run.Name)-console.log")
+        Copy-IfPresent -Source $latestLog -Destination (Join-Path $logRoot "$($run.Name)-latest.log")
+    }
+}
+
+Remove-Item Env:\LANG_OPTS -ErrorAction SilentlyContinue
+Remove-Item Env:\JAVA_TOOL_OPTIONS -ErrorAction SilentlyContinue
+Write-Host 'Windows smoke tests passed: cp1251, cp866, start.bat, JANSI packaging, and affinity behavior.'
