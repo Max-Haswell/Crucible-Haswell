@@ -18,6 +18,8 @@
 | [CodeChickenCore](https://github.com/GTNewHorizons/CodeChickenCore) | 1.5.2-GTNH | ✅ | ✅ |
 | [Immersive Engineering](https://github.com/Max-Haswell/Immersive-Engineering) | 0.7.49 | ✅ | ✅ |
 | [Industrial.Craft.2](https://github.com/IndustrialCraftMC/IndustrialCraft2) | 2.2.830 | — | — |
+
+— — в предоставленном логе подтверждения нет; совместимость и стабильность не заявляются.
 <!-- release:end -->
 
 ✅ — проверено на выделенном сервере с ядром HaswellCore: мод загружается и
