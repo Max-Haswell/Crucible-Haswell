@@ -261,10 +261,17 @@ onDeathUpdate, getGameRuleBooleanValue, blockRegistry.getObject в Blocks.java).
 ванильной базой 1.7.10 (Radium) и подтверждены успешной сборкой.
 
 Триаж списка B (пункты 14-21, детали в ultraminecore.ru.md):
-- **#071/073** (NBT): в зеркале полный backport `NBTSizeTracker` из 1.13+ (~14 файлов nbt-
-  пакета), но дисковый путь - no-op трекер; реальный лимит 2 МБ только у сетевого NBT
-  (PacketBuffer). Отложено в отдельный срез: целенаправленный лимит вместо переписывания
-  всего пакета.
+- **#071/073** (NBT): точный clean.jar baseline проверен (SHA-256 `NBTSizeTracker.java`:
+  `fa28e0f50a35bab5f46c975924569bebd7cb0312cf5fb88568a1cae523d6c935`). Трекер уже
+  проходит через NBT-парсер, но singleton `field_152451_a` отключает учёт; дисковая цепочка
+  `AnvilChunkLoader.loadChunk__Async` → `CompressedStreamTools.read` поэтому без лимита.
+  Отдельный сетевой лимит 2 МиБ в `PacketBuffer` этим не затронут. Публичный
+  `func_152456_a(DataInput, NBTSizeTracker)` позволяет ограничить только чтение
+  region-файла чанка, не меняя глобальный singleton. **Лимит пока не вводить**: перед ним
+  нужно исправить переполнение `8 * j` / `32 * j` до cast в `NBTTagByteArray`/`NBTTagIntArray`
+  (иначе большие массивы обходят счётчик), определить обработку RuntimeException на границе
+  загрузки чанка и выбрать порог с проверкой на modded worlds; счётчик оценивает выделения,
+  а не точный heap size. Проверка глубины 512 уже есть в `NBTTagCompound`/`NBTTagList`.
 - **#086, #095, #178, #171, #187/196/197** - в зеркале следа нет: авторить заново по своим
   baseline-ам (следующие срезы).
 - **#182** - `onDeathUpdate` в зеркале = ванильная структура 1.8.9, а не фикс UC; дифф
